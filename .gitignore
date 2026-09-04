@@ -1,0 +1,41 @@
+# Build output
+**/bin/
+**/obj/
+**/TestResults/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local configuration and secrets
+.env
+.env.*
+**/appsettings.Development.json
+**/appsettings.Staging.json
+**/appsettings.Production.json
+**/appsettings.Local.json
+**/App_Data/DataProtectionKeys/
+
+# Temporary and log files
+*.log
+*.tmp
+*.bak
+logs/
+
+# Azure Storage Emulator / Azurite
+**/__blobstorage__/
+**/__azurite_db_*.json
+
+# Flutter / Mobile
+Mobile/.dart_tool/
+Mobile/.packages
+Mobile/.flutter-plugins
+Mobile/.flutter-plugins-dependencies
+Mobile/build/
+Mobile/android/.gradle/
+Mobile/android/local.properties
+Mobile/ios/Pods/
+Mobile/ios/.symlinks/
