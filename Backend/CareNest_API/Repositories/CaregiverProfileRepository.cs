@@ -13,7 +13,7 @@ namespace CareNest_API.Repositories;
     public CaregiverProfileRepository(CareNestDbContext db) => _db = db;
 
     public async Task<CaregiverProfile?> FindByUserIdAsync(Guid userId) =>
-        await _db.CaregiverProfiles.FirstOrDefaultAsync(cp => cp.UserId == userId && cp.IsDeleted);
+        await _db.CaregiverProfiles.FirstOrDefaultAsync(cp => cp.UserId == userId && !cp.IsDeleted);
     
     public async Task<CaregiverProfile?> FindByIdWithUserAsync(Guid caregiverProfileId) =>
         await _db.CaregiverProfiles
@@ -22,11 +22,11 @@ namespace CareNest_API.Repositories;
 
     public IQueryable<CaregiverProfile> GetSearchQuery() =>
         _db.CaregiverProfiles
-            .Where(cp => !cp.IsDeleted && cp.User.IsDeleted && cp.User.Status == (int)UserStatus.Active)
+            .Where(cp => !cp.IsDeleted && !cp.User.IsDeleted && cp.User.Status == (int)UserStatus.Active)
             .Include(cp => cp.User)
                 .ThenInclude(u => u.UserSubscriptions)
                     .ThenInclude(us => us.SubscriptionPlan)
-            .Include(cp => cp.CaregiverSkills.Where(cs => !cs.IsDeleted && cs.Skill.IsDeleted && cs.Skill.IsActive))
+            .Include(cp => cp.CaregiverSkills.Where(cs => !cs.IsDeleted && !cs.Skill.IsDeleted && cs.Skill.IsActive))
                 .ThenInclude(cs => cs.Skill)
             .Include(cp => cp.CaregiverAvailabilities.Where(a => !a.IsDeleted && a.IsAvailable))
             .AsQueryable();

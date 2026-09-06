@@ -14,7 +14,7 @@ public class CreateElderProfileRequest
     [Display(Name = "Đặc điểm")]
     [StringLength(1000)]
     public string? Characteristic { get; set; }
-    [Display(Name = "Nhóm tuổi của trẻ")]
+    [Display(Name = "Mức độ chăm sóc")]
     [Required]
     [EnumDataType(typeof(ElderCareLevel))]
     public ElderCareLevel? ElderCareLevel { get; set; }

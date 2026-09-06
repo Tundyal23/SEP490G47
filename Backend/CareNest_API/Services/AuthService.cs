@@ -18,6 +18,7 @@ namespace CareNest_API.Services;
         private readonly IEmailService _email;
         private readonly PasswordValidator _pwdValidator;
         private readonly IConfiguration _config;
+        private readonly ILogger<AuthService> _logger;
 
         public AuthService(
             IUserRepository userRepo,
@@ -26,7 +27,8 @@ namespace CareNest_API.Services;
             IOtpService otp,
             IEmailService email,
             PasswordValidator pwdValidator,
-            IConfiguration config)
+            IConfiguration config,
+            ILogger<AuthService> logger)
         {
             _userRepo = userRepo;
             _tokenRepo = tokenRepo;
@@ -35,6 +37,7 @@ namespace CareNest_API.Services;
             _email = email;
             _pwdValidator = pwdValidator;
             _config = config;
+            _logger = logger;
         }
 
         public async Task RegisterAsync(RegisterRequest request)
@@ -399,7 +402,14 @@ namespace CareNest_API.Services;
         {
             var code = await _otp.GenerateAsync(email, purpose, userId);
             var purposeKey = purpose == OtpPurpose.VerifyEmail ? "VerifyEmail" : "ForgotPassword";
-            try { await _email.SendOtpEmailAsync(email, code, purposeKey); }
-            catch { /* Silent — email failure should not block the main flow */ }
+            try
+            {
+                await _email.SendOtpEmailAsync(email, code, purposeKey);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to send {Purpose} OTP email to {Email}", purpose, email);
+                throw new InvalidOperationException("Không thể gửi mã OTP. Vui lòng kiểm tra cấu hình EmailSettings và thử lại.", ex);
+            }
         }
     }

@@ -15,7 +15,7 @@ namespace CareNest_API.Services;
         public EmailService(IConfiguration config)
         {
             var s = config.GetSection("EmailSettings");
-            _fromName = s["FromName"] ?? "NannyMatch";
+            _fromName = s["FromName"] ?? "CareNest";
             _fromEmail = s["FromEmail"]!;
             _smtpHost = s["SmtpHost"]!;
             _smtpPort = s.GetValue<int>("SmtpPort", 587);
@@ -27,9 +27,9 @@ namespace CareNest_API.Services;
         {
             var subject = purpose switch
             {
-                "VerifyEmail" => "Xác thực email - NannyMatch",
-                "ForgotPassword" => "Đặt lại mật khẩu - NannyMatch",
-                _ => "Mã OTP - NannyMatch"
+                "VerifyEmail" => "Xác thực email - CareNest",
+                "ForgotPassword" => "Đặt lại mật khẩu - CareNest",
+                _ => "Mã OTP - CareNest"
             };
 
             var body = BuildOtpBody(subject, otpCode);
