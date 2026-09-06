@@ -96,7 +96,7 @@ public class ProfileController : ControllerBase
         }
     }
 
-    [NonAction]
+    [HttpPost("certificates")]
     public async Task<IActionResult> AddCertificate([FromBody] CreateCaregiverCertificateRequest request)
     {
         try
@@ -154,13 +154,13 @@ public class ProfileController : ControllerBase
     }
 
     [HttpPut("elderly/{elderId}")]
-    public async Task<IActionResult> UpdateElderProfile(Guid childId, [FromBody] UpdateElderProfileRequest request)
+    public async Task<IActionResult> UpdateElderProfile(Guid elderId, [FromBody] UpdateElderProfileRequest request)
     {
         try
         {
             var userId = GetCurrentUserId();
-            var child = await _profileService.UpdateElderProfileAsync(userId, childId, request);
-            return Ok(new { success = true, message = "Cập nhật thông tin con em thành công.", data = child });
+            var elder = await _profileService.UpdateElderProfileAsync(userId, elderId, request);
+            return Ok(new { success = true, message = "Cập nhật thông tin người cao tuổi thành công.", data = elder });
         }
         catch (UnauthorizedAccessException)
         {

@@ -25,8 +25,8 @@
     public string? SpecialNeeds { get; set; }
     public string? Notes { get; set; }
     public string? Characteristic { get; set; }
-    public byte? ChildAgeGroup { get; set; }
-    public List<ElderProfileDto>? Children { get; set; }
+    public byte? ElderCareLevel { get; set; }
+    public List<ElderProfileDto>? Elders { get; set; }
 
     // Caregiver fields
     public string? Bio { get; set; }

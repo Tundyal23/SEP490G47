@@ -9,6 +9,11 @@ namespace CareNest_API.Services;
     {
         private readonly IOtpRepository _otpRepo;
 
+        public OtpService(IOtpRepository otpRepo)
+        {
+            _otpRepo = otpRepo;
+        }
+
         public virtual async Task<string> GenerateAsync(string email, OtpPurpose purpose, Guid? userId = null)
         {
             await _otpRepo.MarkPreviousAsUsedAsync(email, purpose);

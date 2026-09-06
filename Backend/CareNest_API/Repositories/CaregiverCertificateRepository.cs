@@ -12,7 +12,7 @@ namespace CareNest_API.Repositories;
 
     public async Task<List<CaregiverCertificate>> GetByCaregiverProfileIdAsync(Guid caregiverProfileId) =>
         await _db.CaregiverCertificates
-            .Where(c => c.CaregiverProfileId == caregiverProfileId && c.IsDeleted)
+            .Where(c => c.CaregiverProfileId == caregiverProfileId && !c.IsDeleted)
             .OrderByDescending(c => c.IssueDate)
             .ToListAsync();
 

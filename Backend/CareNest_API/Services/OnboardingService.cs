@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Text.RegularExpressions;
 
 
-namespace CareNest_API.Repositories;
+namespace CareNest_API.Services;
     public class OnboardingService : IOnboardingService
     {
     private const int MinWorkingAgeForExperience = 18;
@@ -81,7 +81,7 @@ namespace CareNest_API.Repositories;
                 RequiresOnboarding = true,
                 NextStep = role.Equals("Caregiver", StringComparison.OrdinalIgnoreCase)
                     ? "CaregiverBasicInfo"
-                    : "CaregiverBasicInfo"
+                    : "FamilyBasicInfo"
             };
             return status;
         }
