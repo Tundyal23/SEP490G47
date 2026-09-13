@@ -119,6 +119,7 @@ builder.Services.AddScoped<PasswordValidator>();
 
 // Background service nếu bạn đã dùng dọn OTP
 builder.Services.AddHostedService<OtpCleanupService>();
+builder.Services.AddHostedService<SubscriptionReminderService>();
 
 // JWT Authentication
 var jwtKey = builder.Configuration["Jwt:Key"]!;

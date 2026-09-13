@@ -460,68 +460,41 @@ namespace CareNest_API.Services;
     {
         return notification.Type switch
         {
-            //NotificationTypes.SubscriptionReminder => "/Subscription",
-            //NotificationTypes.JobApplicationReceived when notification.RelatedEntityId.HasValue =>
-            //    $"/Search/History?jobId={notification.RelatedEntityId.Value}",
-            //NotificationTypes.JobApplicationApproved when notification.RelatedEntityId.HasValue =>
-            //    $"/Search?applicationId={notification.RelatedEntityId.Value}",
-            //NotificationTypes.JobApplicationRejected when notification.RelatedEntityId.HasValue =>
-            //    $"/Search?applicationId={notification.RelatedEntityId.Value}",
-            //NotificationTypes.JobPostingApproved when notification.RelatedEntityId.HasValue =>
-            //    $"/Search?jobId={notification.RelatedEntityId.Value}",
-            //NotificationTypes.JobPostingRejected when notification.RelatedEntityId.HasValue =>
-            //    $"/Search/History?jobId={notification.RelatedEntityId.Value}",
-            //NotificationTypes.JobPostingPending when notification.RelatedEntityId.HasValue =>
-            //    $"/Search/History?jobId={notification.RelatedEntityId.Value}",
-            //NotificationTypes.VerificationRequestSubmitted when notification.RelatedEntityId.HasValue =>
-            //    $"/Moderator/ViewNannyVerificationDetail/{notification.RelatedEntityId.Value}",
-            //NotificationTypes.VerificationRequestApproved when notification.RelatedEntityId.HasValue =>
-            //    $"/NannyVerificationRequest/NannyViewVerificationRequestDetail/{notification.RelatedEntityId.Value}",
-            //NotificationTypes.VerificationRequestRejected when notification.RelatedEntityId.HasValue =>
-            //    $"/NannyVerificationRequest/NannyViewVerificationRequestDetail/{notification.RelatedEntityId.Value}",
-            //NotificationTypes.VerificationRequestCreated when notification.RelatedEntityId.HasValue =>
-            //    $"/NannyVerificationRequest/NannyViewVerificationRequestDetail/{notification.RelatedEntityId.Value}",
-            //NotificationTypes.ReportSubmitted when notification.RelatedEntityId.HasValue =>
-            //    $"/Moderator/ViewReportDetail/{notification.RelatedEntityId.Value}",
-            //NotificationTypes.ReportSubmitted =>
-            //    "/Moderator/ManageReport",
-            //NotificationTypes.MessageToModerator when notification.RelatedEntityId.HasValue =>
-            //    $"/Communication?conversationId={notification.RelatedEntityId.Value}",
-            //NotificationTypes.JobPostingReviewRequired when notification.RelatedEntityId.HasValue =>
-            //    $"/Moderator/ViewJobPostingDetail/{notification.RelatedEntityId.Value}",
-            //NotificationTypes.NannyProfileFavorited =>
-            //    "/Nanny/Profile",
-            //NotificationTypes.JobApplicationSubmitted =>
-            //    "/Search/Applications",
-            //NotificationTypes.ContactRequestReceived =>
-            //    "/Nanny/ReceivedContactRequests",
-            //NotificationTypes.ContactRequestAccepted =>
-            //    "/Nanny/ContactRequests",
-            //NotificationTypes.ContactRequestRejected =>
-            //    "/Nanny/ContactRequests",
-            //NotificationTypes.HiringConfirmed when notification.RelatedEntityId.HasValue =>
-            //    $"/Hiring/ViewHiringHistory?hiringRecordId={notification.RelatedEntityId.Value}",
-            //NotificationTypes.HiringAccepted when notification.RelatedEntityId.HasValue =>
-            //    $"/Hiring/ViewHiringHistory?hiringRecordId={notification.RelatedEntityId.Value}",
-            //NotificationTypes.HiringDeclined when notification.RelatedEntityId.HasValue =>
-            //    $"/Hiring/ViewHiringHistory?hiringRecordId={notification.RelatedEntityId.Value}",
-            //NotificationTypes.HiringCancelled when notification.RelatedEntityId.HasValue =>
-            //    $"/Hiring/ViewHiringHistory?hiringRecordId={notification.RelatedEntityId.Value}",
-            //NotificationTypes.HiringCompleted when notification.RelatedEntityId.HasValue =>
-            //    $"/Hiring/ViewHiringHistory?hiringRecordId={notification.RelatedEntityId.Value}",
-            //NotificationTypes.HiringConfirmed =>
-            //    "/Hiring/ViewHiringHistory",
-            //NotificationTypes.HiringAccepted =>
-            //    "/Hiring/ViewHiringHistory",
-            //NotificationTypes.HiringDeclined =>
-            //    "/Hiring/ViewHiringHistory",
-            //NotificationTypes.HiringCancelled =>
-            //    "/Hiring/ViewHiringHistory",
-            //NotificationTypes.HiringCompleted =>
-            //    "/Hiring/ViewHiringHistory",
-            //NotificationTypes.JobPostingExpired when notification.RelatedEntityId.HasValue =>
-            //    $"/Search/History?jobId={notification.RelatedEntityId.Value}",
-            //_ => null
+            NotificationTypes.SubscriptionReminder or NotificationTypes.SubscriptionPurchased => "/subscriptions",
+            NotificationTypes.CareRequestReceived or
+                NotificationTypes.CareRequestApproved or
+                NotificationTypes.CareRequestRejected or
+                NotificationTypes.CareRequestPending or
+                NotificationTypes.CareRequestScheduled or
+                NotificationTypes.CareRequestCancelled when notification.RelatedEntityId.HasValue =>
+                $"/care-requests/{notification.RelatedEntityId.Value}",
+            NotificationTypes.CaregiverProfileFavorited => "/profile",
+            NotificationTypes.FamilyContactRequestReceived or
+                NotificationTypes.FamilyContactRequestAccepted or
+                NotificationTypes.FamilyContactRequestRejected => "/contact-requests",
+            NotificationTypes.ShiftOffer or
+                NotificationTypes.ShiftAccepted or
+                NotificationTypes.ShiftDeclined or
+                NotificationTypes.ShiftCompleted or
+                NotificationTypes.ShiftConfirmed or
+                NotificationTypes.ShiftCancelled when notification.RelatedEntityId.HasValue =>
+                $"/shifts/{notification.RelatedEntityId.Value}",
+            NotificationTypes.BookingExpired when notification.RelatedEntityId.HasValue =>
+                $"/bookings/{notification.RelatedEntityId.Value}",
+            NotificationTypes.ContractCreated when notification.RelatedEntityId.HasValue =>
+                $"/contracts/{notification.RelatedEntityId.Value}",
+            NotificationTypes.MessageToModerator when notification.RelatedEntityId.HasValue =>
+                $"/messages?conversationId={notification.RelatedEntityId.Value}",
+            NotificationTypes.ReportSubmitted when notification.RelatedEntityId.HasValue =>
+                $"/moderator/reports/{notification.RelatedEntityId.Value}",
+            NotificationTypes.ReportSubmitted => "/moderator/reports",
+            NotificationTypes.VerificationRequestSubmitted when notification.RelatedEntityId.HasValue =>
+                $"/moderator/verification-requests/{notification.RelatedEntityId.Value}",
+            NotificationTypes.VerificationRequestApproved or
+                NotificationTypes.VerificationRequestRejected or
+                NotificationTypes.VerificationRequestCreated when notification.RelatedEntityId.HasValue =>
+                $"/verification-requests/{notification.RelatedEntityId.Value}",
+            _ => null
         };
     }
 

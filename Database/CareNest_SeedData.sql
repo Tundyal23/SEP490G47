@@ -8,11 +8,9 @@ BEGIN TRY
     BEGIN TRANSACTION;
 
     DECLARE @Now datetime2(7) = SYSUTCDATETIME();
-    DECLARE @PasswordHash nvarchar(500) = N'$2a$11$8K1p/a0dL1LXMIgoEDFrwO.HgFG2oFc6DqG.YfZpKytV8HFyYGUW2';
-
-    -- Default password hint for seeded email accounts: Password123!
-    -- If your BCrypt library does not accept the hash above, create users via the app register flow
-    -- or replace @PasswordHash with BCrypt.Net.BCrypt.HashPassword('Password123!').
+    -- Password for all seeded email accounts: Password123!
+    -- Generated with BCrypt.Net.BCrypt.HashPassword('Password123!').
+    DECLARE @PasswordHash nvarchar(500) = N'$2a$11$Pw5TgFQc8OYpTuoVaxGaYeZcYrlXm52on5oRzg/jy4sTI6lD/jAOK';
 
     DECLARE
         @AdminRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000001',
