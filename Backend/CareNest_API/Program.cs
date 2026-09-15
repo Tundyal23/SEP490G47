@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Text;
+using System.Data.Common;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +18,21 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient("Nominatim", client =>
+{
+    client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.Configure<CassoOptions>(builder.Configuration.GetSection("Casso"));
+builder.Services.Configure<PayOsOptions>(builder.Configuration.GetSection("PayOs"));
+builder.Services.AddHttpClient("Casso", client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Casso:BaseUrl"] ?? "https://oauth.casso.vn/v2/");
+});
+builder.Services.AddHttpClient("PayOs", client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["PayOs:BaseUrl"] ?? "https://api-merchant.payos.vn/");
+});
 builder.Services.AddSignalR(options =>
 {
     options.EnableDetailedErrors = builder.Environment.IsDevelopment();
@@ -81,8 +97,19 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection is not configured.");
+var connectionStringBuilder = new DbConnectionStringBuilder { ConnectionString = connectionString };
+var databaseServer = connectionStringBuilder.TryGetValue("Server", out var server)
+    ? server
+    : connectionStringBuilder["Data Source"];
+var databaseName = connectionStringBuilder.TryGetValue("Initial Catalog", out var catalog)
+    ? catalog
+    : connectionStringBuilder["Database"];
+Console.WriteLine($"CareNest API environment: {builder.Environment.EnvironmentName}; database target: {databaseServer}/{databaseName}");
+
 builder.Services.AddDbContext<CareNestDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(connectionString));
 
 // Repositories
 builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -100,6 +127,8 @@ builder.Services.AddScoped<IFavoriteRepository, FavoriteRepository>();
 builder.Services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
 builder.Services.AddScoped<ICommunicationRepository, CommunicationRepository>();
 builder.Services.AddScoped<IReportRepository, ReportRepository>();
+builder.Services.AddScoped<ICareApplicationRepository, CareApplicationRepository>();
+builder.Services.AddScoped<IExportRepository, ExportRepository>();
 
 // Services
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -114,6 +143,14 @@ builder.Services.AddScoped<ICaregiverService, CaregiverService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<ICommunicationService, CommunicationService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
+builder.Services.AddScoped<ICareApplicationService, CareApplicationService>();
+builder.Services.AddScoped<ICassoService, CassoService>();
+builder.Services.AddScoped<IPayOsService, PayOsService>();
+builder.Services.AddScoped<ILocationService, LocationService>();
+builder.Services.AddScoped<IGeocodingService, GeocodingService>();
+builder.Services.AddScoped<ICareRequestAdminService, CareRequestAdminService>();
+builder.Services.AddScoped<IExportService, ExportService>();
 builder.Services.AddScoped<PasswordValidator>();
 
 

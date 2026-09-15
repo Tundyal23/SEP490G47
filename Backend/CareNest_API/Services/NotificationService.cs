@@ -468,6 +468,12 @@ namespace CareNest_API.Services;
                 NotificationTypes.CareRequestScheduled or
                 NotificationTypes.CareRequestCancelled when notification.RelatedEntityId.HasValue =>
                 $"/care-requests/{notification.RelatedEntityId.Value}",
+            NotificationTypes.CareApplicationReceived when notification.RelatedEntityId.HasValue =>
+                $"/care-requests/{notification.RelatedEntityId.Value}",
+            NotificationTypes.CareApplicationSubmitted or
+                NotificationTypes.CareApplicationApproved or
+                NotificationTypes.CareApplicationRejected when notification.RelatedEntityId.HasValue =>
+                $"/care-applications/{notification.RelatedEntityId.Value}",
             NotificationTypes.CaregiverProfileFavorited => "/profile",
             NotificationTypes.FamilyContactRequestReceived or
                 NotificationTypes.FamilyContactRequestAccepted or

@@ -31,6 +31,10 @@ public static class NotificationTypes
     public const int BookingExpired = 20;
     public const int ContractCreated = 21;
     public const int ShiftCancelled = 22;
+    public const int CareApplicationReceived = 23;
+    public const int CareApplicationSubmitted = 24;
+    public const int CareApplicationApproved = 25;
+    public const int CareApplicationRejected = 26;
     public const int ModeratorBroadcast = 99;
 
     public static string getLabel(int type) => type switch
@@ -64,6 +68,10 @@ public static class NotificationTypes
         BookingExpired => "Booking đã hết hạn",
         ContractCreated => "Hợp đồng đã được tạo",
         ShiftCancelled => "Ca làm việc đã bị hủy",
+        CareApplicationReceived => "Có đơn ứng tuyển mới",
+        CareApplicationSubmitted => "Đã gửi đơn ứng tuyển",
+        CareApplicationApproved => "Đơn ứng tuyển được chấp nhận",
+        CareApplicationRejected => "Đơn ứng tuyển bị từ chối",
         ModeratorBroadcast => "Thông báo từ Moderator",
         _ => "Thông báo hệ thống"
     };

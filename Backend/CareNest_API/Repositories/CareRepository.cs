@@ -272,6 +272,7 @@ namespace CareNest_API.Repositories;
         var query = _db.CareRequests
             .Where(j => !j.IsDeleted)
             .Include(j => j.FamilyProfile).ThenInclude(p => p.User)
+            .Include(j => j.CareApplications)
             .AsQueryable();
 
         if (status.HasValue)
