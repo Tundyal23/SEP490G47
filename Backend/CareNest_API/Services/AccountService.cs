@@ -168,7 +168,7 @@ namespace CareNest_API.Services;
         {
             var user = await _accountRepository.GetAccountWithRolesAsync(id);
 
-            if (user == null)
+            if (user == null || HasProtectedRole(user))
                 return (false, null, "Khong tim thay tai khoan.");
 
             var dto = new AccountDto
@@ -208,8 +208,8 @@ namespace CareNest_API.Services;
             if (request.Status is not (1 or 2))
                 return (false, 400, "Status khong hop le. Chi chap nhan 1 (Active) hoac 2 (Inactive).", null);
 
-            var user = await _accountRepository.FindByIdAsync(id);
-            if (user == null)
+            var user = await _accountRepository.GetAccountWithRolesAsync(id);
+            if (user == null || HasProtectedRole(user))
                 return (false, 404, "Khong tim thay tai khoan.", null);
 
             user.Status = request.Status;
@@ -224,6 +224,10 @@ namespace CareNest_API.Services;
 
             return (true, 200, message, new { user.Id, user.Status });
         }
+
+        private static bool HasProtectedRole(User user) =>
+            user.UserRoles.Any(userRole =>
+                !userRole.IsDeleted && ExcludedRoles.Contains(userRole.Role.Name));
 
         private static AccountDto MapAccountDto(User user) => new()
         {
