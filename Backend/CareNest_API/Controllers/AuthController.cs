@@ -7,7 +7,7 @@ using System.Security.Claims;
 namespace CareNest_API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/[controller]")]            
 public class AuthController : ControllerBase
     {
     private readonly IAuthService _auth;
@@ -165,3 +165,4 @@ public class AuthController : ControllerBase
 
     private static object Fail(string message) => new { success = false, message };
 }
+//Hhahahaaaaaaaaaaaaa
