@@ -23,6 +23,14 @@ namespace CareNest_API.Repositories.Interfaces
             string[] excludedRoles,
             string[] allowedRoles);
         Task<User?> GetAccountWithRolesAsync(Guid id);
+        Task<(List<User> Users, int TotalCount)> GetPagedManagerAccountsAsync(
+            string? role,
+            int? status,
+            string? search,
+            int page,
+            int pageSize);
+        Task<User?> GetManagerAccountWithRolesAsync(Guid id);
+        Task<int> CountActiveUsersByRoleAsync(string roleName);
         Task<User?> FindByIdAsync(Guid id);
         Task SaveChangesAsync();
     }

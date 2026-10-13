@@ -11,15 +11,21 @@ namespace CareNest_API.Services;
     public class JwtService : IJwtService
     {
     private readonly IConfiguration _config;
+    private readonly ISystemConfigurationProvider _configurationProvider;
 
-    public JwtService(IConfiguration config) => _config = config;
+    public JwtService(IConfiguration config, ISystemConfigurationProvider configurationProvider)
+    {
+        _config = config;
+        _configurationProvider = configurationProvider;
+    }
 
     public virtual (string Token, DateTime ExpiresAt, string JwtId) GenerateAccessToken(User user, List<string> roles)
     {
         var jwtId = Guid.NewGuid().ToString();
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var expiresAt = DateTime.UtcNow.AddMinutes(_config.GetValue<int>("Jwt:AccessTokenMinutes", 30));
+        var expiresAt = DateTime.UtcNow.AddMinutes(
+            _configurationProvider.GetInt("Jwt.AccessTokenMinutes", _config.GetValue<int>("Jwt:AccessTokenMinutes", 30)));
         var authProvider = user.AuthProvider == (int)AuthProvider.Google ? "google" : "email";
         var firstName = user.FirstName ?? string.Empty;
         var lastName = user.LastName ?? string.Empty;

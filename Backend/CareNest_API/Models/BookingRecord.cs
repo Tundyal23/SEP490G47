@@ -27,6 +27,12 @@ public partial class BookingRecord
 
     public Guid? ContractTemplateId { get; set; }
 
+    public decimal? AgreedRate { get; set; }
+
+    public DateTime? CaregiverDeclinedAt { get; set; }
+
+    public string? CaregiverDeclineReason { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public Guid? CreatedBy { get; set; }

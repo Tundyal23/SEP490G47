@@ -35,6 +35,11 @@ namespace CareNest_API.Repositories.Interfaces;
     Task<List<Notification>> getUnreadNotifications(Guid userId);
     Task<List<Notification>> getAdminNotificationRows(string? search = null, bool? isDeleted = null);
     Task<List<Notification>> getAdminNotificationRowsByBroadcastId(Guid broadcastId);
+    Task<(List<Notification> Items, int TotalCount)> getModeratorDirectNotificationRows(
+        Guid moderatorUserId,
+        int page,
+        int pageSize);
+    Task<Notification?> getModeratorDirectNotificationById(Guid moderatorUserId, Guid notificationId);
     Task<List<User>> getUsersByIds(IEnumerable<Guid> userIds);
     Task<Transaction?> findTransactionById(Guid transactionId, Guid userId);
     Task<List<Transaction>> getPendingSubscriptionTransactions(Guid userId);

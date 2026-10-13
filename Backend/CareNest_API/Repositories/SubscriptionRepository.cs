@@ -201,7 +201,8 @@ namespace CareNest_API.Repositories;
             .Where(n => n.Type == Helpers.NotificationTypes.AdminBroadcast
                 && n.RelatedEntityId.HasValue
                 && n.RelatedEntityType != null
-                && n.RelatedEntityType.StartsWith("AdminNotification"))
+                && (n.RelatedEntityType.StartsWith("AdminNotification") ||
+                    n.RelatedEntityType.StartsWith("SystemAnnouncement")))
             .AsQueryable();
 
         if (isDeleted.HasValue)
@@ -225,9 +226,46 @@ namespace CareNest_API.Repositories;
             .Where(n => n.Type == Helpers.NotificationTypes.AdminBroadcast
                 && n.RelatedEntityId == broadcastId
                 && n.RelatedEntityType != null
-                && n.RelatedEntityType.StartsWith("AdminNotification"))
+                && (n.RelatedEntityType.StartsWith("AdminNotification") ||
+                    n.RelatedEntityType.StartsWith("SystemAnnouncement")))
             .OrderByDescending(n => n.CreatedAt)
             .ToListAsync();
+
+    public async Task<(List<Notification> Items, int TotalCount)> getModeratorDirectNotificationRows(
+        Guid moderatorUserId,
+        int page,
+        int pageSize)
+    {
+        var query = _db.Notifications
+            .AsNoTracking()
+            .Where(n => n.Type == Helpers.NotificationTypes.ModeratorDirectNotification &&
+                        n.CreatedBy == moderatorUserId &&
+                        !n.IsDeleted)
+            .Include(n => n.User)
+                .ThenInclude(user => user.UserRoles)
+                    .ThenInclude(userRole => userRole.Role);
+
+        var totalCount = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(n => n.CreatedAt)
+            .ThenByDescending(n => n.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return (items, totalCount);
+    }
+
+    public Task<Notification?> getModeratorDirectNotificationById(Guid moderatorUserId, Guid notificationId) =>
+        _db.Notifications
+            .AsNoTracking()
+            .Include(n => n.User)
+                .ThenInclude(user => user.UserRoles)
+                    .ThenInclude(userRole => userRole.Role)
+            .FirstOrDefaultAsync(n => n.Id == notificationId &&
+                                      n.Type == Helpers.NotificationTypes.ModeratorDirectNotification &&
+                                      n.CreatedBy == moderatorUserId &&
+                                      !n.IsDeleted);
 
     public async Task<List<User>> getUsersByIds(IEnumerable<Guid> userIds)
     {

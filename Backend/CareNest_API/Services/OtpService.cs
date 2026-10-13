@@ -8,10 +8,12 @@ namespace CareNest_API.Services;
     public class OtpService : IOtpService
     {
         private readonly IOtpRepository _otpRepo;
+        private readonly ISystemConfigurationProvider _configurationProvider;
 
-        public OtpService(IOtpRepository otpRepo)
+        public OtpService(IOtpRepository otpRepo, ISystemConfigurationProvider configurationProvider)
         {
             _otpRepo = otpRepo;
+            _configurationProvider = configurationProvider;
         }
 
         public virtual async Task<string> GenerateAsync(string email, OtpPurpose purpose, Guid? userId = null)
@@ -26,7 +28,7 @@ namespace CareNest_API.Services;
                 Email = email,
                 Code = code,
                 Purpose = (int)purpose,
-                ExpiresAt = DateTime.UtcNow.AddMinutes(AuthConstants.OtpExpirationMinutes),
+                ExpiresAt = DateTime.UtcNow.AddMinutes(_configurationProvider.GetInt("Auth.OtpExpirationMinutes", 10)),
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -37,7 +39,10 @@ namespace CareNest_API.Services;
 
         public virtual async Task<OtpCode?> ValidateAsync(string email, string code, OtpPurpose purpose)
         {
-            var otp = await _otpRepo.FindActiveAsync(email, purpose);
+            var otp = await _otpRepo.FindActiveAsync(
+                email,
+                purpose,
+                _configurationProvider.GetInt("Auth.MaxOtpAttempts", 5));
             if (otp == null) return null;
 
             otp.AttemptCount++;

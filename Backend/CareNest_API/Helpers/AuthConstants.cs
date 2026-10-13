@@ -20,5 +20,6 @@ public static class AuthConstants
     public const int RefreshTokenDays = 7;
     public const int OtpExpirationMinutes = 10;
     public const int MaxOtpAttempts = 5;
+    public const int SupportOtpResendCooldownSeconds = 60;
 }
 

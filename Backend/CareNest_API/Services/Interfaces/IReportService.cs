@@ -21,6 +21,5 @@ namespace CareNest_API.Services.Interfaces;
         Guid id,
         Guid moderatorUserId,
         bool isActive);
-
 }
 

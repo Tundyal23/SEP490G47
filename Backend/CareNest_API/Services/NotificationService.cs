@@ -10,11 +10,16 @@ namespace CareNest_API.Services;
     private const string AdminNotificationScopePrefix = "AdminNotification";
     private readonly ISubscriptionRepository _subscriptionRepo;
     private readonly IUserRepository _userRepo;
+    private readonly IAuditLogService _auditLogService;
 
-    public NotificationService(ISubscriptionRepository subscriptionRepo, IUserRepository userRepo)
+    public NotificationService(
+        ISubscriptionRepository subscriptionRepo,
+        IUserRepository userRepo,
+        IAuditLogService auditLogService)
     {
         _subscriptionRepo = subscriptionRepo;
         _userRepo = userRepo;
+        _auditLogService = auditLogService;
     }
 
     public async Task<NotificationListResponse> getMyNotifications(Guid userId, int page, int pageSize)
@@ -173,6 +178,102 @@ namespace CareNest_API.Services;
             relatedEntityId,
             relatedEntityType,
             createdBy);
+    }
+
+    public async Task<ModeratorNotificationListResponse> getModeratorDirectNotifications(
+        Guid moderatorUserId,
+        int page,
+        int pageSize)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var result = await _subscriptionRepo.getModeratorDirectNotificationRows(moderatorUserId, page, pageSize);
+        return new ModeratorNotificationListResponse
+        {
+            Items = result.Items.Select(mapModeratorNotification).ToList(),
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = result.TotalCount,
+            TotalPages = result.TotalCount == 0 ? 1 : (int)Math.Ceiling(result.TotalCount / (double)pageSize)
+        };
+    }
+
+    public async Task<ModeratorNotificationResponse?> getModeratorDirectNotificationDetail(
+        Guid moderatorUserId,
+        Guid notificationId)
+    {
+        var notification = await _subscriptionRepo.getModeratorDirectNotificationById(moderatorUserId, notificationId);
+        return notification == null ? null : mapModeratorNotification(notification);
+    }
+
+    public async Task<ModeratorNotificationResponse> createModeratorDirectNotification(
+        Guid moderatorUserId,
+        SendModeratorNotificationRequest request)
+    {
+        var title = request.Title?.Trim() ?? string.Empty;
+        var content = request.Content?.Trim() ?? string.Empty;
+
+        if (request.RecipientUserId == Guid.Empty)
+            throw new InvalidOperationException("Người nhận thông báo là bắt buộc.");
+        if (request.RecipientUserId == moderatorUserId)
+            throw new InvalidOperationException("Moderator không thể gửi thông báo cho chính mình.");
+        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(content))
+            throw new InvalidOperationException("Tiêu đề và nội dung thông báo là bắt buộc.");
+        if (title.Length > 200)
+            throw new InvalidOperationException("Tiêu đề thông báo không được vượt quá 200 ký tự.");
+        if (content.Length > 4000)
+            throw new InvalidOperationException("Nội dung thông báo không được vượt quá 4000 ký tự.");
+
+        var recipient = await _userRepo.GetUserWithRolesAsync(request.RecipientUserId)
+            ?? throw new KeyNotFoundException("Không tìm thấy người nhận thông báo.");
+
+        if (recipient.Status != 1)
+            throw new InvalidOperationException("Chỉ có thể gửi thông báo cho tài khoản đang hoạt động.");
+
+        var recipientRoles = recipient.UserRoles
+            .Where(userRole => !userRole.IsDeleted && !userRole.Role.IsDeleted)
+            .Select(userRole => userRole.Role.Name)
+            .Distinct()
+            .ToList();
+        var recipientRole = recipientRoles.FirstOrDefault(role => role is "Family" or "Caregiver");
+        var hasInternalRole = recipientRoles.Any(role => role is "Admin" or "Manager" or "Moderator" or "CustomerSupport" or "Customer Support");
+
+        if (recipientRole == null || hasInternalRole)
+            throw new InvalidOperationException("Moderator chỉ có thể gửi thông báo riêng cho Family hoặc Caregiver.");
+
+        var notification = new Notification
+        {
+            Id = Guid.NewGuid(),
+            UserId = recipient.Id,
+            Title = title,
+            Content = content,
+            Type = NotificationTypes.ModeratorDirectNotification,
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = moderatorUserId,
+            IsDeleted = false
+        };
+
+        _subscriptionRepo.addNotification(notification);
+        _auditLogService.Record(
+            moderatorUserId,
+            ModerationAuditActions.NotificationSent,
+            "Notification",
+            notification.Id,
+            newValue: new
+            {
+                recipientUserId = recipient.Id,
+                recipientName = getDisplayName(recipient),
+                recipientEmail = recipient.Email,
+                recipientRole,
+                title,
+                notificationType = notification.Type
+            });
+        await _subscriptionRepo.saveChanges();
+
+        notification.User = recipient;
+        return mapModeratorNotification(notification);
     }
 
     public async Task<AdminNotificationListResponse> getAdminNotifications(string? search, bool? isDeleted, int page, int pageSize)
@@ -437,6 +538,29 @@ namespace CareNest_API.Services;
         ReadAt = notification.ReadAt
     };
 
+    private static ModeratorNotificationResponse mapModeratorNotification(Notification notification)
+    {
+        var recipient = notification.User;
+        var recipientRole = recipient.UserRoles
+            .Where(userRole => !userRole.IsDeleted && !userRole.Role.IsDeleted)
+            .Select(userRole => userRole.Role.Name)
+            .FirstOrDefault(role => role is "Family" or "Caregiver") ?? "User";
+
+        return new ModeratorNotificationResponse
+        {
+            Id = notification.Id,
+            RecipientUserId = recipient.Id,
+            RecipientName = getDisplayName(recipient),
+            RecipientEmail = recipient.Email,
+            RecipientRole = recipientRole,
+            Title = notification.Title,
+            Content = notification.Content,
+            IsRead = notification.IsRead,
+            CreatedAt = notification.CreatedAt,
+            ReadAt = notification.ReadAt
+        };
+    }
+
     private static string getSenderLabel(Notification notification, IReadOnlyDictionary<Guid, string> senderMap)
     {
         if (!notification.CreatedBy.HasValue)
@@ -478,6 +602,11 @@ namespace CareNest_API.Services;
             NotificationTypes.FamilyContactRequestReceived or
                 NotificationTypes.FamilyContactRequestAccepted or
                 NotificationTypes.FamilyContactRequestRejected => "/contact-requests",
+            NotificationTypes.BookingConfirmationRequested or
+            NotificationTypes.BookingConfirmed or
+            NotificationTypes.BookingDeclined or
+            NotificationTypes.CareAgreementSignatureRequested or
+            NotificationTypes.CareAgreementFullySigned => "/bookings",
             NotificationTypes.ShiftOffer or
                 NotificationTypes.ShiftAccepted or
                 NotificationTypes.ShiftDeclined or
@@ -500,6 +629,10 @@ namespace CareNest_API.Services;
                 NotificationTypes.VerificationRequestRejected or
                 NotificationTypes.VerificationRequestCreated when notification.RelatedEntityId.HasValue =>
                 $"/verification-requests/{notification.RelatedEntityId.Value}",
+            NotificationTypes.CareTaskReminder or
+            NotificationTypes.CareTaskCompleted or
+            NotificationTypes.CareTaskMissed when notification.RelatedEntityId.HasValue =>
+                $"/care-tasks/occurrences/{notification.RelatedEntityId.Value}",
             _ => null
         };
     }

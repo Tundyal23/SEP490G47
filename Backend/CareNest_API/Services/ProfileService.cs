@@ -15,7 +15,9 @@ public class ProfileService : IProfileService
     private readonly ICaregiverSkillRepository _caregiverSkillRepository;
     private readonly ICaregiverCertificateRepository _caregiverCertificateRepository;
     private readonly ICaregiverAvailabilityRepository _caregiverAvailabilityRepository;
-    private readonly IWebHostEnvironment _environment;
+    private readonly IAzureBlobStorageService _blobStorageService;
+    private readonly IAvatarUrlResolver _avatarUrlResolver;
+    private readonly ILogger<ProfileService> _logger;
 
     public ProfileService(
         IUserRepository userRepository,
@@ -25,7 +27,9 @@ public class ProfileService : IProfileService
         ICaregiverSkillRepository caregiverSkillRepository,
         ICaregiverCertificateRepository caregiverCertificateRepository,
         ICaregiverAvailabilityRepository caregiverAvailabilityRepository,
-        IWebHostEnvironment environment)
+        IAzureBlobStorageService blobStorageService,
+        IAvatarUrlResolver avatarUrlResolver,
+        ILogger<ProfileService> logger)
     {
         _userRepository = userRepository;
         _familyRepository = familyRepository;
@@ -34,7 +38,9 @@ public class ProfileService : IProfileService
         _caregiverSkillRepository = caregiverSkillRepository;
         _caregiverCertificateRepository = caregiverCertificateRepository;
         _caregiverAvailabilityRepository = caregiverAvailabilityRepository;
-        _environment = environment;
+        _blobStorageService = blobStorageService;
+        _avatarUrlResolver = avatarUrlResolver;
+        _logger = logger;
     }
 
     public async Task<PersonalProfileDto> GetPersonalProfileAsync(Guid userId) =>
@@ -74,10 +80,27 @@ public class ProfileService : IProfileService
             throw new InvalidOperationException("Số điện thoại đã được sử dụng bởi tài khoản khác.");
         }
 
+        var previousAvatarReference = user.AvatarUrl;
+        var avatarChanged = false;
+
         user.FirstName = firstName;
         user.LastName = lastName;
         user.PhoneNumber = phoneNumber;
-        user.AvatarUrl = NormalizeOptional(request.AvatarUrl, 500, "Đường dẫn ảnh đại diện");
+        if (request.AvatarUrl is not null)
+        {
+            var avatarUrl = NormalizeOptional(request.AvatarUrl, 500, "Đường dẫn ảnh đại diện");
+            if (avatarUrl?.StartsWith("blob://", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                throw new InvalidOperationException("Vui lòng sử dụng chức năng tải ảnh đại diện để thay đổi avatar.");
+            }
+
+            // Profile responses expose a short-lived SAS URL. Receiving that URL back must not replace the stored blob key.
+            if (!IsAzureBlobUrl(avatarUrl))
+            {
+                avatarChanged = !string.Equals(user.AvatarUrl, avatarUrl, StringComparison.Ordinal);
+                user.AvatarUrl = avatarUrl;
+            }
+        }
         user.DateOfBirth = request.DateOfBirth;
         user.Gender = request.Gender;
         user.Address = NormalizeOptional(request.Address, 500, "Địa chỉ");
@@ -94,37 +117,33 @@ public class ProfileService : IProfileService
             await UpdateCaregiverFieldsAsync(user, userId, request);
 
         await _userRepository.SaveChangesAsync();
+        if (avatarChanged)
+            await DeletePreviousAvatarBestEffortAsync(previousAvatarReference);
         return await BuildProfileAsync(userId);
     }
 
     public async Task<string> UploadAvatarAsync(Guid userId, IFormFile file)
     {
         var user = await GetUserAsync(userId);
-        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-        var allowedExtensions = new[] { ".jpg", ".jpeg", ".png" };
-        var allowedContentTypes = new[] { "image/jpeg", "image/png" };
+        var previousAvatarReference = user.AvatarUrl;
+        var avatarReference = await _blobStorageService.UploadAvatarAsync(userId, file);
 
-        if (!allowedExtensions.Contains(extension) || !allowedContentTypes.Contains(file.ContentType.ToLowerInvariant()))
-            throw new InvalidOperationException("Chỉ chấp nhận ảnh JPG, JPEG hoặc PNG.");
-
-        if (file.Length > 5 * 1024 * 1024)
-            throw new InvalidOperationException("Ảnh đại diện không được vượt quá 5 MB.");
-
-        var webRoot = _environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
-        var uploadDirectory = Path.Combine(webRoot, "uploads", "avatars");
-        Directory.CreateDirectory(uploadDirectory);
-
-        var fileName = $"{userId}{extension}";
-        await using (var stream = File.Create(Path.Combine(uploadDirectory, fileName)))
-        {
-            await file.CopyToAsync(stream);
-        }
-
-        user.AvatarUrl = $"/uploads/avatars/{fileName}?t={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
+        user.AvatarUrl = avatarReference;
         user.UpdatedAt = DateTime.UtcNow;
         user.UpdatedBy = userId;
-        await _userRepository.SaveChangesAsync();
-        return user.AvatarUrl;
+        try
+        {
+            await _userRepository.SaveChangesAsync();
+        }
+        catch
+        {
+            await _blobStorageService.DeleteAvatarIfManagedAsync(avatarReference);
+            throw;
+        }
+
+        await DeletePreviousAvatarBestEffortAsync(previousAvatarReference);
+        return _avatarUrlResolver.Resolve(avatarReference)
+            ?? throw new InvalidOperationException("Không thể tạo liên kết ảnh đại diện.");
     }
 
     public async Task AddCaregiverCertificateAsync(Guid userId, CreateCaregiverCertificateRequest request)
@@ -253,7 +272,7 @@ public class ProfileService : IProfileService
             FirstName = user.FirstName,
             LastName = user.LastName,
             PhoneNumber = user.PhoneNumber,
-            AvatarUrl = user.AvatarUrl,
+            AvatarUrl = _avatarUrlResolver.Resolve(user.AvatarUrl),
             DateOfBirth = user.DateOfBirth,
             Age = CalculateAge(user.DateOfBirth),
             Gender = user.Gender,
@@ -416,6 +435,21 @@ public class ProfileService : IProfileService
             throw new InvalidOperationException("Số điện thoại không hợp lệ.");
         return phone;
     }
+
+    private async Task DeletePreviousAvatarBestEffortAsync(string? avatarReference)
+    {
+        try
+        {
+            await _blobStorageService.DeleteAvatarIfManagedAsync(avatarReference);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Unable to delete the previous managed avatar.");
+        }
+    }
+
+    private static bool IsAzureBlobUrl(string? value) =>
+        value?.Contains(".blob.core.windows.net", StringComparison.OrdinalIgnoreCase) == true;
 
     private static int? CalculateAge(DateOnly? dateOfBirth)
     {

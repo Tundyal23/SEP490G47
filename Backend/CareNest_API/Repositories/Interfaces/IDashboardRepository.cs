@@ -26,6 +26,9 @@ namespace CareNest_API.Repositories.Interfaces;
     Task<int> GetExpiredSubscriptionsAsync();
     Task<List<DashboardMonthlySubscriptionQueryDto>> GetMonthlySubscriptionsAsync(int months = 12);
     Task<List<DateTime>> GetCreatedSubscriptionDatesSinceAsync(DateTime startDateUtc);
+    Task<DashboardManagerCareOperationsQueryDto> GetManagerCareOperationsAsync(DateOnly currentDate);
+    Task<DashboardManagerContractOverviewQueryDto> GetManagerContractOverviewAsync(DateOnly currentDate);
+    Task<int> GetEscalatedReportsCountAsync();
 
 }
 

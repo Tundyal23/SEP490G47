@@ -5,5 +5,6 @@ namespace CareNest_API.Services.Interfaces;
     {
     Task<AdminDashboardStatsDto> GetAdminDashboardStatsAsync();
     Task<ModeratorDashboardStatsDto> GetModeratorDashboardStatsAsync();
+    Task<ManagerDashboardStatsDto> GetManagerDashboardStatsAsync();
 }
 

@@ -1,4 +1,5 @@
 ﻿using CareNest_API.DTOs.BlogCategory;
+using CareNest_API.Helpers;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using CareNest_API.Services.Interfaces;
@@ -7,7 +8,13 @@ namespace CareNest_API.Services;
     public class BlogCategoryService : IBlogCategoryService
 {
     private readonly IBlogCategoryRepository _repo;
-    public BlogCategoryService(IBlogCategoryRepository repo) => _repo = repo;
+    private readonly IAuditLogService _auditLogService;
+
+    public BlogCategoryService(IBlogCategoryRepository repo, IAuditLogService auditLogService)
+    {
+        _repo = repo;
+        _auditLogService = auditLogService;
+    }
 
     // ── List (paged) ──────────────────────────────────────────────────────
     public async Task<BlogCategoryListResponse> ModeratorViewBlogCategoryListAsync(
@@ -69,6 +76,16 @@ namespace CareNest_API.Services;
         };
 
         _repo.Add(cat);
+        if (createdBy.HasValue)
+        {
+            _auditLogService.Record(
+                createdBy.Value,
+                ModerationAuditActions.BlogCategoryCreated,
+                "BlogCategory",
+                cat.Id,
+                null,
+                new { categoryName = cat.Name, cat.Slug, cat.SortOrder, cat.IsDeleted });
+        }
         await _repo.SaveChangesAsync();
 
         return (true, 201, "Tạo danh mục thành công.", MapToDto(cat, 0));
@@ -90,18 +107,29 @@ namespace CareNest_API.Services;
         if (await _repo.SlugExistsAsync(slug, excludeId: id))
             return (false, 409, $"Slug '{slug}' đã tồn tại.");
 
+        var oldSnapshot = new { categoryName = cat.Name, cat.Slug, cat.SortOrder, cat.IsDeleted };
         cat.Name = req.Name.Trim();
         cat.Slug = slug;
         cat.UpdatedAt = DateTime.UtcNow;
         cat.UpdatedBy = updatedBy;
 
+        if (updatedBy.HasValue)
+        {
+            _auditLogService.Record(
+                updatedBy.Value,
+                ModerationAuditActions.BlogCategoryUpdated,
+                "BlogCategory",
+                cat.Id,
+                oldSnapshot,
+                new { categoryName = cat.Name, cat.Slug, cat.SortOrder, cat.IsDeleted });
+        }
         await _repo.SaveChangesAsync();
         return (true, 200, "Cập nhật danh mục thành công.");
     }
 
     // ── Toggle Status ─────────────────────────────────────────────────────
     public async Task<(bool Success, int StatusCode, string Message)>
-        ModeratorToggleCategoryStatusAsync(Guid id, bool activate)
+        ModeratorToggleCategoryStatusAsync(Guid id, bool activate, Guid moderatorUserId)
     {
         var cat = await _repo.GetByIdAsync(id);
         if (cat == null) return (false, 404, "Không tìm thấy danh mục.");
@@ -113,7 +141,17 @@ namespace CareNest_API.Services;
                 return (false, 400, "This blog category has blog");
         }
 
+        var oldSnapshot = new { categoryName = cat.Name, cat.Slug, cat.SortOrder, cat.IsDeleted };
         _repo.ToggleStatus(cat, activate);
+        cat.UpdatedAt = DateTime.UtcNow;
+        cat.UpdatedBy = moderatorUserId;
+        _auditLogService.Record(
+            moderatorUserId,
+            activate ? ModerationAuditActions.BlogCategoryActivated : ModerationAuditActions.BlogCategoryDeactivated,
+            "BlogCategory",
+            cat.Id,
+            oldSnapshot,
+            new { categoryName = cat.Name, cat.Slug, cat.SortOrder, cat.IsDeleted });
         await _repo.SaveChangesAsync();
 
         return (true, 200, activate ? "Đã kích hoạt danh mục." : "Đã hủy kích hoạt danh mục.");

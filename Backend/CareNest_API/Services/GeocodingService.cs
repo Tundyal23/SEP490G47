@@ -79,6 +79,11 @@ public class GeocodingService : IGeocodingService
             _logger.LogWarning(exception, "Geocoding request failed for {Query}", query);
             return null;
         }
+        catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(exception, "Geocoding request timed out for {Query}", query);
+            return null;
+        }
     }
 
     private static string? JoinAddress(string? location, string? district, string? city)

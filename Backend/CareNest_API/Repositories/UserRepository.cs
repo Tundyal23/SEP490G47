@@ -21,15 +21,21 @@ namespace CareNest_API.Repositories
 
         public async Task<List<string>> GetRolesAsync(Guid userId) =>
             await _db.UserRoles
-                .Where(ur => ur.UserId == userId && !ur.IsDeleted)
+                .Where(ur => ur.UserId == userId && !ur.IsDeleted && !ur.Role.IsDeleted)
                 .Include(ur => ur.Role)
                 .Select(ur => ur.Role.Name)
                 .ToListAsync();
 
         public async Task AssignRoleAsync(Guid userId, string roleName)
         {
+            if (!CareNest_API.Helpers.SystemRoles.All.Contains(roleName, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Vai trò không hợp lệ.");
             var role = await _db.Roles.FirstOrDefaultAsync(r => r.Name == roleName && !r.IsDeleted);
-            if (role == null) return;
+            if (role == null)
+                throw new InvalidOperationException("Vai trò chưa được cấu hình.");
+
+            if (await _db.UserRoles.AnyAsync(ur => ur.UserId == userId && ur.RoleId == role.Id && !ur.IsDeleted))
+                return;
 
             _db.UserRoles.Add(new UserRole
             {

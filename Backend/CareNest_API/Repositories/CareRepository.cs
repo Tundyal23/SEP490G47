@@ -1,5 +1,6 @@
 ﻿using CareNest_API.Data;
 using CareNest_API.DTOs.Search;
+using CareNest_API.DTOs.CareRequest;
 using CareNest_API.Enums;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
@@ -172,6 +173,15 @@ namespace CareNest_API.Repositories;
                 .OrderBy(s => s.SortOrder)
                 .ThenBy(s => s.Name)
                 .ToListAsync();
+
+        public async Task<List<Skill>> GetActiveSkillsByIdsAsync(IEnumerable<Guid> skillIds)
+        {
+            var ids = skillIds.Distinct().ToList();
+            return await _db.Skills
+                .Where(s => ids.Contains(s.Id) && !s.IsDeleted && s.IsActive)
+                .ToListAsync();
+        }
+
         public void addSkills(IEnumerable<Skill> skills) => _db.Skills.AddRange(skills);
 
         public async Task<CareRequest> createCareRequest(CareRequest care)
@@ -180,6 +190,33 @@ namespace CareNest_API.Repositories;
             await _db.SaveChangesAsync();
             return care;
         }
+
+    public async Task CreateFamilyCareRequestAsync(CareRequest care)
+    {
+        _db.CareRequests.Add(care);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task SaveFamilyCareRequestAsync() =>
+        await _db.SaveChangesAsync();
+
+    public async Task ReplaceFamilyCareRequestDetailsAsync(
+        CareRequest careRequest,
+        IEnumerable<CareRequirement> requirements,
+        IEnumerable<CareScheduleRequirement> schedules)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+
+        // Child rows have uniqueness constraints, so replace them in two save operations.
+        _db.CareRequirements.RemoveRange(careRequest.CareRequirements);
+        _db.CareScheduleRequirements.RemoveRange(careRequest.CareScheduleRequirements);
+        await _db.SaveChangesAsync();
+
+        _db.CareRequirements.AddRange(requirements);
+        _db.CareScheduleRequirements.AddRange(schedules);
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+    }
 
     public async Task updateCareRequest(CareRequest care)
     {
@@ -193,6 +230,173 @@ namespace CareNest_API.Repositories;
         care.IsDeleted = true;
         care.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
+    }
+
+    public async Task<CareRequest?> GetFamilyCareRequestAsync(Guid careRequestId, Guid familyProfileId) =>
+        await _db.CareRequests
+            .Where(request => request.Id == careRequestId
+                && request.FamilyProfileId == familyProfileId
+                && !request.IsDeleted)
+            .Include(request => request.ElderProfile)
+            .Include(request => request.CareRequirements.Where(requirement => !requirement.IsDeleted))
+                .ThenInclude(requirement => requirement.Skill)
+            .Include(request => request.CareScheduleRequirements.Where(schedule => !schedule.IsDeleted))
+            .Include(request => request.CareApplications.Where(application => !application.IsDeleted))
+            .Include(request => request.FamilyProfile)
+                .ThenInclude(profile => profile.User)
+            .FirstOrDefaultAsync();
+
+    public Task<CaregiverProfile?> GetCaregiverProfileForDiscoveryAsync(Guid userId) =>
+        _db.CaregiverProfiles
+            .AsNoTracking()
+            .FirstOrDefaultAsync(profile => profile.UserId == userId && !profile.IsDeleted);
+
+    public async Task<(List<CareRequest> Items, int TotalCount)> GetDiscoverableCareRequestsAsync(
+        CaregiverCareRequestDiscoveryQuery query,
+        Guid caregiverProfileId,
+        Guid currentUserId)
+    {
+        var careRequests = DiscoverableCareRequestQuery(caregiverProfileId, currentUserId);
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var search = query.Search.Trim().ToLower();
+            careRequests = careRequests.Where(request =>
+                request.Title.ToLower().Contains(search) ||
+                request.Description.ToLower().Contains(search));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.City))
+        {
+            var city = query.City.Trim().ToLower();
+            careRequests = careRequests.Where(request => request.City != null && request.City.ToLower().Contains(city));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.District))
+        {
+            var district = query.District.Trim().ToLower();
+            careRequests = careRequests.Where(request => request.District != null && request.District.ToLower().Contains(district));
+        }
+
+        if (query.CareType.HasValue)
+            careRequests = careRequests.Where(request => request.CareType == query.CareType.Value);
+
+        if (query.SkillIds is { Count: > 0 })
+        {
+            var skillIds = query.SkillIds.Distinct().ToList();
+            careRequests = careRequests.Where(request => request.CareRequirements.Any(requirement =>
+                !requirement.IsDeleted && skillIds.Contains(requirement.SkillId)));
+        }
+
+        if (query.MinRate.HasValue)
+        {
+            careRequests = careRequests.Where(request => request.RateNegotiable ||
+                (request.RateMax.HasValue && request.RateMax.Value >= query.MinRate.Value));
+        }
+
+        if (query.MaxRate.HasValue)
+        {
+            careRequests = careRequests.Where(request => request.RateNegotiable ||
+                (request.RateMin.HasValue && request.RateMin.Value <= query.MaxRate.Value));
+        }
+
+        if (query.DayOfWeek.HasValue)
+            careRequests = careRequests.Where(request => request.CareScheduleRequirements.Any(schedule =>
+                !schedule.IsDeleted && schedule.DayOfWeek == query.DayOfWeek.Value));
+
+        if (query.TimeSlot.HasValue)
+            careRequests = careRequests.Where(request => request.CareScheduleRequirements.Any(schedule =>
+                !schedule.IsDeleted && schedule.TimeSlot == query.TimeSlot.Value));
+
+        var totalCount = await careRequests.CountAsync();
+        careRequests = query.SortBy switch
+        {
+            "rate_low_to_high" => careRequests.OrderBy(request => request.RateMin ?? decimal.MaxValue)
+                .ThenByDescending(request => request.PublishedAt ?? request.CreatedAt),
+            "rate_high_to_low" => careRequests.OrderByDescending(request => request.RateMax ?? request.RateMin ?? decimal.Zero)
+                .ThenByDescending(request => request.PublishedAt ?? request.CreatedAt),
+            _ => careRequests.OrderByDescending(request => request.PublishedAt ?? request.CreatedAt)
+        };
+
+        var items = await careRequests
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .AsSplitQuery()
+            .ToListAsync();
+
+        return (items, totalCount);
+    }
+
+    public Task<CareRequest?> GetDiscoverableCareRequestDetailAsync(
+        Guid careRequestId,
+        Guid caregiverProfileId,
+        Guid currentUserId) =>
+        DiscoverableCareRequestQuery(caregiverProfileId, currentUserId)
+            .Where(request => request.Id == careRequestId)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync();
+
+    public async Task<CaregiverCareRequestFilterOptionsResponse> GetCaregiverCareRequestFilterOptionsAsync()
+    {
+        var now = DateTime.UtcNow;
+        var discoverableRequests = _db.CareRequests
+            .AsNoTracking()
+            .Where(request => !request.IsDeleted
+                && request.Status == (int)CareRequestStatus.Public
+                && request.ModerationStatus == (int)CareRequestModerationStatus.Approved
+                && (!request.ExpiresAt.HasValue || request.ExpiresAt.Value >= now));
+
+        var cities = await discoverableRequests
+            .Where(request => request.City != null && request.City != string.Empty)
+            .Select(request => request.City!)
+            .Distinct()
+            .OrderBy(city => city)
+            .ToListAsync();
+
+        var districts = await discoverableRequests
+            .Where(request => request.City != null && request.City != string.Empty
+                && request.District != null && request.District != string.Empty)
+            .Select(request => new { request.City, request.District })
+            .Distinct()
+            .OrderBy(item => item.City)
+            .ThenBy(item => item.District)
+            .ToListAsync();
+
+        var careTypes = await discoverableRequests
+            .Select(request => request.CareType)
+            .Distinct()
+            .OrderBy(careType => careType)
+            .ToListAsync();
+
+        var skills = await _db.CareRequirements
+            .AsNoTracking()
+            .Where(requirement => !requirement.IsDeleted
+                && !requirement.CareRequest.IsDeleted
+                && requirement.CareRequest.Status == (int)CareRequestStatus.Public
+                && requirement.CareRequest.ModerationStatus == (int)CareRequestModerationStatus.Approved
+                && (!requirement.CareRequest.ExpiresAt.HasValue || requirement.CareRequest.ExpiresAt.Value >= now)
+                && !requirement.Skill.IsDeleted
+                && requirement.Skill.IsActive)
+            .Select(requirement => new CaregiverCareRequestFilterSkillResponse
+            {
+                Id = requirement.Skill.Id,
+                Name = requirement.Skill.Name,
+                Category = requirement.Skill.Category
+            })
+            .Distinct()
+            .OrderBy(skill => skill.Category)
+            .ThenBy(skill => skill.Name)
+            .ToListAsync();
+
+        return new CaregiverCareRequestFilterOptionsResponse
+        {
+            Cities = cities,
+            DistrictsByCity = districts
+                .GroupBy(item => item.City!)
+                .ToDictionary(group => group.Key, group => group.Select(item => item.District!).ToList()),
+            CareTypes = careTypes,
+            Skills = skills
+        };
     }
 
     public void removeRequirements(IEnumerable<CareRequirement> reqs) =>
@@ -315,6 +519,23 @@ namespace CareNest_API.Repositories;
         await saveChanges();
 
     public async Task saveChanges() => await _db.SaveChangesAsync();
+
+    private IQueryable<CareRequest> DiscoverableCareRequestQuery(Guid caregiverProfileId, Guid currentUserId)
+    {
+        var now = DateTime.UtcNow;
+        return _db.CareRequests
+            .AsNoTracking()
+            .Where(request => !request.IsDeleted
+                && request.Status == (int)CareRequestStatus.Public
+                && request.ModerationStatus == (int)CareRequestModerationStatus.Approved
+                && (!request.ExpiresAt.HasValue || request.ExpiresAt.Value >= now)
+                && request.FamilyProfile.UserId != currentUserId)
+            .Include(request => request.CareRequirements.Where(requirement => !requirement.IsDeleted))
+                .ThenInclude(requirement => requirement.Skill)
+            .Include(request => request.CareScheduleRequirements.Where(schedule => !schedule.IsDeleted))
+            .Include(request => request.CareApplications.Where(application =>
+                !application.IsDeleted && application.CaregiverProfileId == caregiverProfileId));
+    }
 
     public async Task<List<CareRequest>> GetCaresForCoordinateBackfillAsync(
        DateTime? createdBeforeUtc,

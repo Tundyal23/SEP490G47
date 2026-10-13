@@ -63,7 +63,10 @@ public class BlogCategoryController : ControllerBase
     [HttpPut("moderator-toggle-status/{id:guid}")]
     public async Task<IActionResult> ModeratorToggleCategoryStatus(Guid id, [FromQuery] bool activate)
     {
-        var (success, code, msg) = await _blogCategoryService.ModeratorToggleCategoryStatusAsync(id, activate);
+        var userId = GetUserId();
+        if (!userId.HasValue)
+            return Unauthorized(new { success = false, message = "Không xác định được Moderator hiện tại." });
+        var (success, code, msg) = await _blogCategoryService.ModeratorToggleCategoryStatusAsync(id, activate, userId.Value);
         if (!success) return StatusCode(code, new { success = false, message = msg });
 
         return Ok(new { success = true, message = msg });

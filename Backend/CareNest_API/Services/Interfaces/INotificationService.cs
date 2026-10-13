@@ -36,6 +36,17 @@ namespace CareNest_API.Services.Interfaces;
        string? relatedEntityType = null,
        Guid? createdBy = null);
 
+    Task<ModeratorNotificationListResponse> getModeratorDirectNotifications(
+        Guid moderatorUserId,
+        int page,
+        int pageSize);
+    Task<ModeratorNotificationResponse?> getModeratorDirectNotificationDetail(
+        Guid moderatorUserId,
+        Guid notificationId);
+    Task<ModeratorNotificationResponse> createModeratorDirectNotification(
+        Guid moderatorUserId,
+        SendModeratorNotificationRequest request);
+
     Task<AdminNotificationListResponse> getAdminNotifications(string? search, bool? isDeleted, int page, int pageSize);
     Task<AdminNotificationDetailResponse?> getAdminNotificationDetail(Guid broadcastId);
     Task<AdminNotificationDetailResponse> createAdminNotification(Guid adminUserId, AdminNotificationUpsertRequest request);

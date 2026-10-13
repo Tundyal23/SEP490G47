@@ -47,6 +47,10 @@ public partial class User
 
     public DateTime? LastLoginAt { get; set; }
 
+    public int FailedLoginCount { get; set; }
+
+    public DateTime? LockedUntilUtc { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public Guid? CreatedBy { get; set; }

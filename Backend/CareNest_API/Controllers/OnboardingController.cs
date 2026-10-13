@@ -35,6 +35,7 @@ public class OnboardingController : ControllerBase
     }
 
     [HttpPut("caregiver/profile")]
+    [Authorize(Roles = "Caregiver")]
     public async Task<IActionResult> UpdateCaregiverProfile([FromBody] UpdateCaregiverProfileRequest request)
     {
         try
@@ -56,6 +57,7 @@ public class OnboardingController : ControllerBase
     }
 
     [HttpPut("caregiver/skills")]
+    [Authorize(Roles = "Caregiver")]
     public async Task<IActionResult> UpdateCaregiverSkills([FromBody] UpdateCaregiverSkillsRequest request)
     {
         try
@@ -77,6 +79,7 @@ public class OnboardingController : ControllerBase
     }
 
     [HttpPut("caregiver/availability")]
+    [Authorize(Roles = "Caregiver")]
     public async Task<IActionResult> UpdateCaregiverAvailability([FromBody] UpdateCaregiverAvailabilityRequest request)
     {
         try

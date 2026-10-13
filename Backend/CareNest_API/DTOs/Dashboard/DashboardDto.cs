@@ -19,6 +19,50 @@ public class ModeratorDashboardStatsDto
     public UserGrowthStatsDto UserGrowth { get; set; } = null!;
 }
 
+public class ManagerDashboardStatsDto
+{
+    public UserStatsDto UserStats { get; set; } = null!;
+    public ManagerCareOperationsStatsDto CareOperations { get; set; } = null!;
+    public ManagerContractOverviewDto ContractOverview { get; set; } = null!;
+    public RevenueStatsDto RevenueStats { get; set; } = null!;
+    public SubscriptionStatsDto SubscriptionStats { get; set; } = null!;
+    public ManagerSeriousReportOverviewDto SeriousReportOverview { get; set; } = null!;
+    public UserGrowthStatsDto UserGrowth { get; set; } = null!;
+}
+
+public class ManagerCareOperationsStatsDto
+{
+    public int TotalCareRequests { get; set; }
+    public int PendingModerationCareRequests { get; set; }
+    public int PublicCareRequests { get; set; }
+    public int HiddenCareRequests { get; set; }
+    public int ExpiredCareRequests { get; set; }
+    public int RejectedCareRequests { get; set; }
+    public int TotalApplications { get; set; }
+    public int PendingApplications { get; set; }
+    public int ApprovedApplications { get; set; }
+    public int RejectedApplications { get; set; }
+    public int WithdrawnApplications { get; set; }
+    public int TotalBookings { get; set; }
+    public int ConfirmedBookings { get; set; }
+    public int UpcomingBookings { get; set; }
+    public int ActiveBookings { get; set; }
+}
+
+public class ManagerContractOverviewDto
+{
+    public int TotalContracts { get; set; }
+    public int FullySignedContracts { get; set; }
+    public int PendingSignatureContracts { get; set; }
+    public int ActiveContracts { get; set; }
+    public int CompletedContracts { get; set; }
+}
+
+public class ManagerSeriousReportOverviewDto
+{
+    public int PendingManagerDecisions { get; set; }
+}
+
 public class PlatformHealthStatsDto
 {
     public int PendingVerifications { get; set; }

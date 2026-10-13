@@ -121,6 +121,7 @@ namespace CareNest_API.Repositories;
     {
         page = page < 1 ? 1 : page;
         pageSize = pageSize < 1 ? 12 : Math.Min(pageSize, 50);
+        var nowUtc = DateTime.UtcNow;
 
         var favoriteCareRequestIdsQuery = _db.FavoriteCareRequests
             .AsNoTracking()
@@ -129,7 +130,8 @@ namespace CareNest_API.Repositories;
                 !f.IsDeleted &&
                 !f.CareRequest.IsDeleted &&
                 f.CareRequest.ModerationStatus == (int)CareRequestModerationStatus.Approved &&
-                f.CareRequest.Status == (int)CareRequestStatus.Public)
+                f.CareRequest.Status == (int)CareRequestStatus.Public &&
+                (!f.CareRequest.ExpiresAt.HasValue || f.CareRequest.ExpiresAt.Value >= nowUtc))
             .OrderByDescending(f => f.CreatedAt)
             .Select(f => f.CareRequestId);
 
@@ -152,6 +154,8 @@ namespace CareNest_API.Repositories;
             .Include(j => j.ElderProfile)
             .Include(j => j.CareRequirements.Where(jr => !jr.IsDeleted)).ThenInclude(jr => jr.Skill)
             .Include(j => j.CareScheduleRequirements.Where(js => !js.IsDeleted))
+            .Include(j => j.CareApplications.Where(application =>
+                !application.IsDeleted && application.CaregiverProfileId == caregiverProfileId))
             .Include(j => j.FamilyProfile).ThenInclude(p => p.User)
             .ThenInclude(u => u.UserSubscriptions)
             .ThenInclude(s => s.SubscriptionPlan)

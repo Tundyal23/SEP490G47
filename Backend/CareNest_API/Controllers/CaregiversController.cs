@@ -45,7 +45,7 @@ public class CaregiversController : ControllerBase
         }
     }
 
-    [Authorize]
+    [Authorize(Roles = "Family")]
     [HttpGet("favorites/me")]
     public async Task<IActionResult> GetFavorites([FromQuery] int page = 1, [FromQuery] int pageSize = 12)
     {
@@ -54,7 +54,7 @@ public class CaregiversController : ControllerBase
         return Ok(new { success = true, data = result });
     }
 
-    [Authorize]
+    [Authorize(Roles = "Family")]
     [HttpPost("{caregiverProfileId:guid}/favorite/toggle")]
     public async Task<IActionResult> ToggleFavorite(Guid caregiverProfileId)
     {
