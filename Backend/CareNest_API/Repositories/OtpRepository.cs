@@ -14,14 +14,14 @@ namespace CareNest_API.Repositories;
 
     public void Add(OtpCode otp) => _db.OtpCodes.Add(otp);
 
-    public async Task<OtpCode?> FindActiveAsync(string email, OtpPurpose purpose) =>
+    public async Task<OtpCode?> FindActiveAsync(string email, OtpPurpose purpose, int maxAttempts) =>
 
        await _db.OtpCodes.FirstOrDefaultAsync(o =>
            o.Email == email &&
            o.Purpose == (int)purpose &&
            !o.IsUsed &&
            o.ExpiresAt > DateTime.UtcNow &&
-           o.AttemptCount < AuthConstants.MaxOtpAttempts &&
+           o.AttemptCount < maxAttempts &&
            !o.IsDeleted);
 
     public async Task MarkPreviousAsUsedAsync(string email, OtpPurpose purpose)

@@ -1,4 +1,5 @@
 ﻿using CareNest_API.DTOs.FAQ;
+using CareNest_API.Helpers;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 
@@ -6,10 +7,12 @@ namespace CareNest_API.Services.Interfaces;
     public class FaqService : IFaqService
 {
     private readonly IFaqRepository _faqRepository;
+    private readonly IAuditLogService _auditLogService;
 
-    public FaqService(IFaqRepository faqRepository)
+    public FaqService(IFaqRepository faqRepository, IAuditLogService auditLogService)
     {
         _faqRepository = faqRepository;
+        _auditLogService = auditLogService;
     }
 
     public async Task<FaqListResponse> ModeratorViewFaqListAsync(
@@ -88,6 +91,16 @@ namespace CareNest_API.Services.Interfaces;
         };
 
         _faqRepository.Add(faq);
+        if (createdBy.HasValue)
+        {
+            _auditLogService.Record(
+                createdBy.Value,
+                ModerationAuditActions.FaqCreated,
+                "FAQ",
+                faq.Id,
+                null,
+                new { question = faq.Question, faq.Category, faq.SortOrder, faq.IsActive, faq.IsDeleted });
+        }
         await _faqRepository.SaveChangesAsync();
 
         return (true, 201, "Tao FAQ thanh cong.", new { faq.Id, faq.SortOrder });
@@ -109,6 +122,7 @@ namespace CareNest_API.Services.Interfaces;
         if (faq == null)
             return (false, 404, "Khong tim thay FAQ.");
 
+        var oldSnapshot = new { question = faq.Question, faq.Category, faq.SortOrder, faq.IsActive, faq.IsDeleted };
         faq.Question = request.Question.Trim();
         faq.Answer = request.Answer.Trim();
 
@@ -119,6 +133,16 @@ namespace CareNest_API.Services.Interfaces;
         faq.UpdatedAt = DateTime.UtcNow;
         faq.UpdatedBy = updatedBy;
 
+        if (updatedBy.HasValue)
+        {
+            _auditLogService.Record(
+                updatedBy.Value,
+                ModerationAuditActions.FaqUpdated,
+                "FAQ",
+                faq.Id,
+                oldSnapshot,
+                new { question = faq.Question, faq.Category, faq.SortOrder, faq.IsActive, faq.IsDeleted });
+        }
         await _faqRepository.SaveChangesAsync();
         return (true, 200, "Cap nhat FAQ thanh cong.");
     }
@@ -131,6 +155,7 @@ namespace CareNest_API.Services.Interfaces;
         if (faq == null)
             return (false, 404, "Khong tim thay FAQ.", false);
 
+        var oldSnapshot = new { question = faq.Question, faq.Category, faq.SortOrder, faq.IsActive, faq.IsDeleted };
         var willActivate = !faq.IsActive;
         if (willActivate)
         {
@@ -145,6 +170,17 @@ namespace CareNest_API.Services.Interfaces;
 
         faq.UpdatedAt = DateTime.UtcNow;
         faq.UpdatedBy = updatedBy;
+
+        if (updatedBy.HasValue)
+        {
+            _auditLogService.Record(
+                updatedBy.Value,
+                willActivate ? ModerationAuditActions.FaqActivated : ModerationAuditActions.FaqDeactivated,
+                "FAQ",
+                faq.Id,
+                oldSnapshot,
+                new { question = faq.Question, faq.Category, faq.SortOrder, faq.IsActive, faq.IsDeleted });
+        }
 
         await _faqRepository.SaveChangesAsync();
 

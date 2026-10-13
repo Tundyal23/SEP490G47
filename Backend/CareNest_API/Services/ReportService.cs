@@ -14,19 +14,21 @@ namespace CareNest_API.Services;
     private static readonly TimeSpan TargetCompletedCooldown = TimeSpan.FromHours(10);
     private const int MaxReportsPerHour = 3;
     private const int MaxReportsPerDay = 10;
-
     private readonly IReportRepository _reportRepo;
     private readonly IUserRepository _userRepo;
     private readonly INotificationService _notificationService;
+    private readonly IAuditLogService _auditLogService;
 
     public ReportService(
         IReportRepository reportRepo,
         IUserRepository userRepo,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        IAuditLogService auditLogService)
     {
         _reportRepo = reportRepo;
         _userRepo = userRepo;
         _notificationService = notificationService;
+        _auditLogService = auditLogService;
     }
 
     public async Task<Guid> ReportCareRequestAsync(Guid careRequestId, Guid reporterUserId, CreateReportRequest request)
@@ -83,7 +85,7 @@ namespace CareNest_API.Services;
         if (pageSize < 1 || pageSize > 100) pageSize = 10;
 
         var (items, totalCount) = await _reportRepo.GetPagedReportsAsync(
-            status, entityType, search, page, pageSize);
+            status, null, entityType, search, page, pageSize);
 
         return new ReportListResponse
         {
@@ -123,7 +125,7 @@ namespace CareNest_API.Services;
 
         if (report.IsDeleted)
             return (false, 400, "Không thể xử lý một báo cáo đã bị vô hiệu hóa.");
-        if (report.Status == 1)
+        if (report.Status is ReportWorkflowStatus.ResolvedByModerator or ReportWorkflowStatus.ClosedByManager)
             return (false, 400, "Báo cáo này đã được xử lý, bạn không thể chỉnh sửa kết quả.");
 
         var resolution = request.Resolution?.Trim();
@@ -135,13 +137,44 @@ namespace CareNest_API.Services;
         if (string.IsNullOrWhiteSpace(actionTaken))
             return (false, 400, "Hành động đã thực hiện là bắt buộc.");
 
+        var oldSnapshot = new
+        {
+            entityLabel = $"Báo cáo {report.ReportedEntityType}",
+            report.ReportedEntityType,
+            report.Reason,
+            report.Status,
+            report.Severity,
+            report.Resolution,
+            report.ActionTaken,
+            report.IsDeleted
+        };
         report.Resolution = resolution;
         report.ActionTaken = actionTaken;
-        report.Status = 1;
+        if (request.Severity.HasValue)
+            report.Severity = request.Severity.Value;
+        report.Status = ReportWorkflowStatus.ResolvedByModerator;
         report.HandledBy = moderatorUserId;
         report.HandledAt = DateTime.UtcNow;
         report.UpdatedAt = DateTime.UtcNow;
         report.UpdatedBy = moderatorUserId;
+
+        _auditLogService.Record(
+            moderatorUserId,
+            ModerationAuditActions.ReportResolved,
+            "Report",
+            report.Id,
+            oldSnapshot,
+            new
+            {
+                entityLabel = $"Báo cáo {report.ReportedEntityType}",
+                report.ReportedEntityType,
+                report.Reason,
+                report.Status,
+                report.Severity,
+                report.Resolution,
+                report.ActionTaken,
+                report.IsDeleted
+            });
 
         await _reportRepo.SaveChangesAsync();
 
@@ -182,9 +215,32 @@ namespace CareNest_API.Services;
         if (report == null)
             return (false, 404, "Không tìm thấy báo cáo.");
 
+        var oldSnapshot = new
+        {
+            entityLabel = $"Báo cáo {report.ReportedEntityType}",
+            report.ReportedEntityType,
+            report.Reason,
+            report.Status,
+            report.IsDeleted
+        };
         report.IsDeleted = !isActive;
         report.UpdatedAt = DateTime.UtcNow;
         report.UpdatedBy = moderatorUserId;
+
+        _auditLogService.Record(
+            moderatorUserId,
+            isActive ? ModerationAuditActions.ReportActivated : ModerationAuditActions.ReportDeactivated,
+            "Report",
+            report.Id,
+            oldSnapshot,
+            new
+            {
+                entityLabel = $"Báo cáo {report.ReportedEntityType}",
+                report.ReportedEntityType,
+                report.Reason,
+                report.Status,
+                report.IsDeleted
+            });
 
         await _reportRepo.SaveChangesAsync();
 
@@ -227,7 +283,8 @@ namespace CareNest_API.Services;
             ReportedEntityType = reportedEntityType,
             Reason = reason,
             Evidence = string.IsNullOrWhiteSpace(request.Evidence) ? null : request.Evidence.Trim(),
-            Status = 0,
+            Status = ReportWorkflowStatus.Pending,
+            Severity = 0,
             CreatedAt = nowUtc,
             CreatedBy = reporterUserId,
             IsDeleted = false
@@ -311,11 +368,20 @@ namespace CareNest_API.Services;
             Reason = report.Reason,
             Evidence = report.Evidence,
             Status = report.Status,
+            Severity = report.Severity,
             HandledBy = report.HandledBy,
             HandledByName = getDisplayName(report.HandledByNavigation),
             HandledAt = report.HandledAt,
             Resolution = report.Resolution,
             ActionTaken = report.ActionTaken,
+            EscalatedBy = report.EscalatedBy,
+            EscalatedAt = report.EscalatedAt,
+            EscalationReason = report.EscalationReason,
+            ModeratorRecommendation = report.ModeratorRecommendation,
+            ManagerDecision = report.ManagerDecision,
+            ManagerDecisionNote = report.ManagerDecisionNote,
+            ManagerDecidedBy = report.ManagerDecidedBy,
+            ManagerDecidedAt = report.ManagerDecidedAt,
             CreatedAt = report.CreatedAt,
             IsDeleted = report.IsDeleted
         };
@@ -334,11 +400,22 @@ namespace CareNest_API.Services;
             Reason = report.Reason,
             Evidence = report.Evidence,
             Status = report.Status,
+            Severity = report.Severity,
             HandledBy = report.HandledBy,
             HandledByName = getDisplayName(report.HandledByNavigation),
             HandledAt = report.HandledAt,
             Resolution = report.Resolution,
             ActionTaken = report.ActionTaken,
+            EscalatedBy = report.EscalatedBy,
+            EscalatedByName = getDisplayName(report.EscalatedByNavigation),
+            EscalatedAt = report.EscalatedAt,
+            EscalationReason = report.EscalationReason,
+            ModeratorRecommendation = report.ModeratorRecommendation,
+            ManagerDecision = report.ManagerDecision,
+            ManagerDecisionNote = report.ManagerDecisionNote,
+            ManagerDecidedBy = report.ManagerDecidedBy,
+            ManagerDecidedByName = getDisplayName(report.ManagerDecidedByNavigation),
+            ManagerDecidedAt = report.ManagerDecidedAt,
             OffenderUserId = null,
             OffenderName = null,
             OffenderEmail = null,
@@ -424,5 +501,6 @@ namespace CareNest_API.Services;
 
         return results.FirstOrDefault()?.ErrorMessage ?? "Dữ liệu xử lý báo cáo không hợp lệ.";
     }
+
 }
 

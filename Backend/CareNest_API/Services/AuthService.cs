@@ -19,6 +19,8 @@ namespace CareNest_API.Services;
         private readonly PasswordValidator _pwdValidator;
         private readonly IConfiguration _config;
         private readonly ILogger<AuthService> _logger;
+        private readonly IAvatarUrlResolver _avatarUrlResolver;
+        private readonly ISystemConfigurationProvider _configurationProvider;
 
         public AuthService(
             IUserRepository userRepo,
@@ -28,7 +30,9 @@ namespace CareNest_API.Services;
             IEmailService email,
             PasswordValidator pwdValidator,
             IConfiguration config,
-            ILogger<AuthService> logger)
+            ILogger<AuthService> logger,
+            IAvatarUrlResolver avatarUrlResolver,
+            ISystemConfigurationProvider configurationProvider)
         {
             _userRepo = userRepo;
             _tokenRepo = tokenRepo;
@@ -38,10 +42,16 @@ namespace CareNest_API.Services;
             _pwdValidator = pwdValidator;
             _config = config;
             _logger = logger;
+            _avatarUrlResolver = avatarUrlResolver;
+            _configurationProvider = configurationProvider;
         }
 
         public async Task RegisterAsync(RegisterRequest request)
         {
+            if (!string.IsNullOrWhiteSpace(request.Role) &&
+                !SystemRoles.Public.Contains(request.Role.Trim(), StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Chỉ có thể đăng ký vai trò Family hoặc Caregiver.");
+
             var existing = await _userRepo.FindByEmailAsync(request.Email);
             if (existing != null)
             {
@@ -92,8 +102,30 @@ namespace CareNest_API.Services;
         public async Task<(LoginResponse? Response, bool IsPending)> LoginAsync(LoginRequest request)
         {
             var user = await _userRepo.FindByEmailAsync(request.Email);
-            if (user == null || user.AuthProvider == (int)AuthProvider.Google || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+            if (user == null || user.AuthProvider == (int)AuthProvider.Google)
                 throw new UnauthorizedAccessException("Email hoặc mật khẩu không đúng.");
+
+            var nowUtc = DateTime.UtcNow;
+            if (user.LockedUntilUtc.HasValue && user.LockedUntilUtc.Value > nowUtc)
+                throw new UnauthorizedAccessException("Tài khoản đang bị khóa tạm thời do đăng nhập sai quá nhiều lần.");
+
+            if (user.LockedUntilUtc.HasValue)
+            {
+                user.LockedUntilUtc = null;
+                user.FailedLoginCount = 0;
+            }
+
+            if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+            {
+                await RegisterFailedLoginAsync(user, nowUtc);
+                throw new UnauthorizedAccessException("Email hoặc mật khẩu không đúng.");
+            }
+
+            if (user.FailedLoginCount > 0 || user.LockedUntilUtc.HasValue)
+            {
+                user.FailedLoginCount = 0;
+                user.LockedUntilUtc = null;
+            }
 
             if (user.Status == (int)UserStatus.Pending)
             {
@@ -110,7 +142,7 @@ namespace CareNest_API.Services;
             if (user.Status != (int)UserStatus.Active)
                 throw new UnauthorizedAccessException("Tài khoản không thể đăng nhập.");
 
-            user.LastLoginAt = DateTime.UtcNow;
+            user.LastLoginAt = nowUtc;
             await _userRepo.SaveChangesAsync();
 
             return (await BuildLoginResponseAsync(user, revokeExisting: true), false);
@@ -139,6 +171,9 @@ namespace CareNest_API.Services;
 
             if (user.Status == (int)UserStatus.Inactive)
                 throw new UnauthorizedAccessException("Tài khoản đã bị vô hiệu hóa.");
+
+            if (user.LockedUntilUtc.HasValue && user.LockedUntilUtc.Value > DateTime.UtcNow)
+                throw new UnauthorizedAccessException("Tài khoản đang bị khóa tạm thời.");
 
             stored.IsUsed = true;
             stored.UpdatedAt = DateTime.UtcNow;
@@ -257,8 +292,7 @@ namespace CareNest_API.Services;
 
         public async Task<LoginResponse> SetRoleAsync(Guid userId, string role)
         {
-            var validRoles = new[] { "Family", "Caregiver" };
-            if (!validRoles.Contains(role, StringComparer.OrdinalIgnoreCase))
+            if (!SystemRoles.Public.Contains(role, StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Vai trò không hợp lệ. Chỉ chấp nhận Family hoặc Caregiver.");
 
             var user = await _userRepo.FindByIdAsync(userId)
@@ -267,6 +301,9 @@ namespace CareNest_API.Services;
             var existingRoles = (await _userRepo.GetRolesAsync(userId))
                 .Where(static r => !string.IsNullOrWhiteSpace(r))
                 .ToList();
+
+            if (existingRoles.Any(existing => !SystemRoles.Public.Contains(existing, StringComparer.OrdinalIgnoreCase)))
+                throw new InvalidOperationException("Vai trò nội bộ không thể thay đổi qua bước chọn vai trò.");
 
             var existingOnboardingRole = existingRoles.FirstOrDefault(r =>
                 string.Equals(r, "Family", StringComparison.OrdinalIgnoreCase) ||
@@ -345,7 +382,7 @@ namespace CareNest_API.Services;
                 UserId = user.Id,
                 Token = refreshToken,
                 JwtId = jwtId,
-                ExpiresAt = DateTime.UtcNow.AddDays(AuthConstants.RefreshTokenDays),
+                ExpiresAt = DateTime.UtcNow.AddDays(_configurationProvider.GetInt("Auth.RefreshTokenDays", 7)),
                 CreatedAt = DateTime.UtcNow
             });
             await _tokenRepo.SaveChangesAsync();
@@ -361,7 +398,7 @@ namespace CareNest_API.Services;
                     Email = email,
                     FirstName = firstName,
                     LastName = lastName,
-                    AvatarUrl = user.AvatarUrl,
+                    AvatarUrl = _avatarUrlResolver.Resolve(user.AvatarUrl),
                     EmailConfirmed = user.EmailConfirmed,
                     AuthProvider = user.AuthProvider == (int)AuthProvider.Google ? "google" : "email",
                     Roles = roles.Where(static r => !string.IsNullOrWhiteSpace(r)).ToList()
@@ -395,6 +432,21 @@ namespace CareNest_API.Services;
         {
             user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
             user.UpdatedAt = DateTime.UtcNow;
+            await _userRepo.SaveChangesAsync();
+        }
+
+        private async Task RegisterFailedLoginAsync(User user, DateTime nowUtc)
+        {
+            user.FailedLoginCount++;
+            var maxFailedAttempts = _configurationProvider.GetInt("Login.MaxFailedAttempts", 5);
+            if (user.FailedLoginCount >= maxFailedAttempts)
+            {
+                var lockoutMinutes = _configurationProvider.GetInt("Login.LockoutMinutes", 15);
+                user.LockedUntilUtc = nowUtc.AddMinutes(lockoutMinutes);
+                await _tokenRepo.RevokeAllForUserAsync(user.Id);
+            }
+
+            user.UpdatedAt = nowUtc;
             await _userRepo.SaveChangesAsync();
         }
 

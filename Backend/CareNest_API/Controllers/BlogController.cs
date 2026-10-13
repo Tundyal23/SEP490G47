@@ -103,6 +103,8 @@ public class BlogController : ControllerBase
     public async Task<IActionResult> ModeratorUpdateBlog(Guid id, [FromBody] UpdateBlogRequest req)
     {
         var userId = GetUserId();
+        if (!userId.HasValue)
+            return Unauthorized(new { success = false, message = "Không xác định được Moderator hiện tại." });
         var (ok, code, msg) = await _blogService.ModeratorUpdateBlogAsync(id, req, userId);
         if (!ok) return StatusCode(code, new { success = false, message = msg });
         return Ok(new { success = true, message = msg });
@@ -113,7 +115,10 @@ public class BlogController : ControllerBase
     [Authorize(Roles = "Moderator")]
     public async Task<IActionResult> ModeratorToggleBlogStatus(Guid id, [FromQuery] bool activate)
     {
-        var (ok, code, msg) = await _blogService.ModeratorToggleBlogStatusAsync(id, activate);
+        var userId = GetUserId();
+        if (!userId.HasValue)
+            return Unauthorized(new { success = false, message = "Không xác định được Moderator hiện tại." });
+        var (ok, code, msg) = await _blogService.ModeratorToggleBlogStatusAsync(id, activate, userId.Value);
         if (!ok) return StatusCode(code, new { success = false, message = msg });
         return Ok(new { success = true, message = msg });
     }

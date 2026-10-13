@@ -58,6 +58,51 @@ namespace CareNest_API.Services;
         };
     }
 
+    public async Task<ManagerDashboardStatsDto> GetManagerDashboardStatsAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var careOperations = await _dashboardRepo.GetManagerCareOperationsAsync(today);
+        var contractOverview = await _dashboardRepo.GetManagerContractOverviewAsync(today);
+
+        return new ManagerDashboardStatsDto
+        {
+            UserStats = await GetUserStatsAsync(),
+            CareOperations = new ManagerCareOperationsStatsDto
+            {
+                TotalCareRequests = careOperations.TotalCareRequests,
+                PendingModerationCareRequests = careOperations.PendingModerationCareRequests,
+                PublicCareRequests = careOperations.PublicCareRequests,
+                HiddenCareRequests = careOperations.HiddenCareRequests,
+                ExpiredCareRequests = careOperations.ExpiredCareRequests,
+                RejectedCareRequests = careOperations.RejectedCareRequests,
+                TotalApplications = careOperations.TotalApplications,
+                PendingApplications = careOperations.PendingApplications,
+                ApprovedApplications = careOperations.ApprovedApplications,
+                RejectedApplications = careOperations.RejectedApplications,
+                WithdrawnApplications = careOperations.WithdrawnApplications,
+                TotalBookings = careOperations.TotalBookings,
+                ConfirmedBookings = careOperations.ConfirmedBookings,
+                UpcomingBookings = careOperations.UpcomingBookings,
+                ActiveBookings = careOperations.ActiveBookings
+            },
+            ContractOverview = new ManagerContractOverviewDto
+            {
+                TotalContracts = contractOverview.TotalContracts,
+                FullySignedContracts = contractOverview.FullySignedContracts,
+                PendingSignatureContracts = contractOverview.PendingSignatureContracts,
+                ActiveContracts = contractOverview.ActiveContracts,
+                CompletedContracts = contractOverview.CompletedContracts
+            },
+            RevenueStats = await GetRevenueStatsAsync(),
+            SubscriptionStats = await GetSubscriptionStatsAsync(),
+            SeriousReportOverview = new ManagerSeriousReportOverviewDto
+            {
+                PendingManagerDecisions = await _dashboardRepo.GetEscalatedReportsCountAsync()
+            },
+            UserGrowth = await GetUserGrowthStatsAsync()
+        };
+    }
+
     private async Task<(int PendingVerifications, int PendingCareRequests, int PendingReports, int ActiveCares, int TotalContracts)> GetCurrentModerationHealthCountersAsync()
     {
         var pendingVerifications = await _dashboardRepo.GetPendingVerificationCountAsync();
@@ -72,8 +117,8 @@ namespace CareNest_API.Services;
     private async Task<UserStatsDto> GetUserStatsAsync()
     {
         var totalUsers = await _dashboardRepo.GetTotalUsersCountAsync();
-        var totalFamilies = await _dashboardRepo.GetUserCountByRoleAsync("Families");
-        var totalCaregivers = await _dashboardRepo.GetUserCountByRoleAsync("Caregivers");
+        var totalFamilies = await _dashboardRepo.GetUserCountByRoleAsync("Family");
+        var totalCaregivers = await _dashboardRepo.GetUserCountByRoleAsync("Caregiver");
         var totalModerators = await _dashboardRepo.GetUserCountByRoleAsync("Moderator");
         var activeUsers = await _dashboardRepo.GetUserCountByStatusAsync((int)UserStatus.Active);
         var inactiveUsers = await _dashboardRepo.GetUserCountByStatusAsync((int)UserStatus.Inactive);

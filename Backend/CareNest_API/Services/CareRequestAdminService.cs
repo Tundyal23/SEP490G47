@@ -14,17 +14,20 @@ public sealed class CareRequestAdminService : ICareRequestAdminService
     private readonly IGeocodingService _geocodingService;
     private readonly INotificationService _notificationService;
     private readonly ISubscriptionService _subscriptionService;
+    private readonly IAuditLogService _auditLogService;
 
     public CareRequestAdminService(
         ICareRepository careRepository,
         IGeocodingService geocodingService,
         INotificationService notificationService,
-        ISubscriptionService subscriptionService)
+        ISubscriptionService subscriptionService,
+        IAuditLogService auditLogService)
     {
         _careRepository = careRepository;
         _geocodingService = geocodingService;
         _notificationService = notificationService;
         _subscriptionService = subscriptionService;
+        _auditLogService = auditLogService;
     }
 
     public async Task<(IReadOnlyList<ModeratorCareRequestResponse> Items, int TotalCount)> GetListAsync(
@@ -56,6 +59,14 @@ public sealed class CareRequestAdminService : ICareRequestAdminService
         if (careRequest.ModerationStatus != (int)CareRequestModerationStatus.Pending)
             throw new InvalidOperationException("Yêu cầu chăm sóc đã được kiểm duyệt trước đó.");
 
+        var oldSnapshot = new
+        {
+            careRequest.Title,
+            careRequest.Status,
+            careRequest.ModerationStatus,
+            careRequest.ModerationNote,
+            careRequest.IsDeleted
+        };
         var now = DateTime.UtcNow;
         var approved = request.Action == 1;
         careRequest.ModerationStatus = approved
@@ -81,6 +92,22 @@ public sealed class CareRequestAdminService : ICareRequestAdminService
             careRequest.ClosedAt = now;
         }
 
+        _auditLogService.Record(
+            moderatorUserId,
+            approved ? ModerationAuditActions.CareRequestApproved : ModerationAuditActions.CareRequestRejected,
+            "CareRequest",
+            careRequest.Id,
+            oldSnapshot,
+            new
+            {
+                careRequest.Title,
+                careRequest.Status,
+                careRequest.ModerationStatus,
+                careRequest.ModerationNote,
+                careRequest.PublishedAt,
+                careRequest.ExpiresAt,
+                careRequest.IsDeleted
+            });
         await _careRepository.SaveModeratedCareRequestAsync(careRequest);
 
         var familyUserId = careRequest.FamilyProfile.UserId;
@@ -104,12 +131,32 @@ public sealed class CareRequestAdminService : ICareRequestAdminService
         if (careRequest.IsDeleted)
             return;
 
+        var oldSnapshot = new
+        {
+            careRequest.Title,
+            careRequest.Status,
+            careRequest.ModerationStatus,
+            careRequest.IsDeleted
+        };
         var now = DateTime.UtcNow;
         careRequest.IsDeleted = true;
         careRequest.Status = (int)CareRequestStatus.Hidden;
         careRequest.ClosedAt = now;
         careRequest.UpdatedAt = now;
         careRequest.UpdatedBy = moderatorUserId;
+        _auditLogService.Record(
+            moderatorUserId,
+            ModerationAuditActions.CareRequestDeactivated,
+            "CareRequest",
+            careRequest.Id,
+            oldSnapshot,
+            new
+            {
+                careRequest.Title,
+                careRequest.Status,
+                careRequest.ModerationStatus,
+                careRequest.IsDeleted
+            });
         await _careRepository.SaveChangesAsync();
 
         await _notificationService.createNotification(

@@ -1,5 +1,6 @@
 ﻿using CareNest_API.DTOs.Blog;
 using CareNest_API.Enums;
+using CareNest_API.Helpers;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using CareNest_API.Services.Interfaces;
@@ -8,8 +9,13 @@ namespace CareNest_API.Services;
     public class BlogService : IBlogService
 {
     private readonly IBlogRepository _repo;
+    private readonly IAuditLogService _auditLogService;
 
-    public BlogService(IBlogRepository repo) => _repo = repo;
+    public BlogService(IBlogRepository repo, IAuditLogService auditLogService)
+    {
+        _repo = repo;
+        _auditLogService = auditLogService;
+    }
     public async Task<List<BlogCategoryOptionDto>> GetActiveCategoriesAsync()
     {
         var categories = await _repo.GetActiveCategoriesAsync();
@@ -96,6 +102,13 @@ namespace CareNest_API.Services;
         };
 
         _repo.Add(blog);
+        _auditLogService.Record(
+            authorId,
+            ModerationAuditActions.BlogCreated,
+            "Blog",
+            blog.Id,
+            null,
+            new { blog.Title, blog.Slug, blog.Status, blog.CategoryId, blog.IsDeleted });
         await _repo.SaveChangesAsync();
 
         return (true, 201, "Tạo bài viết thành công.", MapToDto(blog));
@@ -119,6 +132,7 @@ namespace CareNest_API.Services;
         if (await _repo.SlugExistsAsync(slug, excludeId: id))
             return (false, 409, $"Slug '{slug}' đã tồn tại.");
 
+        var oldSnapshot = new { blog.Title, blog.Slug, blog.Status, blog.CategoryId, blog.IsDeleted };
         // Set publishedAt when first published
         if (blog.Status != (int)BlogStatus.Published && req.Status == (int)BlogStatus.Published && blog.PublishedAt == null)
             blog.PublishedAt = DateTime.UtcNow;
@@ -133,18 +147,38 @@ namespace CareNest_API.Services;
         blog.UpdatedAt = DateTime.UtcNow;
         blog.UpdatedBy = updatedBy;
 
+        if (updatedBy.HasValue)
+        {
+            _auditLogService.Record(
+                updatedBy.Value,
+                ModerationAuditActions.BlogUpdated,
+                "Blog",
+                blog.Id,
+                oldSnapshot,
+                new { blog.Title, blog.Slug, blog.Status, blog.CategoryId, blog.IsDeleted });
+        }
         await _repo.SaveChangesAsync();
         return (true, 200, "Cập nhật bài viết thành công.");
     }
 
     // ── Toggle Status (IsDeleted) ─────────────────────────────────────────
     public async Task<(bool Success, int StatusCode, string Message)>
-        ModeratorToggleBlogStatusAsync(Guid id, bool activate)
+        ModeratorToggleBlogStatusAsync(Guid id, bool activate, Guid moderatorUserId)
     {
         var blog = await _repo.GetByIdAsync(id);
         if (blog == null) return (false, 404, "Không tìm thấy bài viết.");
 
+        var oldSnapshot = new { blog.Title, blog.Slug, blog.Status, blog.CategoryId, blog.IsDeleted };
         _repo.ToggleStatus(blog, activate);
+        blog.UpdatedAt = DateTime.UtcNow;
+        blog.UpdatedBy = moderatorUserId;
+        _auditLogService.Record(
+            moderatorUserId,
+            activate ? ModerationAuditActions.BlogActivated : ModerationAuditActions.BlogDeactivated,
+            "Blog",
+            blog.Id,
+            oldSnapshot,
+            new { blog.Title, blog.Slug, blog.Status, blog.CategoryId, blog.IsDeleted });
         await _repo.SaveChangesAsync();
 
         return (true, 200, activate ? "Đã kích hoạt bài viết." : "Đã hủy kích hoạt bài viết.");

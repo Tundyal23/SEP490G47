@@ -6,7 +6,8 @@ public static class NotificationTypes
     public const int CareRequestReceived = 2;
     public const int CareRequestApproved = 3;
     public const int CareRequestRejected = 4;
-    public const int AdminBroadcast = 5;
+    public const int SystemBroadcast = 5;
+    public const int AdminBroadcast = SystemBroadcast;
     public const int SubscriptionPurchased = 6;
     public const int CareRequestScheduled = 7;
     public const int CareRequestCancelled = 8;
@@ -36,6 +37,19 @@ public static class NotificationTypes
     public const int CareApplicationApproved = 25;
     public const int CareApplicationRejected = 26;
     public const int ModeratorBroadcast = 99;
+    public const int CareTaskReminder = 100;
+    public const int CareTaskCompleted = 101;
+    public const int CareTaskMissed = 102;
+    public const int ReportEscalated = 103;
+    public const int ReportManagerDecision = 104;
+    public const int ModeratorDirectNotification = 105;
+    public const int AccountStatusChanged = 106;
+    public const int CustomerSupportDirectNotification = 107;
+    public const int BookingConfirmationRequested = 108;
+    public const int BookingConfirmed = 109;
+    public const int BookingDeclined = 110;
+    public const int CareAgreementSignatureRequested = 111;
+    public const int CareAgreementFullySigned = 112;
 
     public static string getLabel(int type) => type switch
     {
@@ -43,7 +57,7 @@ public static class NotificationTypes
         CareRequestReceived => "Có yêu cầu chăm sóc mới",
         CareRequestApproved => "Yêu cầu chăm sóc được chấp nhận",
         CareRequestRejected => "Yêu cầu chăm sóc bị từ chối",
-        AdminBroadcast => "Thông báo từ Admin",
+        SystemBroadcast => "Thông báo hệ thống",
         SubscriptionPurchased => "Đăng ký gói thành công",
         CareRequestScheduled => "Yêu cầu chăm sóc đã được lên lịch",
         CareRequestCancelled => "Yêu cầu chăm sóc bị hủy",
@@ -73,6 +87,19 @@ public static class NotificationTypes
         CareApplicationApproved => "Đơn ứng tuyển được chấp nhận",
         CareApplicationRejected => "Đơn ứng tuyển bị từ chối",
         ModeratorBroadcast => "Thông báo từ Moderator",
+        CareTaskReminder => "Nhắc nhiệm vụ chăm sóc",
+        CareTaskCompleted => "Nhiệm vụ chăm sóc đã hoàn thành",
+        CareTaskMissed => "Nhiệm vụ chăm sóc bị bỏ lỡ",
+        ReportEscalated => "Báo cáo cần Manager xem xét",
+        ReportManagerDecision => "Quyết định xử lý báo cáo",
+        ModeratorDirectNotification => "Thông báo từ Moderator",
+        AccountStatusChanged => "Trạng thái tài khoản đã thay đổi",
+        CustomerSupportDirectNotification => "Thông báo từ Customer Support",
+        BookingConfirmationRequested => "Yêu cầu xác nhận booking",
+        BookingConfirmed => "Booking đã được xác nhận",
+        BookingDeclined => "Booking đã bị từ chối",
+        CareAgreementSignatureRequested => "Care Agreement chờ xác nhận",
+        CareAgreementFullySigned => "Care Agreement đã được ký đầy đủ",
         _ => "Thông báo hệ thống"
     };
 }

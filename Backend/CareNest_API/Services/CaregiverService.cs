@@ -13,15 +13,18 @@ namespace CareNest_API.Services;
         private readonly ICaregiverProfileRepository _caregiverProfileRepository;
         private readonly IFavoriteRepository _favoriteRepository;
         private readonly INotificationService _notificationService;
+        private readonly IAvatarUrlResolver _avatarUrlResolver;
 
         public CaregiverService(
             ICaregiverProfileRepository caregiverProfileRepository,
             IFavoriteRepository favoriteRepository,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            IAvatarUrlResolver avatarUrlResolver)
         {
             _caregiverProfileRepository = caregiverProfileRepository;
             _favoriteRepository = favoriteRepository;
             _notificationService = notificationService;
+            _avatarUrlResolver = avatarUrlResolver;
     }
 
     public async Task<CaregiverPagedResultResponse> GetListAsync(CaregiverListRequest request, Guid? currentFamilyProfileId = null)
@@ -110,7 +113,7 @@ namespace CareNest_API.Services;
             .ToList();
     }
 
-    private static CaregiverListItemResponse MapToListResponse(CaregiverProfile caregiver, HashSet<Guid>? favoriteCaregiverIds = null)
+    private CaregiverListItemResponse MapToListResponse(CaregiverProfile caregiver, HashSet<Guid>? favoriteCaregiverIds = null)
     {
         var entitlement = getCaregiverEntitlement(caregiver);
         var educationLevel = caregiver.EducationLevel.HasValue && Enum.IsDefined(typeof(EducationLevel), caregiver.EducationLevel.Value)
@@ -126,7 +129,7 @@ namespace CareNest_API.Services;
             UserId = caregiver.UserId,
             IsFavorite = favoriteCaregiverIds?.Contains(caregiver.Id) == true,
             FullName = $"{caregiver.User.FirstName} {caregiver.User.LastName}".Trim(),
-            AvatarUrl = caregiver.User.AvatarUrl,
+            AvatarUrl = _avatarUrlResolver.Resolve(caregiver.User.AvatarUrl),
             Bio = caregiver.Bio,
             City = caregiver.User.City,
             District = caregiver.User.District,
@@ -160,7 +163,7 @@ namespace CareNest_API.Services;
         };
     }
 
-    private static CaregiverDetailResponse MapToDetailResponse(CaregiverProfile caregiver, bool isFavorite)
+    private CaregiverDetailResponse MapToDetailResponse(CaregiverProfile caregiver, bool isFavorite)
     {
         var listItem = MapToListResponse(caregiver, isFavorite ? new HashSet<Guid> { caregiver.Id } : null);
         return new CaregiverDetailResponse

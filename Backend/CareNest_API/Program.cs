@@ -9,15 +9,25 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Microsoft.AspNetCore.RateLimiting;
+using Azure.Storage.Blobs;
+using CareNest_API.Options;
 using System.Text;
 using System.Data.Common;
+using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+QuestPDF.Settings.License = LicenseType.Community;
 
 // Add services to the container.
 
 builder.Services.AddControllers();
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<ISystemConfigurationProvider, SystemConfigurationProvider>();
+builder.Services.Configure<AzureBlobOptions>(builder.Configuration.GetSection(AzureBlobOptions.SectionName));
+var azureBlobConnectionString = builder.Configuration["AzureBlob:ConnectionString"];
+if (string.IsNullOrWhiteSpace(azureBlobConnectionString))
+    throw new InvalidOperationException("AzureBlob:ConnectionString is not configured.");
+builder.Services.AddSingleton(new BlobServiceClient(azureBlobConnectionString));
 builder.Services.AddHttpClient("Nominatim", client =>
 {
     client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
@@ -121,6 +131,7 @@ builder.Services.AddScoped<IElderRepository, ElderRepository>();
 builder.Services.AddScoped<ICaregiverProfileRepository, CaregiverProfileRepository>();
 builder.Services.AddScoped<ICaregiverSkillRepository, CaregiverSkillRepository>();
 builder.Services.AddScoped<ICaregiverCertificateRepository, CaregiverCertificateRepository>();
+builder.Services.AddScoped<IVerificationRepository, VerificationRepository>();
 builder.Services.AddScoped<ICaregiverAvailabilityRepository, CaregiverAvailabilityRepository>();
 builder.Services.AddScoped<ICareRepository, CareRepository>();
 builder.Services.AddScoped<IFavoriteRepository, FavoriteRepository>();
@@ -128,7 +139,21 @@ builder.Services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
 builder.Services.AddScoped<ICommunicationRepository, CommunicationRepository>();
 builder.Services.AddScoped<IReportRepository, ReportRepository>();
 builder.Services.AddScoped<ICareApplicationRepository, CareApplicationRepository>();
+builder.Services.AddScoped<IContactRequestRepository, ContactRequestRepository>();
+builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
+builder.Services.AddScoped<IBookingRepository, BookingRepository>();
+builder.Services.AddScoped<IAdminMasterDataRepository, AdminMasterDataRepository>();
+builder.Services.AddScoped<ISystemSettingRepository, SystemSettingRepository>();
+builder.Services.AddScoped<IManagerSubscriptionPlanRepository, ManagerSubscriptionPlanRepository>();
+builder.Services.AddScoped<IManagerBusinessReportRepository, ManagerBusinessReportRepository>();
 builder.Services.AddScoped<IExportRepository, ExportRepository>();
+builder.Services.AddScoped<ICareTaskRepository, CareTaskRepository>();
+builder.Services.AddScoped<ICaregiverDashboardRepository, CaregiverDashboardRepository>();
+builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+builder.Services.AddScoped<IBlogRepository, BlogRepository>();
+builder.Services.AddScoped<IBlogCategoryRepository, BlogCategoryRepository>();
+builder.Services.AddScoped<IFaqRepository, FaqRepository>();
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 
 // Services
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -136,6 +161,8 @@ builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IOtpService, OtpService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IManagerAccountService, ManagerAccountService>();
+builder.Services.AddScoped<IModeratorAccountStatusService, ModeratorAccountStatusService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<IOnboardingService, OnboardingService>();
@@ -145,18 +172,46 @@ builder.Services.AddScoped<ICommunicationService, CommunicationService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
 builder.Services.AddScoped<ICareApplicationService, CareApplicationService>();
+builder.Services.AddScoped<IContactRequestService, ContactRequestService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddSingleton<IContractPdfRenderer, ContractPdfRenderer>();
+builder.Services.AddScoped<IAdminMasterDataService, AdminMasterDataService>();
+builder.Services.AddScoped<IAdminAuditLogService, AdminAuditLogService>();
+builder.Services.AddScoped<IAdminSystemAnnouncementService, AdminSystemAnnouncementService>();
+builder.Services.AddScoped<IManagerSubscriptionPlanService, ManagerSubscriptionPlanService>();
+builder.Services.AddScoped<IManagerBusinessReportService, ManagerBusinessReportService>();
 builder.Services.AddScoped<ICassoService, CassoService>();
 builder.Services.AddScoped<IPayOsService, PayOsService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddScoped<IGeocodingService, GeocodingService>();
 builder.Services.AddScoped<ICareRequestAdminService, CareRequestAdminService>();
+builder.Services.AddScoped<ICareRequestService, CareRequestService>();
+builder.Services.AddScoped<ICaregiverCareRequestDiscoveryService, CaregiverCareRequestDiscoveryService>();
+builder.Services.AddScoped<ICaregiverFavoriteCareRequestService, CaregiverFavoriteCareRequestService>();
 builder.Services.AddScoped<IExportService, ExportService>();
+builder.Services.AddScoped<IAzureBlobStorageService, AzureBlobStorageService>();
+builder.Services.AddScoped<IAvatarUrlResolver, AvatarUrlResolver>();
+builder.Services.AddScoped<IVerificationDocumentStorageService, VerificationDocumentStorageService>();
+builder.Services.AddScoped<ICaregiverVerificationService, CaregiverVerificationService>();
+builder.Services.AddScoped<IModeratorVerificationService, ModeratorVerificationService>();
+builder.Services.AddScoped<ICareTaskEvidenceStorageService, CareTaskEvidenceStorageService>();
+builder.Services.AddScoped<ICareTaskService, CareTaskService>();
+builder.Services.AddScoped<ICaregiverDashboardService, CaregiverDashboardService>();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+builder.Services.AddScoped<IModerationHistoryService, ModerationHistoryService>();
+builder.Services.AddScoped<IBlogService, BlogService>();
+builder.Services.AddScoped<IBlogCategoryService, BlogCategoryService>();
+builder.Services.AddScoped<IFaqService, FaqService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<PasswordValidator>();
 
 
 // Background service nếu bạn đã dùng dọn OTP
 builder.Services.AddHostedService<OtpCleanupService>();
 builder.Services.AddHostedService<SubscriptionReminderService>();
+builder.Services.AddHostedService<CareTaskNotificationService>();
+builder.Services.AddHostedService<CareTaskStatusUpdateService>();
 
 // JWT Authentication
 var jwtKey = builder.Configuration["Jwt:Key"]!;
@@ -187,6 +242,45 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 if (!string.IsNullOrEmpty(accessToken) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
                     context.Token = accessToken;
                 return Task.CompletedTask;
+            },
+            OnTokenValidated = async context =>
+            {
+                var userIdValue = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                    ?? context.Principal?.FindFirst("sub")?.Value;
+                if (!Guid.TryParse(userIdValue, out var userId))
+                {
+                    context.Fail("Token không chứa người dùng hợp lệ.");
+                    return;
+                }
+
+                var db = context.HttpContext.RequestServices.GetRequiredService<CareNestDbContext>();
+                var isActive = await db.Users.AsNoTracking().AnyAsync(user =>
+                    user.Id == userId &&
+                    !user.IsDeleted &&
+                    user.Status == 1 &&
+                    (!user.LockedUntilUtc.HasValue || user.LockedUntilUtc <= DateTime.UtcNow));
+                if (!isActive)
+                {
+                    context.Fail("Tài khoản không còn hoạt động.");
+                    return;
+                }
+
+                var jwtId = context.Principal?.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti)?.Value;
+                if (string.IsNullOrWhiteSpace(jwtId))
+                {
+                    context.Fail("Token không chứa phiên đăng nhập hợp lệ.");
+                    return;
+                }
+
+                var isSessionActive = await db.RefreshTokens.AsNoTracking().AnyAsync(token =>
+                    token.UserId == userId &&
+                    token.JwtId == jwtId &&
+                    !token.IsDeleted &&
+                    !token.IsRevoked &&
+                    !token.IsUsed &&
+                    token.ExpiresAt >= DateTime.UtcNow);
+                if (!isSessionActive)
+                    context.Fail("Phiên đăng nhập không còn hiệu lực.");
             }
         };
     });
@@ -206,6 +300,7 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+await app.Services.GetRequiredService<ISystemConfigurationProvider>().RefreshAsync();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

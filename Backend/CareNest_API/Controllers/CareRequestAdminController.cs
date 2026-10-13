@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CareNest_API.Controllers;
 
 [ApiController]
-[Authorize(Roles = "Moderator,Admin")]
+[Authorize(Roles = "Moderator")]
 [Route("api/care-requests")]
 public class CareRequestAdminController : ControllerBase
 {
@@ -52,16 +52,6 @@ public class CareRequestAdminController : ControllerBase
             return Ok(new { success = true, message = "Đã vô hiệu hóa yêu cầu chăm sóc." });
         }
         catch (KeyNotFoundException exception) { return NotFound(new { success = false, message = exception.Message }); }
-    }
-
-    [Authorize(Roles = "Admin")]
-    [HttpPost("admin/backfill-coordinates")]
-    public async Task<IActionResult> Backfill([FromBody] BackfillCareCoordinatesRequest? request)
-    {
-        if (!ModelState.IsValid) return ValidationProblem(ModelState);
-        var result = await _service.BackfillCoordinatesAsync(
-            request ?? new BackfillCareCoordinatesRequest(), GetCurrentUserId(), HttpContext.RequestAborted);
-        return Ok(new { success = true, message = result.DryRun ? "Đã chạy dry-run backfill tọa độ." : "Đã backfill tọa độ.", data = result });
     }
 
     private Guid GetCurrentUserId()

@@ -13,15 +13,18 @@ public class CareApplicationService : ICareApplicationService
     private readonly ICareApplicationRepository _repository;
     private readonly INotificationService _notificationService;
     private readonly ISubscriptionService _subscriptionService;
+    private readonly IAvatarUrlResolver _avatarUrlResolver;
 
     public CareApplicationService(
         ICareApplicationRepository repository,
         INotificationService notificationService,
-        ISubscriptionService subscriptionService)
+        ISubscriptionService subscriptionService,
+        IAvatarUrlResolver avatarUrlResolver)
     {
         _repository = repository;
         _notificationService = notificationService;
         _subscriptionService = subscriptionService;
+        _avatarUrlResolver = avatarUrlResolver;
     }
 
     public async Task<ApplyCareRequestResult> ApplyAsync(Guid userId, Guid careRequestId)
@@ -228,7 +231,7 @@ public class CareApplicationService : ICareApplicationService
                 ProfileId = application.CaregiverProfileId,
                 UserId = application.CaregiverProfile.UserId,
                 FullName = GetDisplayName(application.CaregiverProfile.User, "Người chăm sóc"),
-                AvatarUrl = application.CaregiverProfile.User.AvatarUrl,
+                AvatarUrl = _avatarUrlResolver.Resolve(application.CaregiverProfile.User.AvatarUrl),
                 PhoneNumber = application.CaregiverProfile.User.PhoneNumber,
                 City = application.CaregiverProfile.User.City,
                 District = application.CaregiverProfile.User.District,

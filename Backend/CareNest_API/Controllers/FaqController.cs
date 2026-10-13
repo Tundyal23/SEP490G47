@@ -1,10 +1,15 @@
 ﻿using CareNest_API.DTOs.FAQ;
 using CareNest_API.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace CareNest_API.Controllers;
-    public class FaqController : ControllerBase
+
+[ApiController]
+[Route("api/[controller]")]
+[Authorize(Roles = "Moderator")]
+public class FaqController : ControllerBase
 {
     private readonly IFaqService _faqService;
     public FaqController(IFaqService faqService)

@@ -1,4 +1,5 @@
 ﻿using CareNest_API.Data;
+using CareNest_API.Helpers;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -79,7 +80,9 @@ namespace CareNest_API.Repositories;
        string[] allowedRoles)
         {
             var query = _db.Users
-                .Where(u => u.UserRoles.Any(ur => !ur.IsDeleted && !excludedRoles.Contains(ur.Role.Name)))
+                .Where(u => !u.IsDeleted &&
+                    u.UserRoles.Any(ur => !ur.IsDeleted && !ur.Role.IsDeleted && allowedRoles.Contains(ur.Role.Name)) &&
+                    !u.UserRoles.Any(ur => !ur.IsDeleted && !ur.Role.IsDeleted && !allowedRoles.Contains(ur.Role.Name)))
                 .AsQueryable();
 
             if (status.HasValue)
@@ -117,6 +120,66 @@ namespace CareNest_API.Repositories;
         .Include(u => u.UserRoles)
         .ThenInclude(ur => ur.Role)
         .FirstOrDefaultAsync(u => u.Id == id);
+
+        public async Task<(List<User> Users, int TotalCount)> GetPagedManagerAccountsAsync(
+            string? role,
+            int? status,
+            string? search,
+            int page,
+            int pageSize)
+        {
+            var query = _db.Users
+                .AsNoTracking()
+                .Where(user => !user.IsDeleted);
+
+            if (!string.IsNullOrWhiteSpace(role))
+            {
+                var normalizedRole = role.Trim();
+                query = query.Where(user => user.UserRoles.Any(userRole =>
+                    !userRole.IsDeleted &&
+                    !userRole.Role.IsDeleted &&
+                    userRole.Role.Name == normalizedRole));
+            }
+
+            if (status.HasValue)
+                query = query.Where(user => user.Status == status.Value);
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim().ToLower();
+                query = query.Where(user =>
+                    user.Email.ToLower().Contains(term) ||
+                    user.FirstName.ToLower().Contains(term) ||
+                    user.LastName.ToLower().Contains(term));
+            }
+
+            var totalCount = await query.CountAsync();
+            var users = await query
+                .OrderByDescending(user => user.CreatedAt)
+                .ThenBy(user => user.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Include(user => user.UserRoles)
+                .ThenInclude(userRole => userRole.Role)
+                .ToListAsync();
+
+            return (users, totalCount);
+        }
+
+        public Task<User?> GetManagerAccountWithRolesAsync(Guid id) =>
+            _db.Users
+                .Include(user => user.UserRoles)
+                .ThenInclude(userRole => userRole.Role)
+                .FirstOrDefaultAsync(user => user.Id == id && !user.IsDeleted);
+
+        public Task<int> CountActiveUsersByRoleAsync(string roleName) =>
+            _db.Users.CountAsync(user =>
+                !user.IsDeleted &&
+                user.Status == (int)UserStatus.Active &&
+                user.UserRoles.Any(userRole =>
+                    !userRole.IsDeleted &&
+                    !userRole.Role.IsDeleted &&
+                    userRole.Role.Name == roleName));
 
         public async Task<User?> FindByIdAsync(Guid id) =>
             await _db.Users.FirstOrDefaultAsync(u => u.Id == id);

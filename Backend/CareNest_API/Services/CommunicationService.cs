@@ -14,17 +14,20 @@ public class CommunicationService : ICommunicationService
     private readonly INotificationService _notificationService;
     private readonly IUserRepository _userRepo;
     private readonly IHubContext<ChatHub> _chatHub;
+    private readonly IAvatarUrlResolver _avatarUrlResolver;
 
     public CommunicationService(
         ICommunicationRepository repo,
         INotificationService notificationService,
         IUserRepository userRepo,
-        IHubContext<ChatHub> chatHub)
+        IHubContext<ChatHub> chatHub,
+        IAvatarUrlResolver avatarUrlResolver)
     {
         _repo = repo;
         _notificationService = notificationService;
         _userRepo = userRepo;
         _chatHub = chatHub;
+        _avatarUrlResolver = avatarUrlResolver;
     }
 
     public async Task BroadcastPersistedMessageAsync(Guid messageId)
@@ -285,7 +288,7 @@ public class CommunicationService : ICommunicationService
         IsDeleted = false
     };
 
-    private static ConversationDto MapConversation(Conversation conversation, Guid currentUserId)
+    private ConversationDto MapConversation(Conversation conversation, Guid currentUserId)
     {
         var mine = conversation.ConversationParticipants.FirstOrDefault(p => p.UserId == currentUserId);
         var other = conversation.ConversationParticipants.FirstOrDefault(p => p.UserId != currentUserId);
@@ -296,7 +299,7 @@ public class CommunicationService : ICommunicationService
             Id = conversation.Id,
             OtherUserId = other?.UserId ?? Guid.Empty,
             OtherUserName = GetDisplayName(other?.User),
-            OtherUserAvatar = other?.User?.AvatarUrl,
+            OtherUserAvatar = _avatarUrlResolver.Resolve(other?.User?.AvatarUrl),
             LastMessage = lastMessage?.IsDeleted == true ? "[Tin nhắn đã bị xóa]" : lastMessage?.Content,
             LastMessageAt = conversation.LastMessageAt,
             IsBlocked = mine?.IsBlocked ?? false,
@@ -305,13 +308,13 @@ public class CommunicationService : ICommunicationService
         };
     }
 
-    private static MessageDto MapMessage(Message message, Guid currentUserId) => new()
+    private MessageDto MapMessage(Message message, Guid currentUserId) => new()
     {
         Id = message.Id,
         ConversationId = message.ConversationId,
         SenderId = message.SenderUserId,
         SenderName = GetDisplayName(message.SenderUser),
-        SenderAvatar = message.SenderUser?.AvatarUrl,
+        SenderAvatar = _avatarUrlResolver.Resolve(message.SenderUser?.AvatarUrl),
         Content = message.IsDeleted ? "[Tin nhắn đã bị xóa]" : message.Content,
         MessageType = message.MessageType,
         AttachmentUrl = message.IsDeleted ? null : message.AttachmentUrl,
