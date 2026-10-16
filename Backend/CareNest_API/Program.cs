@@ -146,6 +146,7 @@ builder.Services.AddScoped<IAdminMasterDataRepository, AdminMasterDataRepository
 builder.Services.AddScoped<ISystemSettingRepository, SystemSettingRepository>();
 builder.Services.AddScoped<IManagerSubscriptionPlanRepository, ManagerSubscriptionPlanRepository>();
 builder.Services.AddScoped<IManagerBusinessReportRepository, ManagerBusinessReportRepository>();
+builder.Services.AddScoped<IFinanceReportRepository, FinanceReportRepository>();
 builder.Services.AddScoped<IExportRepository, ExportRepository>();
 builder.Services.AddScoped<ICareTaskRepository, CareTaskRepository>();
 builder.Services.AddScoped<ICaregiverDashboardRepository, CaregiverDashboardRepository>();
@@ -181,6 +182,7 @@ builder.Services.AddScoped<IAdminAuditLogService, AdminAuditLogService>();
 builder.Services.AddScoped<IAdminSystemAnnouncementService, AdminSystemAnnouncementService>();
 builder.Services.AddScoped<IManagerSubscriptionPlanService, ManagerSubscriptionPlanService>();
 builder.Services.AddScoped<IManagerBusinessReportService, ManagerBusinessReportService>();
+builder.Services.AddScoped<IFinanceReportService, FinanceReportService>();
 builder.Services.AddScoped<ICassoService, CassoService>();
 builder.Services.AddScoped<IPayOsService, PayOsService>();
 builder.Services.AddScoped<ILocationService, LocationService>();

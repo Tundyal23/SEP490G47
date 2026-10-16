@@ -1,0 +1,20 @@
+@model CareNest_Web.Models.Caregiver.CaregiverDashboard
+@{
+    ViewData["Title"] = "Tổng quan người chăm sóc";
+}
+<section class="cn-hero cn-hero-compact">
+    <div><span class="cn-kicker">KHÔNG GIAN CAREGIVER</span><h1>Chăm sóc tốt bắt đầu từ kết nối đúng.</h1><p>Xem cơ hội mới, theo dõi đơn ứng tuyển và lịch chăm sóc của bạn.</p></div>
+    <a asp-action="Discover" class="btn btn-primary btn-lg">Tìm yêu cầu chăm sóc <span aria-hidden="true">→</span></a>
+</section>
+@if (ViewData["ApiError"] is string error) { <div class="alert alert-warning mt-4">@error</div> }
+<div class="cn-stat-grid mt-4">
+    <div class="cn-stat"><span>Hoàn thiện hồ sơ</span><strong>@Model.Profile.ProfileCompleteness%</strong><small>@(Model.Profile.NeedsVerification ? "Cần xác minh hồ sơ" : "Theo dõi hồ sơ của bạn")</small></div>
+    <div class="cn-stat"><span>Đơn ứng tuyển</span><strong>@Model.Applications.Total</strong><small>@Model.Applications.Pending đang chờ · @Model.Applications.Approved đã duyệt</small></div>
+    <div class="cn-stat"><span>Lịch chăm sóc</span><strong>@(Model.Bookings.Upcoming + Model.Bookings.Active)</strong><small>@Model.Bookings.Upcoming sắp tới · @Model.Bookings.Active đang thực hiện</small></div>
+    <div class="cn-stat"><span>Công việc chăm sóc</span><strong>@Model.CareTasks.Pending</strong><small>@Model.CareTasks.Overdue quá hạn</small></div>
+</div>
+<div class="cn-feature-grid mt-4">
+    <a asp-action="Discover" class="cn-feature"><span class="cn-feature-icon">⌕</span><h2>Tìm việc phù hợp</h2><p>Lọc yêu cầu theo từ khóa và khu vực, xem chi tiết rồi ứng tuyển.</p><span>Xem yêu cầu →</span></a>
+    <a asp-action="Favorites" class="cn-feature"><span class="cn-feature-icon">♡</span><h2>Việc đã lưu</h2><p>Quay lại những yêu cầu chăm sóc bạn quan tâm.</p><span>Xem danh sách →</span></a>
+    <a asp-action="Applications" class="cn-feature"><span class="cn-feature-icon">▤</span><h2>Đơn ứng tuyển</h2><p>Theo dõi phản hồi từ gia đình và rút đơn khi cần.</p><span>Xem lịch sử →</span></a>
+</div>

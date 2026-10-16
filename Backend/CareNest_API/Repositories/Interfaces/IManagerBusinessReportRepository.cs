@@ -9,5 +9,6 @@ public interface IManagerBusinessReportRepository
     Task<ManagerBusinessReportData> GetContractsAsync(ManagerBusinessReportQuery query);
     Task<ManagerBusinessReportData> GetModerationReportsAsync(ManagerBusinessReportQuery query);
     Task<ManagerBusinessReportData> GetSubscriptionsAsync(ManagerBusinessReportQuery query);
+    Task<ManagerBusinessSummaryResponse> GetSummaryAsync(ManagerBusinessSummaryQuery query);
     Task SaveChangesAsync();
 }

@@ -7,8 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace CareNest_API.Controllers;
 
 [ApiController]
-[Authorize(Roles = "Manager")]
+[Authorize(Roles = "Manager,Admin")]
 [Route("api/manager/accounts")]
+[Route("api/admin/accounts")]
 public sealed class ManagerAccountsController(IManagerAccountService service) : ControllerBase
 {
     [HttpGet]

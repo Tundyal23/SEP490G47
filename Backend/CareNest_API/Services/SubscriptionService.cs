@@ -103,6 +103,7 @@ namespace CareNest_API.Services;
             Amount = plan.Price,
             PaymentGatewayTransactionId = request.PaymentGatewayTransactionId?.Trim(),
             Status = 2,
+            PaymentProvider = 0,
             Description = $"Thanh toan goi {plan.Name}",
             Type = 1,
             CreatedAt = nowUtc,
@@ -165,6 +166,7 @@ namespace CareNest_API.Services;
             Amount = plan.Price,
             PaymentGatewayTransactionId = orderCode.ToString(),
             Status = 1,
+            PaymentProvider = 1,
             Description = paymentContent,
             Type = 1,
             CreatedAt = nowUtc,
@@ -290,7 +292,8 @@ namespace CareNest_API.Services;
                 item.Amount,
                 true,
                 item.Tid ?? item.Reference,
-                item.Description);
+                item.Description,
+                paymentProvider: 2);
 
             if (result.IsSuccess)
                 processed++;
@@ -309,7 +312,8 @@ namespace CareNest_API.Services;
             request.Data.Amount,
             string.Equals(request.Data.Code, "00", StringComparison.OrdinalIgnoreCase),
             request.Data.PaymentLinkId,
-            request.Data.Description);
+            request.Data.Description,
+            paymentProvider: 1);
 
         return result.IsSuccess ? 1 : 0;
     }
@@ -702,7 +706,8 @@ namespace CareNest_API.Services;
                     paymentStatus.Amount,
                     true,
                     paymentStatus.PaymentLinkId,
-                    null);
+                    null,
+                    paymentProvider: 1);
                 return;
             }
 
@@ -740,7 +745,8 @@ namespace CareNest_API.Services;
         decimal amount,
         bool isSuccess,
         string? providerTransactionId = null,
-        string? transferContent = null)
+        string? transferContent = null,
+        int paymentProvider = 0)
     {
         var transaction = await _subscriptionRepo.findTransactionByGatewayCode(gatewayCode);
         if (transaction == null)
@@ -798,6 +804,7 @@ namespace CareNest_API.Services;
 
         transaction.Status = 2;
         transaction.CompletedAt = nowUtc;
+        transaction.PaymentProvider = paymentProvider;
         transaction.UpdatedAt = nowUtc;
         transaction.UpdatedBy = transaction.UserId;
         transaction.Description = appendCallbackMetadata(transaction.Description, transferContent, providerTransactionId);

@@ -29,6 +29,19 @@ public sealed class ManagerBusinessReportController : ControllerBase
         }
     }
 
+    [HttpGet("summary")]
+    public async Task<IActionResult> GetSummary([FromQuery] ManagerBusinessSummaryQuery query)
+    {
+        try
+        {
+            return Ok(new { success = true, data = await _service.GetSummaryAsync(query) });
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { success = false, message = exception.Message });
+        }
+    }
+
     private Guid GetCurrentUserId()
     {
         var value = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");

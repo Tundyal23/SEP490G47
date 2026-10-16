@@ -1,0 +1,13 @@
+@model string
+@{
+    ViewData["Title"] = "Cần hoàn thiện hồ sơ";
+}
+<div class="page-heading">
+    <p class="eyebrow">YÊU CẦU CHĂM SÓC</p>
+    <h1>Cần hoàn thiện hồ sơ</h1>
+    <p>@Model</p>
+    <div class="d-flex gap-2 mt-4">
+        <a asp-controller="Family" asp-action="Setup" class="btn btn-primary">Hồ sơ gia đình</a>
+        <a asp-controller="Family" asp-action="Elders" class="btn btn-outline-primary">Người cao tuổi</a>
+    </div>
+</div>

@@ -1,8 +1,13 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model CareNest_Web.Models.SystemStatusViewModel
+@inject CareNest_Web.Services.AuthSessionService AuthSession
+@{
+    ViewData["Title"] = "Chăm sóc tận tâm cho người thân";
+    var session = AuthSession.Get();
+    var isFamily = session?.User.Roles.Contains("Family", StringComparer.OrdinalIgnoreCase) == true;
+    var isCaregiver = session?.User.Roles.Contains("Caregiver", StringComparer.OrdinalIgnoreCase) == true;
+    var isModerator = session?.User.Roles.Contains("Moderator", StringComparer.OrdinalIgnoreCase) == true;
 }
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="cn-hero cn-home-hero"><div><span class="cn-kicker">KẾT NỐI BẰNG SỰ QUAN TÂM</span><h1>Người thân được chăm sóc. Gia đình thêm an tâm.</h1><p>CareNest kết nối gia đình với người chăm sóc phù hợp, giúp việc chăm sóc người cao tuổi trở nên rõ ràng và đáng tin cậy hơn.</p><div class="cn-hero-actions">@if (isFamily) { <a asp-controller="CareRequests" asp-action="Index" class="btn btn-primary btn-lg">Quản lý yêu cầu chăm sóc →</a><a asp-controller="Family" asp-action="Index" class="btn btn-outline-primary btn-lg">Hồ sơ gia đình</a> } else if (isCaregiver) { <a asp-controller="Caregiver" asp-action="Discover" class="btn btn-primary btn-lg">Tìm việc chăm sóc →</a><a asp-controller="Caregiver" asp-action="Index" class="btn btn-outline-primary btn-lg">Tổng quan</a> } else if (isModerator) { <a asp-controller="Moderator" asp-action="Index" class="btn btn-primary btn-lg">Vào trang kiểm duyệt →</a> } else { <a asp-controller="Auth" asp-action="Login" class="btn btn-primary btn-lg">Bắt đầu với CareNest →</a> }</div></div><div class="cn-hero-visual" aria-hidden="true"><div class="cn-visual-orb">♥</div><div class="cn-visual-note"><strong>Chăm sóc tận tâm</strong><span>Cho từng khoảnh khắc bên người thân</span></div></div></section>
+<section class="cn-section"><div class="cn-section-heading"><span class="cn-kicker">CARE NEST HOẠT ĐỘNG THẾ NÀO?</span><h2>Một hành trình chăm sóc đơn giản</h2><p>Từ hồ sơ gia đình đến người chăm sóc phù hợp, mọi bước đều có thể theo dõi.</p></div><div class="cn-feature-grid"><div class="cn-feature"><span class="cn-feature-icon">01</span><h3>Tạo hồ sơ gia đình</h3><p>Chia sẻ thông tin người cao tuổi và nhu cầu chăm sóc.</p></div><div class="cn-feature"><span class="cn-feature-icon">02</span><h3>Đăng yêu cầu</h3><p>Mô tả công việc, lịch, kỹ năng và khu vực cần hỗ trợ.</p></div><div class="cn-feature"><span class="cn-feature-icon">03</span><h3>Kết nối phù hợp</h3><p>Xem ứng viên, chọn người chăm sóc và theo dõi tiến trình.</p></div></div></section>
+<section class="cn-home-cta"><div><span class="cn-kicker">ĐỒNG HÀNH CÙNG NGƯỜI THÂN</span><h2>Bắt đầu hành trình chăm sóc hôm nay.</h2><p>Một nơi để gia đình và Caregiver kết nối rõ ràng, an tâm.</p></div>@if (session is null) { <a asp-controller="Auth" asp-action="Login" class="btn btn-light btn-lg">Đăng nhập →</a> } else { <a asp-controller="Home" asp-action="Session" class="btn btn-light btn-lg">Đến tài khoản →</a> }</section>
+@if (!Model.Database.Success) { <div class="alert alert-warning mt-4">Backend hiện chưa sẵn sàng: @Model.Database.Message</div> }

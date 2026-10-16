@@ -1,0 +1,6 @@
+@model List<CareNest_Web.Models.ChatConversation>
+@{ ViewData["Title"] = "Tin nhắn"; }
+<div class="cn-page-head"><div><span class="cn-kicker">TRAO ĐỔI</span><h1>Tin nhắn</h1><p>Trao đổi trực tiếp về nhu cầu và lịch chăm sóc.</p></div></div>
+@if (ViewData["Error"] is string error) { <div class="alert alert-warning">@error</div> }
+@if (Model.Count == 0) { <div class="cn-empty"><h2>Chưa có cuộc trò chuyện</h2><p>Hãy mở hồ sơ Caregiver để bắt đầu trao đổi.</p></div> }
+else { <div class="d-grid gap-3">@foreach (var item in Model) { <a asp-action="Conversation" asp-route-id="@item.Id" class="cn-surface d-block text-decoration-none"><div class="d-flex justify-content-between"><div><h2 class="h5">@item.OtherUserName</h2><p class="mb-0 text-muted">@item.LastMessage</p></div><div class="text-end">@if (item.UnreadCount > 0) { <span class="badge bg-primary">@item.UnreadCount mới</span> }<small class="d-block text-muted">@item.LastMessageAt?.ToLocalTime().ToString("dd/MM HH:mm")</small></div></div></a> }</div> }

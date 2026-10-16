@@ -1,0 +1,7 @@
+@model CareNest_Web.Models.Caregiver.CaregiverSkillsForm
+@{
+    ViewData["Title"] = "Kỹ năng Caregiver";
+}
+<div class="cn-page-head"><div><span class="cn-kicker">HỒ SƠ CAREGIVER</span><h1>Kỹ năng chăm sóc</h1><p>Chọn kỹ năng phù hợp với kinh nghiệm của bạn.</p></div><a asp-action="Profile" class="btn btn-outline-secondary">← Về hồ sơ</a></div>
+@if (ViewData["ApiError"] is string error) { <div class="alert alert-warning">@error</div> }
+<form asp-action="Skills" method="post" class="cn-surface">@Html.AntiForgeryToken()@if (Model.Skills.Count == 0) { <p>Không có danh sách kỹ năng từ Backend.</p> } else { <div class="row g-3">@for (var i = 0; i < Model.Skills.Count; i++) { <div class="col-md-6"><div class="option-card"><input asp-for="Skills[i].SkillId" type="hidden" /><div class="form-check"><input asp-for="Skills[i].Selected" class="form-check-input" /><label asp-for="Skills[i].Selected" class="form-check-label fw-bold">@Model.Skills[i].SkillName</label></div><small class="cn-muted">@Model.Skills[i].Category</small><select asp-for="Skills[i].ProficiencyLevel" class="form-select mt-2"><option value="">Chưa chọn mức</option><option value="1">Cơ bản</option><option value="2">Trung bình</option><option value="3">Thành thạo</option></select></div></div> }</div> }<button type="submit" class="btn btn-primary mt-4" disabled="@(Model.Skills.Count == 0)">Lưu kỹ năng</button></form>

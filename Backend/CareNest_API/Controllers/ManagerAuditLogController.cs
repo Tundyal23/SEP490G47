@@ -6,8 +6,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace CareNest_API.Controllers;
 
 [ApiController]
-[Authorize(Roles = "Manager")]
+[Authorize(Roles = "Manager,Admin")]
 [Route("api/manager/audit-logs")]
+[Route("api/admin/audit-logs")]
 public sealed class ManagerAuditLogController(IAdminAuditLogService service) : ControllerBase
 {
     [HttpGet]
