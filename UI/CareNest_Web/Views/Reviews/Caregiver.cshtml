@@ -1,0 +1,6 @@
+@model CareNest_Web.Models.ReviewList
+@{ ViewData["Title"] = "Đánh giá Caregiver"; }
+<div class="cn-page-head"><div><span class="cn-kicker">PHẢN HỒI TỪ GIA ĐÌNH</span><h1>Đánh giá Caregiver</h1><p>⭐ @(Model.AverageRating?.ToString("0.0") ?? "—") · @Model.TotalReviews đánh giá</p></div><a asp-controller="Caregivers" asp-action="Index" class="btn btn-outline-secondary">← Tìm Caregiver</a></div>
+@if (ViewData["Error"] is string error) { <div class="alert alert-warning">@error</div> }
+@if (Model.Items.Count == 0) { <div class="cn-empty"><h2>Chưa có đánh giá</h2></div> }
+else { <div class="d-grid gap-3">@foreach (var item in Model.Items) { <article class="cn-surface"><span class="cn-kicker">@item.Rating / 5 SAO</span><h2 class="h5">@item.ReviewerName</h2><p class="preline">@item.Comment</p><small class="text-muted">@item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</small></article> }</div> }

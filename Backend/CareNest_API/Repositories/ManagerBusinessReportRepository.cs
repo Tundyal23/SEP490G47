@@ -175,6 +175,37 @@ public sealed class ManagerBusinessReportRepository(CareNestDbContext db) : IMan
                 subscription.CreatedAt)).ToList());
     }
 
+    public async Task<ManagerBusinessSummaryResponse> GetSummaryAsync(ManagerBusinessSummaryQuery query)
+    {
+        var fromUtc = query.FromDateUtc!.Value;
+        var toUtc = query.ToDateUtc!.Value;
+
+        var newUsers = await db.Users.AsNoTracking().CountAsync(user => !user.IsDeleted && user.CreatedAt >= fromUtc && user.CreatedAt <= toUtc);
+        var requests = db.CareRequests.AsNoTracking().Where(request => !request.IsDeleted && request.CreatedAt >= fromUtc && request.CreatedAt <= toUtc);
+        var applications = await db.CareApplications.AsNoTracking().CountAsync(application => !application.IsDeleted && application.CreatedAt >= fromUtc && application.CreatedAt <= toUtc);
+        var bookings = await db.BookingRecords.AsNoTracking().CountAsync(booking => !booking.IsDeleted && booking.CreatedAt >= fromUtc && booking.CreatedAt <= toUtc && booking.FamilyConfirmedAt != null && booking.CaregiverConfirmedAt != null);
+        var contracts = await db.Contracts.AsNoTracking().CountAsync(contract => !contract.IsDeleted && contract.CreatedAt >= fromUtc && contract.CreatedAt <= toUtc && contract.SignedByFamily && contract.SignedByCaregiver);
+        var completedTasks = await db.CareTaskOccurrences.AsNoTracking().CountAsync(task => !task.IsDeleted && task.CompletedAt >= fromUtc && task.CompletedAt <= toUtc && task.Status == 2);
+        var overdueTasks = await db.CareTaskOccurrences.AsNoTracking().CountAsync(task => !task.IsDeleted && task.ScheduledEndAtUtc >= fromUtc && task.ScheduledEndAtUtc <= toUtc && task.Status == 3);
+        var reports = db.Reports.AsNoTracking().Where(report => !report.IsDeleted && report.CreatedAt >= fromUtc && report.CreatedAt <= toUtc);
+        var subscriptions = await db.UserSubscriptions.AsNoTracking().CountAsync(subscription => !subscription.IsDeleted && subscription.Status == 1 && subscription.StartDate <= toUtc && subscription.EndDate >= fromUtc);
+
+        return new ManagerBusinessSummaryResponse(
+            fromUtc,
+            toUtc,
+            newUsers,
+            await requests.CountAsync(),
+            await requests.CountAsync(request => request.ModerationStatus == 2),
+            applications,
+            bookings,
+            contracts,
+            completedTasks,
+            overdueTasks,
+            await reports.CountAsync(),
+            await reports.CountAsync(report => report.Status == 1 || report.Status == 3),
+            subscriptions);
+    }
+
     public Task SaveChangesAsync() => db.SaveChangesAsync();
 
     private static IReadOnlyList<string> Row(params object?[] values) => values

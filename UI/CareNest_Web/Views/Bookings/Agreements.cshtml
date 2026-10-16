@@ -1,0 +1,8 @@
+@model CareNest_Web.Models.Booking.AgreementPage
+@{
+    ViewData["Title"] = "Care Agreements";
+}
+<div class="cn-page-head"><div><span class="cn-kicker">CARENEST</span><h1>Care Agreements</h1><p>Các thỏa thuận chăm sóc giữa Family và Caregiver.</p></div><a asp-action="Index" class="btn btn-outline-secondary">Lịch chăm sóc</a></div>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-warning">@Model.Error</div> }
+@if (Model.Items.Count == 0) { <div class="cn-empty"><span>▤</span><h2>Chưa có Care Agreement</h2></div> }
+else { <div class="cn-list">@foreach (var item in Model.Items) { <article class="cn-list-row"><div><span class="cn-pill">@item.StatusLabel</span><h2><a asp-action="Detail" asp-route-id="@item.BookingId">@item.CareRequestTitle</a></h2><p>@(Model.IsFamily ? item.Caregiver.FullName : item.Family.FullName) · Gia đình @(item.SignedByFamily ? "đã ký" : "chưa ký") · Caregiver @(item.SignedByCaregiver ? "đã ký" : "chưa ký")</p></div><a asp-action="Detail" asp-route-id="@item.BookingId" class="btn btn-outline-primary">Xem thỏa thuận</a></article> }</div> }

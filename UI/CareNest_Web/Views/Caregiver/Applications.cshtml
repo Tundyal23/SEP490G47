@@ -1,0 +1,8 @@
+@model List<CareNest_Web.Models.Caregiver.CaregiverApplication>
+@{
+    ViewData["Title"] = "Đơn ứng tuyển của tôi";
+}
+<div class="cn-page-head"><div><span class="cn-kicker">DÀNH CHO CAREGIVER</span><h1>Đơn ứng tuyển</h1><p>Theo dõi các yêu cầu đã gửi đến gia đình.</p></div><a asp-action="Discover" class="btn btn-primary">Tìm việc mới</a></div>
+@if (ViewData["ApiError"] is string error) { <div class="alert alert-warning">@error</div> }
+@if (Model.Count == 0) { <div class="cn-empty"><span>▤</span><h2>Chưa có đơn ứng tuyển</h2><p>Hãy tìm yêu cầu chăm sóc phù hợp để bắt đầu.</p></div> }
+else { <div class="cn-list">@foreach (var item in Model) { <article class="cn-list-row"><div><span class="cn-pill">@item.StatusLabel</span><h2><a asp-action="Request" asp-route-id="@item.CareRequestId">@item.CareRequestTitle</a></h2><p>Gia đình @item.FamilyName · @item.District, @item.City</p><small>Ứng tuyển @item.AppliedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small></div>@if (item.CanWithdraw) { <form asp-action="Withdraw" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Rút đơn ứng tuyển này?');">@Html.AntiForgeryToken()<button type="submit" class="btn btn-outline-danger">Rút đơn</button></form> }</article> }</div> }

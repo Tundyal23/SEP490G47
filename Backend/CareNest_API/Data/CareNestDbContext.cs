@@ -1004,6 +1004,9 @@ public partial class CareNestDbContext : DbContext
         {
             entity.HasIndex(e => e.Status, "IX_Transactions_Status").HasFilter("([IsDeleted]=(0))");
 
+            entity.HasIndex(e => new { e.PaymentProvider, e.Status, e.CompletedAt }, "IX_Transactions_FinanceReport")
+                .HasFilter("([IsDeleted]=(0))");
+
             entity.HasIndex(e => new { e.UserId, e.CreatedAt }, "IX_Transactions_UserId_CreatedAt")
                 .IsDescending(false, true)
                 .HasFilter("([IsDeleted]=(0))");
@@ -1013,6 +1016,7 @@ public partial class CareNestDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
             entity.Property(e => e.Description).HasMaxLength(500);
             entity.Property(e => e.PaymentGatewayTransactionId).HasMaxLength(200);
+            entity.Property(e => e.PaymentProvider).HasDefaultValue(0);
 
             entity.HasOne(d => d.User).WithMany(p => p.Transactions)
                 .HasForeignKey(d => d.UserId)

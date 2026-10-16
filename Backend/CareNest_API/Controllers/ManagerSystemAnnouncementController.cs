@@ -7,8 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace CareNest_API.Controllers;
 
 [ApiController]
-[Authorize(Roles = "Manager")]
+[Authorize(Roles = "Manager,Admin")]
 [Route("api/manager/system-announcements")]
+[Route("api/admin/system-announcements")]
 public sealed class ManagerSystemAnnouncementController(IAdminSystemAnnouncementService service) : ControllerBase
 {
     [HttpGet]

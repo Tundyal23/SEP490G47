@@ -1,0 +1,38 @@
+@model List<ElderDto>
+@{
+    ViewData["Title"] = "Người cao tuổi";
+}
+<div class="page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div><p class="eyebrow">GIA ĐÌNH CARENEST</p><h1>Người cao tuổi</h1><p>Quản lý thông tin người thân cần được chăm sóc.</p></div>
+    @if (ViewData["ApiError"] is null) { <a asp-action="CreateElder" class="btn btn-primary">Thêm người cao tuổi</a> }
+</div>
+@if (ViewData["ApiError"] is string error)
+{
+    <div class="alert alert-warning" role="alert">@error <a asp-action="Setup">Hoàn thiện hồ sơ gia đình</a></div>
+}
+else if (Model.Count == 0)
+{
+    <div class="card status-card"><div class="card-body p-4"><p>Chưa có hồ sơ người cao tuổi.</p><a asp-action="CreateElder" class="btn btn-primary">Thêm hồ sơ đầu tiên</a></div></div>
+}
+else
+{
+    <div class="row g-3">
+    @foreach (var elder in Model)
+    {
+        <div class="col-md-6"><section class="card status-card h-100"><div class="card-body p-4">
+            <h2 class="h5">@(string.IsNullOrWhiteSpace(elder.Characteristic) ? "Hồ sơ người cao tuổi" : elder.Characteristic)</h2>
+            <p class="text-muted">Mức chăm sóc: @CareRequestLabels.ElderLevel(elder.ElderCareLevel)</p>
+            <p>Nhu cầu đặc biệt: @(elder.SpecialNeeds ?? "Không có")</p>
+            <p>Ghi chú: @(elder.Notes ?? "Không có")</p>
+            <div class="d-flex gap-2">
+                <a asp-action="EditElder" asp-route-id="@elder.Id" class="btn btn-outline-primary btn-sm">Sửa</a>
+                <form asp-action="DeleteElder" asp-route-id="@elder.Id" method="post" onsubmit="return confirm('Xóa hồ sơ người cao tuổi này?');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Xóa</button>
+                </form>
+            </div>
+        </div></section></div>
+    }
+    </div>
+    <a asp-controller="CareRequests" asp-action="Create" class="btn btn-primary mt-4">Tạo yêu cầu chăm sóc</a>
+}

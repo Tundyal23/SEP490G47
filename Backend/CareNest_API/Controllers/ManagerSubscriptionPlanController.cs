@@ -7,8 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace CareNest_API.Controllers;
 
 [ApiController]
-[Authorize(Roles = "Manager")]
+[Authorize(Roles = "Manager,FinanceStaff")]
 [Route("api/manager/subscription-plans")]
+[Route("api/finance/subscription-plans")]
 public sealed class ManagerSubscriptionPlanController : ControllerBase
 {
     private readonly IManagerSubscriptionPlanService _service;

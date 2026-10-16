@@ -1,0 +1,7 @@
+.address-field { position: relative; }
+.address-entry { display: flex; gap: .4rem; }
+.address-entry input { min-width: 0; }
+.address-options { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; max-height: 14rem; overflow-y: auto; margin-top: .2rem; padding: .25rem; border: 1px solid #d7ded9; border-radius: .6rem; background: #fff; box-shadow: 0 .5rem 1.5rem #172f2320; }
+.address-option { display: block; width: 100%; padding: .45rem .6rem; border: 0; border-radius: .35rem; background: transparent; text-align: left; }
+.address-option:hover, .address-option:focus { background: #eaf5ed; }
+.address-map { height: 280px; border-radius: .65rem; }

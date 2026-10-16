@@ -12,7 +12,12 @@ public sealed class ManagerBusinessReportService : IManagerBusinessReportService
 {
     private static readonly HashSet<string> SupportedRoles = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Family", "Caregiver", "CustomerSupport", "Moderator", "Manager", "Admin"
+        SystemRoles.Family,
+        SystemRoles.Caregiver,
+        SystemRoles.Moderator,
+        SystemRoles.Manager,
+        SystemRoles.Admin,
+        SystemRoles.FinanceStaff
     };
 
     private readonly IManagerBusinessReportRepository _repository;
@@ -66,6 +71,20 @@ public sealed class ManagerBusinessReportService : IManagerBusinessReportService
         await _repository.SaveChangesAsync();
 
         return file;
+    }
+
+    public async Task<ManagerBusinessSummaryResponse> GetSummaryAsync(ManagerBusinessSummaryQuery query)
+    {
+        var nowUtc = DateTime.UtcNow;
+        query.ToDateUtc = query.ToDateUtc.HasValue ? ToUtc(query.ToDateUtc.Value) : nowUtc;
+        query.FromDateUtc = query.FromDateUtc.HasValue ? ToUtc(query.FromDateUtc.Value) : query.ToDateUtc.Value.AddDays(-30);
+
+        if (query.FromDateUtc > query.ToDateUtc)
+            throw new ArgumentException("Từ ngày phải nhỏ hơn hoặc bằng đến ngày.");
+        if (query.ToDateUtc.Value - query.FromDateUtc.Value > TimeSpan.FromDays(365))
+            throw new ArgumentException("Khoảng thời gian báo cáo không được vượt quá 365 ngày.");
+
+        return await _repository.GetSummaryAsync(query);
     }
 
     private static void NormalizeAndValidateQuery(string reportType, ManagerBusinessReportQuery query)

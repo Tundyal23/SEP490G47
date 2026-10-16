@@ -1,0 +1,8 @@
+@model CareNest_Web.Models.Booking.BookingPage
+@{
+    ViewData["Title"] = "Lịch chăm sóc";
+}
+<div class="cn-page-head"><div><span class="cn-kicker">CARENEST</span><h1>Lịch chăm sóc</h1><p>Theo dõi các lịch đã được gia đình và Caregiver thống nhất.</p></div>@if (Model.IsFamily) { <a asp-action="Create" class="btn btn-primary">Tạo lịch mới</a> }</div>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-warning">@Model.Error</div> }
+@if (Model.Items.Count == 0) { <div class="cn-empty"><span>▦</span><h2>Chưa có lịch chăm sóc</h2><p>@(Model.IsFamily ? "Chấp nhận ứng viên trước khi tạo lịch." : "Lịch được gia đình tạo sẽ xuất hiện ở đây.")</p></div> }
+else { <div class="cn-list">@foreach (var item in Model.Items) { <article class="cn-list-row"><div><span class="cn-pill">@item.StatusLabel</span><h2><a asp-action="Detail" asp-route-id="@item.Id">@item.CareRequestTitle</a></h2><p>@(Model.IsFamily ? item.Caregiver.FullName : item.Family.FullName) · @item.StartDate.ToString("dd/MM/yyyy") – @item.EndDate?.ToString("dd/MM/yyyy")</p><small>@item.LifecycleLabel</small></div><a asp-action="Detail" asp-route-id="@item.Id" class="btn btn-outline-primary">Xem chi tiết</a></article> }</div> }

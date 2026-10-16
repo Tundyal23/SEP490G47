@@ -1,0 +1,12 @@
+@model CareNest_Web.Models.Moderator.PagedModeratorItems<CareNest_Web.Models.Moderator.ModeratorCareRequest>
+@{
+    ViewData["Title"] = "Kiểm duyệt yêu cầu chăm sóc";
+    var search = ViewData["Search"] as string;
+    var moderationStatus = ViewData["ModerationStatus"] as int?;
+}
+<div class="cn-page-head"><div><span class="cn-kicker">MODERATOR</span><h1>Yêu cầu chăm sóc</h1><p>Kiểm tra nội dung trước khi yêu cầu được hiển thị công khai.</p></div><span class="cn-count">@Model.TotalCount yêu cầu</span></div>
+<form asp-action="CareRequests" method="get" class="cn-filter-bar"><label><span>Tìm kiếm</span><input name="search" value="@search" class="form-control" placeholder="Tiêu đề yêu cầu..." /></label><label><span>Trạng thái duyệt</span><select name="moderationStatus" class="form-select"><option value="0" selected="@(moderationStatus == 0)">Chờ duyệt</option><option value="2" selected="@(moderationStatus == 2)">Đã duyệt</option><option value="1" selected="@(moderationStatus == 1)">Từ chối</option></select></label><button type="submit" class="btn btn-primary">Lọc</button></form>
+@if (ViewData["ApiError"] is string error) { <div class="alert alert-warning">@error</div> }
+@if (Model.Items.Count == 0) { <div class="cn-empty"><span>✓</span><h2>Không có yêu cầu trong bộ lọc này</h2></div> }
+else { <div class="cn-list">@foreach (var item in Model.Items) { <article class="cn-list-row"><div><span class="cn-pill">@CareRequestLabels.Moderation(item.ModerationStatus)</span><h2><a asp-action="CareRequest" asp-route-id="@item.Id">@item.Title</a></h2><p>Gia đình @item.FamilyName · @item.District, @item.City</p><small>Gửi lúc @item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small></div><a asp-action="CareRequest" asp-route-id="@item.Id" class="btn btn-outline-primary">Xem chi tiết</a></article> }</div> }
+@if (Model.TotalCount > Model.Page * Model.PageSize) { <div class="cn-pagination"><a asp-action="CareRequests" asp-route-page="@(Model.Page + 1)" asp-route-search="@search" asp-route-moderationStatus="@moderationStatus" class="btn btn-outline-secondary">Trang sau →</a></div> }
