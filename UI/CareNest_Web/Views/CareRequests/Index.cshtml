@@ -1,0 +1,31 @@
+@model CareRequestListViewModel
+@{
+    ViewData["Title"] = "Yêu cầu chăm sóc";
+}
+<div class="page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div><p class="eyebrow">DÀNH CHO GIA ĐÌNH</p><h1>Yêu cầu chăm sóc</h1><p>Quản lý các yêu cầu đã tạo và theo dõi trạng thái kiểm duyệt.</p></div>
+    <a asp-action="Create" class="btn btn-primary">Tạo yêu cầu</a>
+</div>
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert alert-warning" role="alert">@Model.Error <a asp-controller="Family" asp-action="Setup">Kiểm tra hồ sơ gia đình</a></div>
+}
+else if (Model.Items.Count == 0)
+{
+    <div class="card status-card"><div class="card-body p-4"><h2 class="h5">Chưa có yêu cầu chăm sóc</h2><p class="text-muted">Tạo yêu cầu sau khi hoàn thiện hồ sơ gia đình và người cao tuổi.</p><a asp-action="Create" class="btn btn-primary">Tạo yêu cầu đầu tiên</a></div></div>
+}
+else
+{
+    <div class="row g-3">
+    @foreach (var item in Model.Items.OrderByDescending(item => item.CreatedAt))
+    {
+        <div class="col-lg-6"><section class="card status-card h-100"><div class="card-body p-4">
+            <div class="d-flex justify-content-between gap-2"><h2 class="h5">@item.Title</h2><span class="badge @(item.ModerationStatus == 2 ? "text-bg-success" : item.ModerationStatus == 1 ? "text-bg-danger" : "text-bg-warning")">@CareRequestLabels.Moderation(item.ModerationStatus)</span></div>
+            <p class="text-muted clamp-2">@item.Description</p>
+            <p class="small mb-2">@CareRequestLabels.Visibility(item.Status) · @(item.City ?? "Chưa có địa điểm") · @item.ApplicationCount ứng viên</p>
+            <p class="small text-muted">Tạo lúc @item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+            <a asp-action="Detail" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Xem chi tiết</a>
+        </div></section></div>
+    }
+    </div>
+}

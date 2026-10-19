@@ -1,0 +1,4 @@
+@model CareNest_Web.Models.BlogItem
+@{ ViewData["Title"] = Model.Title; }
+<div class="cn-page-head"><div><span class="cn-kicker">@Model.CategoryName</span><h1>@Model.Title</h1><p>@Model.AuthorName · @Model.PublishedAt?.ToLocalTime().ToString("dd/MM/yyyy")</p></div><a asp-action="Index" class="btn btn-outline-secondary">← Góc chia sẻ</a></div>
+<article class="cn-surface mx-auto" style="max-width:850px">@if (!string.IsNullOrWhiteSpace(Model.ThumbnailUrl)) { <img src="@Model.ThumbnailUrl" alt="" class="img-fluid rounded mb-4" /> }@if (!string.IsNullOrWhiteSpace(Model.Summary)) { <p class="lead">@Model.Summary</p> }<div class="preline">@Model.Content</div></article>

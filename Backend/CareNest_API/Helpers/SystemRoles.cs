@@ -6,8 +6,10 @@ public static class SystemRoles
     public const string Caregiver = "Caregiver";
     public const string Moderator = "Moderator";
     public const string Manager = "Manager";
+    public const string Admin = "Admin";
+    public const string FinanceStaff = "FinanceStaff";
 
-    public static readonly string[] All = [Family, Caregiver, Moderator, Manager];
+    public static readonly string[] All = [Family, Caregiver, Moderator, Manager, Admin, FinanceStaff];
     public static readonly string[] Public = [Family, Caregiver];
 
     public static string? Normalize(string? value) =>

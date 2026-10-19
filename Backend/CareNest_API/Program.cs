@@ -24,6 +24,7 @@ builder.Services.AddControllers();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<ISystemConfigurationProvider, SystemConfigurationProvider>();
 builder.Services.Configure<AzureBlobOptions>(builder.Configuration.GetSection(AzureBlobOptions.SectionName));
+builder.Services.Configure<AzureOpenAIOptions>(builder.Configuration.GetSection(AzureOpenAIOptions.SectionName));
 var azureBlobConnectionString = builder.Configuration["AzureBlob:ConnectionString"];
 if (string.IsNullOrWhiteSpace(azureBlobConnectionString))
     throw new InvalidOperationException("AzureBlob:ConnectionString is not configured.");
@@ -42,6 +43,10 @@ builder.Services.AddHttpClient("Casso", client =>
 builder.Services.AddHttpClient("PayOs", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["PayOs:BaseUrl"] ?? "https://api-merchant.payos.vn/");
+});
+builder.Services.AddHttpClient<IEmbeddingService, AzureOpenAIEmbeddingService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(20);
 });
 builder.Services.AddSignalR(options =>
 {
@@ -146,6 +151,7 @@ builder.Services.AddScoped<IAdminMasterDataRepository, AdminMasterDataRepository
 builder.Services.AddScoped<ISystemSettingRepository, SystemSettingRepository>();
 builder.Services.AddScoped<IManagerSubscriptionPlanRepository, ManagerSubscriptionPlanRepository>();
 builder.Services.AddScoped<IManagerBusinessReportRepository, ManagerBusinessReportRepository>();
+builder.Services.AddScoped<IFinanceReportRepository, FinanceReportRepository>();
 builder.Services.AddScoped<IExportRepository, ExportRepository>();
 builder.Services.AddScoped<ICareTaskRepository, CareTaskRepository>();
 builder.Services.AddScoped<ICaregiverDashboardRepository, CaregiverDashboardRepository>();
@@ -154,6 +160,7 @@ builder.Services.AddScoped<IBlogRepository, BlogRepository>();
 builder.Services.AddScoped<IBlogCategoryRepository, BlogCategoryRepository>();
 builder.Services.AddScoped<IFaqRepository, FaqRepository>();
 builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+builder.Services.AddScoped<IRecommendationRepository, RecommendationRepository>();
 
 // Services
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -181,6 +188,7 @@ builder.Services.AddScoped<IAdminAuditLogService, AdminAuditLogService>();
 builder.Services.AddScoped<IAdminSystemAnnouncementService, AdminSystemAnnouncementService>();
 builder.Services.AddScoped<IManagerSubscriptionPlanService, ManagerSubscriptionPlanService>();
 builder.Services.AddScoped<IManagerBusinessReportService, ManagerBusinessReportService>();
+builder.Services.AddScoped<IFinanceReportService, FinanceReportService>();
 builder.Services.AddScoped<ICassoService, CassoService>();
 builder.Services.AddScoped<IPayOsService, PayOsService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
@@ -204,6 +212,7 @@ builder.Services.AddScoped<IBlogService, BlogService>();
 builder.Services.AddScoped<IBlogCategoryService, BlogCategoryService>();
 builder.Services.AddScoped<IFaqService, FaqService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 builder.Services.AddScoped<PasswordValidator>();
 
 

@@ -824,6 +824,7 @@ CREATE TABLE [dbo].[Transactions](
 	[Amount] [decimal](18, 2) NOT NULL,
 	[PaymentGatewayTransactionId] [nvarchar](200) NULL,
 	[Status] [int] NOT NULL,
+	[PaymentProvider] [int] NOT NULL CONSTRAINT [DF_Transactions_PaymentProvider] DEFAULT ((0)),
 	[Description] [nvarchar](500) NULL,
 	[Type] [int] NOT NULL,
 	[CreatedAt] [datetime2](7) NOT NULL,

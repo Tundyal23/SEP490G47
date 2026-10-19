@@ -1,0 +1,8 @@
+@model CareNest_Web.Models.Moderator.ModeratorDashboard
+@{
+    ViewData["Title"] = "Tổng quan kiểm duyệt";
+}
+<section class="cn-hero cn-hero-compact"><div><span class="cn-kicker">BẢNG ĐIỀU KHIỂN MODERATOR</span><h1>Giữ cộng đồng CareNest an toàn.</h1><p>Theo dõi các yêu cầu chăm sóc và hồ sơ Caregiver đang chờ xử lý.</p></div><a asp-action="CareRequests" class="btn btn-primary btn-lg">Vào hàng chờ duyệt →</a></section>
+@if (ViewData["ApiError"] is string error) { <div class="alert alert-warning mt-4">@error</div> }
+<div class="cn-stat-grid mt-4"><div class="cn-stat"><span>Yêu cầu chờ duyệt</span><strong>@Model.ModerationQueue.PendingCareRequests</strong><small>Thông tin từ Backend</small></div><div class="cn-stat"><span>Xác minh chờ duyệt</span><strong>@Model.ModerationQueue.PendingVerifications</strong><small>Hồ sơ Caregiver</small></div><div class="cn-stat"><span>Báo cáo chờ xử lý</span><strong>@Model.ModerationQueue.PendingReports</strong><small>Cần xem xét</small></div><div class="cn-stat"><span>Người dùng</span><strong>@Model.UserStats.TotalUsers</strong><small>@Model.UserStats.TotalFamilies Family · @Model.UserStats.TotalCaregivers Caregiver</small></div></div>
+<div class="cn-feature-grid mt-4"><a asp-action="CareRequests" class="cn-feature"><span class="cn-feature-icon">▤</span><h2>Duyệt yêu cầu chăm sóc</h2><p>Xem nội dung, thông tin gia đình và quyết định duyệt hoặc từ chối.</p><span>Mở danh sách →</span></a><a asp-action="Verifications" class="cn-feature"><span class="cn-feature-icon">✓</span><h2>Xác minh Caregiver</h2><p>Kiểm tra giấy tờ và phản hồi hồ sơ xác minh.</p><span>Mở danh sách →</span></a></div>

@@ -29,6 +29,8 @@ BEGIN TRY
 
     DECLARE
         @ManagerRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000005',
+        @AdminRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000006',
+        @FinanceStaffRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000007',
         @FamilyRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000002',
         @CaregiverRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000003',
         @ModeratorRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000004';
@@ -36,6 +38,14 @@ BEGIN TRY
     IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Name = N'Manager' AND IsDeleted = 0)
         INSERT INTO dbo.Roles (Id, Name, Description, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
         VALUES (@ManagerRoleId, N'Manager', N'Quan ly CareNest', @Now, NULL, NULL, NULL, 0);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Name = N'Admin' AND IsDeleted = 0)
+        INSERT INTO dbo.Roles (Id, Name, Description, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
+        VALUES (@AdminRoleId, N'Admin', N'Quan tri he thong CareNest', @Now, NULL, NULL, NULL, 0);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Name = N'FinanceStaff' AND IsDeleted = 0)
+        INSERT INTO dbo.Roles (Id, Name, Description, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
+        VALUES (@FinanceStaffRoleId, N'FinanceStaff', N'Nhan vien tai chinh CareNest', @Now, NULL, NULL, NULL, 0);
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Name = N'Family' AND IsDeleted = 0)
         INSERT INTO dbo.Roles (Id, Name, Description, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
@@ -50,12 +60,16 @@ BEGIN TRY
         VALUES (@ModeratorRoleId, N'Moderator', N'Nguoi kiem duyet ho so va bai dang', @Now, NULL, NULL, NULL, 0);
 
     SELECT @ManagerRoleId = Id FROM dbo.Roles WHERE Name = N'Manager' AND IsDeleted = 0;
+    SELECT @AdminRoleId = Id FROM dbo.Roles WHERE Name = N'Admin' AND IsDeleted = 0;
+    SELECT @FinanceStaffRoleId = Id FROM dbo.Roles WHERE Name = N'FinanceStaff' AND IsDeleted = 0;
     SELECT @FamilyRoleId = Id FROM dbo.Roles WHERE Name = N'Family' AND IsDeleted = 0;
     SELECT @CaregiverRoleId = Id FROM dbo.Roles WHERE Name = N'Caregiver' AND IsDeleted = 0;
     SELECT @ModeratorRoleId = Id FROM dbo.Roles WHERE Name = N'Moderator' AND IsDeleted = 0;
 
     DECLARE
         @ManagerUserId uniqueidentifier = '20000000-0000-0000-0000-000000000003',
+        @AdminUserId uniqueidentifier = '20000000-0000-0000-0000-000000000005',
+        @FinanceStaffUserId uniqueidentifier = '20000000-0000-0000-0000-000000000006',
         @ModeratorUserId uniqueidentifier = '20000000-0000-0000-0000-000000000002',
         @FamilyUser1Id uniqueidentifier = '20000000-0000-0000-0000-000000000101',
         @FamilyUser2Id uniqueidentifier = '20000000-0000-0000-0000-000000000102',
@@ -73,6 +87,14 @@ BEGIN TRY
     IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'moderator@carenest.local' AND IsDeleted = 0)
         INSERT INTO dbo.Users (Id, Email, PasswordHash, FirstName, LastName, PhoneNumber, AvatarUrl, DateOfBirth, Gender, Address, City, District, Ward, Latitude, Longitude, Status, EmailConfirmed, PhoneConfirmed, AuthProvider, GoogleId, LastLoginAt, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
         VALUES (@ModeratorUserId, N'moderator@carenest.local', @PasswordHash, N'Minh', N'Kiem Duyet', N'0900000002', NULL, '1992-05-10', 1, N'Quan 3, TP HCM', N'TP HCM', N'Quan 3', N'Vo Thi Sau', 10.782000, 106.686000, 1, 1, 1, 0, NULL, @Now, @Now, @ManagerUserId, NULL, NULL, 0);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'admin@carenest.local' AND IsDeleted = 0)
+        INSERT INTO dbo.Users (Id, Email, PasswordHash, FirstName, LastName, PhoneNumber, Status, EmailConfirmed, PhoneConfirmed, AuthProvider, CreatedAt, CreatedBy, IsDeleted)
+        VALUES (@AdminUserId, N'admin@carenest.local', @PasswordHash, N'Admin', N'CareNest', N'0900000005', 1, 1, 1, 0, @Now, @ManagerUserId, 0);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'finance@carenest.local' AND IsDeleted = 0)
+        INSERT INTO dbo.Users (Id, Email, PasswordHash, FirstName, LastName, PhoneNumber, Status, EmailConfirmed, PhoneConfirmed, AuthProvider, CreatedAt, CreatedBy, IsDeleted)
+        VALUES (@FinanceStaffUserId, N'finance@carenest.local', @PasswordHash, N'Finance', N'CareNest', N'0900000006', 1, 1, 1, 0, @Now, @ManagerUserId, 0);
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'family.hoang@carenest.local' AND IsDeleted = 0)
         INSERT INTO dbo.Users (Id, Email, PasswordHash, FirstName, LastName, PhoneNumber, AvatarUrl, DateOfBirth, Gender, Address, City, District, Ward, Latitude, Longitude, Status, EmailConfirmed, PhoneConfirmed, AuthProvider, GoogleId, LastLoginAt, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
@@ -108,6 +130,8 @@ BEGIN TRY
         VALUES (@ManagerAssistantUserId, N'manager.assistant@carenest.local', @PasswordHash, N'Assistant', N'Manager', N'0900000004', 1, 1, 1, 0, @Now, @ManagerUserId, 0);
 
     SELECT @ManagerUserId = Id FROM dbo.Users WHERE Email = N'manager@carenest.local' AND IsDeleted = 0;
+    SELECT @AdminUserId = Id FROM dbo.Users WHERE Email = N'admin@carenest.local' AND IsDeleted = 0;
+    SELECT @FinanceStaffUserId = Id FROM dbo.Users WHERE Email = N'finance@carenest.local' AND IsDeleted = 0;
     SELECT @ModeratorUserId = Id FROM dbo.Users WHERE Email = N'moderator@carenest.local' AND IsDeleted = 0;
     SELECT @FamilyUser1Id = Id FROM dbo.Users WHERE Email = N'family.hoang@carenest.local' AND IsDeleted = 0;
     SELECT @FamilyUser2Id = Id FROM dbo.Users WHERE Email = N'family.linh@carenest.local' AND IsDeleted = 0;
@@ -122,6 +146,8 @@ BEGIN TRY
     SELECT NEWID(), v.UserId, v.RoleId, @Now, @ManagerUserId, NULL, NULL, 0
     FROM (VALUES
         (@ManagerUserId, @ManagerRoleId),
+        (@AdminUserId, @AdminRoleId),
+        (@FinanceStaffUserId, @FinanceStaffRoleId),
         (@ModeratorUserId, @ModeratorRoleId),
         (@FamilyUser1Id, @FamilyRoleId),
         (@FamilyUser2Id, @FamilyRoleId),
@@ -134,7 +160,7 @@ BEGIN TRY
     ) AS v(UserId, RoleId)
     WHERE NOT EXISTS (SELECT 1 FROM dbo.UserRoles ur WHERE ur.UserId = v.UserId AND ur.RoleId = v.RoleId AND ur.IsDeleted = 0);
 
-    -- Current permission catalogue after Admin and Customer Support role consolidation.
+    -- Permission catalogue for Manager, Admin, Finance Staff and Moderator.
     INSERT INTO dbo.Permissions (Id, Code, Name, Description, Module, CreatedAt, CreatedBy, IsDeleted)
     SELECT NEWID(), source.Code, source.Name, source.Description, source.Module, @Now, @ManagerUserId, 0
     FROM (VALUES
@@ -146,6 +172,12 @@ BEGIN TRY
         (N'manager.subscription_plan.manage', N'Manage subscription plans', N'Manage subscription plans.', N'Management'),
         (N'manager.reporting.export', N'Export business reports', N'Export business data.', N'Management'),
         (N'manager.announcement.manage', N'Manage system announcements', N'Send system announcements.', N'Management'),
+        (N'admin.account.manage', N'Manage accounts and roles', N'Create, update, restore and assign account roles.', N'Administration'),
+        (N'admin.audit_log.view', N'View audit logs', N'View system activity history.', N'Administration'),
+        (N'admin.master_data.manage', N'Manage skills and contract templates', N'Manage system master data.', N'Administration'),
+        (N'admin.announcement.manage', N'Manage system announcements', N'Create and publish system announcements.', N'Administration'),
+        (N'finance.subscription_plan.manage', N'Manage subscription plans', N'Manage subscription plans.', N'Finance'),
+        (N'finance.report.view', N'View finance reports', N'View and export payment and subscription reports.', N'Finance'),
         (N'moderation.dashboard.view', N'View moderation dashboard', N'View moderation dashboard.', N'Moderation'),
         (N'caregiver.profile.moderate', N'Moderate caregiver profiles', N'Moderate caregiver profiles.', N'Moderation'),
         (N'verification.request.moderate', N'Moderate verification requests', N'Review verification requests.', N'Moderation'),
@@ -166,6 +198,8 @@ BEGIN TRY
     JOIN dbo.Permissions permission ON permission.IsDeleted = 0
     WHERE role.IsDeleted = 0
       AND ((role.Name = N'Manager' AND permission.Code LIKE N'manager.%')
+        OR (role.Name = N'Admin' AND permission.Code LIKE N'admin.%')
+        OR (role.Name = N'FinanceStaff' AND permission.Code LIKE N'finance.%')
         OR (role.Name = N'Moderator' AND (permission.Module = N'Moderation'
             OR permission.Code LIKE N'caregiver.profile.%'
             OR permission.Code LIKE N'verification.request.%'
@@ -456,8 +490,8 @@ BEGIN TRY
 
     DECLARE @Transaction1Id uniqueidentifier = '86000000-0000-0000-0000-000000000001';
     IF NOT EXISTS (SELECT 1 FROM dbo.Transactions WHERE Id = @Transaction1Id)
-        INSERT INTO dbo.Transactions (Id, UserId, Amount, PaymentGatewayTransactionId, Status, Description, Type, CreatedAt, CompletedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-        VALUES (@Transaction1Id, @FamilyUser1Id, 199000, N'SEED-TXN-0001', 2, N'Thanh toan goi Premium seed data', 1, DATEADD(day, -4, @Now), DATEADD(day, -4, @Now), @FamilyUser1Id, NULL, NULL, 0);
+        INSERT INTO dbo.Transactions (Id, UserId, Amount, PaymentGatewayTransactionId, Status, PaymentProvider, Description, Type, CreatedAt, CompletedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
+        VALUES (@Transaction1Id, @FamilyUser1Id, 199000, N'SEED-TXN-0001', 2, 1, N'Thanh toan goi Premium seed data', 1, DATEADD(day, -4, @Now), DATEADD(day, -4, @Now), @FamilyUser1Id, NULL, NULL, 0);
 
     IF NOT EXISTS (SELECT 1 FROM dbo.UserSubscriptions WHERE UserId = @FamilyUser1Id AND Status = 1 AND IsDeleted = 0)
         INSERT INTO dbo.UserSubscriptions (Id, UserId, SubscriptionPlanId, StartDate, EndDate, Status, PaymentTransactionId, CreatedAt, CancelledAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
@@ -528,8 +562,8 @@ BEGIN TRY
 
     DECLARE @Transaction2Id uniqueidentifier = '86000000-0000-0000-0000-000000000002';
     IF NOT EXISTS (SELECT 1 FROM dbo.Transactions WHERE Id = @Transaction2Id)
-        INSERT INTO dbo.Transactions (Id, UserId, Amount, PaymentGatewayTransactionId, Status, Description, Type, CreatedAt, CompletedAt, CreatedBy, IsDeleted)
-        VALUES (@Transaction2Id, @FamilyUser2Id, 99000, N'SEED-TXN-0002', 2, N'Giao dich goi Basic da het han.', 1, DATEADD(day, -45, @Now), DATEADD(day, -45, @Now), @FamilyUser2Id, 0);
+        INSERT INTO dbo.Transactions (Id, UserId, Amount, PaymentGatewayTransactionId, Status, PaymentProvider, Description, Type, CreatedAt, CompletedAt, CreatedBy, IsDeleted)
+        VALUES (@Transaction2Id, @FamilyUser2Id, 99000, N'SEED-TXN-0002', 2, 2, N'Giao dich goi Basic da het han.', 1, DATEADD(day, -45, @Now), DATEADD(day, -45, @Now), @FamilyUser2Id, 0);
 
     IF NOT EXISTS (SELECT 1 FROM dbo.UserSubscriptions WHERE UserId = @FamilyUser2Id AND PaymentTransactionId = @Transaction2Id AND IsDeleted = 0)
         INSERT INTO dbo.UserSubscriptions (Id, UserId, SubscriptionPlanId, StartDate, EndDate, Status, PaymentTransactionId, CreatedAt, CreatedBy, IsDeleted)

@@ -1,0 +1,6 @@
+@model CareNest_Web.Models.SessionViewModel
+@{
+    ViewData["Title"] = "Tài khoản của tôi";
+}
+<div class="cn-page-head"><div><span class="cn-kicker">TÀI KHOẢN CARENEST</span><h1>Xin chào, @Model.User.FullName</h1><p>Quản lý thông tin đăng nhập và tiếp tục hành trình của bạn.</p></div><a asp-controller="Auth" asp-action="ChangePassword" class="btn btn-outline-primary">Đổi mật khẩu</a></div>
+<div class="cn-surface"><div class="cn-detail-grid"><div><span>Họ tên</span><strong>@Model.User.FullName</strong></div><div><span>Email</span><strong>@Model.User.Email</strong></div><div><span>Vai trò</span><strong>@string.Join(", ", Model.User.Roles)</strong></div><div><span>Trạng thái phiên</span><strong>@(Model.ProfileCheck.Success ? "Đang hoạt động" : "Cần đăng nhập lại")</strong></div></div><div class="d-flex gap-2 mt-4">@if (Model.User.Roles.Contains("Family", StringComparer.OrdinalIgnoreCase)) { <a asp-controller="Family" asp-action="Index" class="btn btn-primary">Hồ sơ gia đình</a> }@if (Model.User.Roles.Contains("Caregiver", StringComparer.OrdinalIgnoreCase)) { <a asp-controller="Caregiver" asp-action="Profile" class="btn btn-primary">Hồ sơ Caregiver</a> }@if (Model.User.Roles.Contains("Moderator", StringComparer.OrdinalIgnoreCase)) { <a asp-controller="Moderator" asp-action="Index" class="btn btn-primary">Kiểm duyệt</a> }</div></div>

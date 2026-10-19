@@ -126,7 +126,7 @@ public sealed class ManagerAccountService(
 
     public async Task<ManagerAccountResponse> ChangeRoleAsync(Guid actorId, Guid userId, ManagerChangeRoleRequest request)
     {
-        if (actorId == userId) throw new InvalidOperationException("Manager không thể đổi vai trò của chính mình.");
+        if (actorId == userId) throw new InvalidOperationException("Người quản trị không thể đổi vai trò của chính mình.");
         var roleName = SystemRoles.Normalize(request.Role) ?? throw new ArgumentException("Vai trò không hợp lệ.");
         ValidateReason(request.Reason);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -161,7 +161,7 @@ public sealed class ManagerAccountService(
 
     public async Task DeactivateAsync(Guid actorId, Guid userId)
     {
-        if (actorId == userId) throw new InvalidOperationException("Manager không thể xóa tài khoản của chính mình.");
+        if (actorId == userId) throw new InvalidOperationException("Người quản trị không thể vô hiệu hóa tài khoản của chính mình.");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var user = await FindAsync(userId) ?? throw new KeyNotFoundException("Không tìm thấy tài khoản.");
         if (user.IsDeleted) throw new InvalidOperationException("Tài khoản đã bị xóa.");
