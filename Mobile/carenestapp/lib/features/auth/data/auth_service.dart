@@ -26,6 +26,14 @@ class AuthService {
     );
   }
 
+  Future<AuthResult> googleLogin({required String idToken}) {
+    return _post(
+      '/Auth/google',
+      body: {'idToken': idToken},
+      persistSession: true,
+    );
+  }
+
   Future<AuthResult> register({
     required String firstName,
     required String lastName,

@@ -5,7 +5,11 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/auth_shell.dart';
 import '../data/auth_service.dart';
+import '../data/google_auth_service.dart';
+import '../models/auth_result.dart';
+import 'auth_navigation.dart';
 import 'verification_pending_screen.dart';
+import 'widgets/google_login_control.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -23,6 +27,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _authService = AuthService();
+  final _googleAuthService = GoogleAuthService();
 
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
@@ -79,14 +84,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  void _showGoogleSetup() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Đăng ký Google đang được cấu hình cho ứng dụng CareNest.',
-        ),
-      ),
-    );
+  void _handleGoogleResult(AuthResult result) {
+    if (!result.success) {
+      setState(() => _errorMessage = result.message);
+      return;
+    }
+
+    setState(() => _errorMessage = null);
+    navigateAfterAuthentication(context, result);
   }
 
   @override
@@ -186,9 +191,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 320),
-                    child: GoogleAuthButton(
+                    child: GoogleLoginControl(
+                      service: _googleAuthService,
                       label: 'Đăng ký bằng Google',
-                      onPressed: _showGoogleSetup,
+                      disabled: _isLoading,
+                      onResult: _handleGoogleResult,
                     ),
                   ),
                 ),

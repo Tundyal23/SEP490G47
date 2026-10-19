@@ -76,7 +76,11 @@ public class AuthController : ControllerBase
             return Ok(new { success = true, data = result });
         }
         catch (InvalidOperationException ex) { return BadRequest(Fail(ex.Message)); }
-        catch (Exception) { return Unauthorized(Fail("Đăng nhập bằng Google thất bại. Vui lòng thử lại.")); }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Google login failed.");
+            return Unauthorized(Fail("Đăng nhập bằng Google thất bại. Vui lòng thử lại."));
+        }
     }
 
     [Authorize]
