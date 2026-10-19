@@ -5,10 +5,14 @@ abstract final class ApiConfig {
     const configured = String.fromEnvironment('API_BASE_URL');
     if (configured.isNotEmpty) return configured;
 
+    if (kIsWeb) {
+      return 'https://localhost:7249/api';
+    }
+
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:5005/api';
     }
 
-    return 'http://localhost:5005/api';
+    return 'https://localhost:7249/api';
   }
 }

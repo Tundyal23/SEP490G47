@@ -12,6 +12,8 @@ class AuthService {
 
   final http.Client _client;
 
+  Future<void> logout() => _clearSession();
+
   Future<AuthResult> login({
     required String email,
     required String password,

@@ -118,7 +118,7 @@ abstract final class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
+          minimumSize: const Size(0, 48),
           foregroundColor: CareNestColors.ink,
           side: const BorderSide(color: CareNestColors.border),
           shape: RoundedRectangleBorder(

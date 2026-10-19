@@ -8,6 +8,7 @@ import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 import 'verification_pending_screen.dart';
 import 'welcome_screen.dart';
+import '../../moderator/presentation/moderator_shell.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.successMessage});
@@ -86,6 +87,21 @@ class _LoginScreenState extends State<LoginScreen> {
     final fullName = user is Map<String, dynamic>
         ? (user['fullName'] as String? ?? user['email'] as String? ?? 'bạn')
         : 'bạn';
+
+    final roles = user is Map<String, dynamic> && user['roles'] is List
+        ? (user['roles'] as List)
+              .map((role) => role.toString().toLowerCase())
+              .toSet()
+        : <String>{};
+
+    if (roles.contains('moderator')) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => ModeratorShell(moderatorName: fullName),
+        ),
+      );
+      return;
+    }
 
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => WelcomeScreen(fullName: fullName)),
