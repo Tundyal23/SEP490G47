@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using CareNest_Web.Models;
+using CareNest_Web.Models.Family;
 using CareNest_Web.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,7 +12,12 @@ public sealed class HomeController(CareNestApiClient api, AuthSessionService aut
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         var database = await api.CheckDatabaseAsync(cancellationToken);
-        return View(new SystemStatusViewModel { ApiBaseUrl = api.BaseUrl, Database = database });
+        var caregivers = await api.SendPublicAsync<CaregiverSearchResponse>(HttpMethod.Get,
+            "api/caregivers?page=1&pageSize=3", null, cancellationToken);
+        var faqs = await api.SendPublicAsync<FaqList>(HttpMethod.Get,
+            "api/faq/public?page=1&pageSize=4", null, cancellationToken);
+        return View(new SystemStatusViewModel { ApiBaseUrl = api.BaseUrl, Database = database,
+            Caregivers = caregivers.Data?.Items ?? [], Faqs = faqs.Data?.Items ?? [] });
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

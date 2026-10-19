@@ -76,4 +76,23 @@ public sealed class CaregiversController(AuthSessionService auth, FamilyApiServi
         TempData["Notice"] = result.Success ? "Đã gửi yêu cầu liên hệ cho Caregiver." : result.Message;
         return RedirectToAction(nameof(Detail), new { id });
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Report(Guid id, string reason, string? evidence,
+        CancellationToken cancellationToken)
+    {
+        if (await CheckFamilyAccessAsync(cancellationToken) is { } blocked) return blocked;
+        if (string.IsNullOrWhiteSpace(reason) || reason.Length is < 5 or > 500 ||
+            evidence?.Length > 2000)
+        { TempData["Notice"] = "Nhập lý do từ 5 đến 500 ký tự."; return RedirectToAction(nameof(Detail), new { id }); }
+        var profile = await api.SendAsync<CaregiverSearchItem>(HttpMethod.Get,
+            $"api/caregivers/{id}", null, cancellationToken);
+        if (!profile.Success || profile.Data is null || profile.Data.UserId == Guid.Empty)
+        { TempData["Notice"] = "Không tìm thấy hồ sơ Caregiver."; return RedirectToAction(nameof(Detail), new { id }); }
+        var result = await api.SendAsync<object>(HttpMethod.Post, $"api/reports/profiles/{profile.Data.UserId}",
+            new { Reason = reason.Trim(), Evidence = evidence }, cancellationToken);
+        TempData["Notice"] = result.Success ? "Đã gửi báo cáo để Moderator xem xét." : result.Message;
+        return RedirectToAction(nameof(Detail), new { id });
+    }
 }

@@ -373,6 +373,8 @@ public class ProfileService : IProfileService
         profile.ExpectedRateMin = request.ExpectedSalaryMin;
         profile.ExpectedRateMax = request.ExpectedSalaryMax;
         profile.MaxTravelDistance = request.MaxTravelDistance;
+        profile.Embedding = null;
+        profile.EmbeddingUpdatedAt = null;
         profile.UpdatedAt = DateTime.UtcNow;
         profile.UpdatedBy = userId;
     }

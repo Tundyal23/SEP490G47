@@ -1,40 +1,47 @@
-# CareNest Web UI — Luồng A và B
+# CareNest Web UI
 
-Web UI hỗ trợ kiểm tra kết nối database, đăng nhập, xem vai trò, làm mới phiên và đăng xuất. Tài khoản Family có thêm các trang hồ sơ gia đình, người cao tuổi và yêu cầu chăm sóc.
+Web UI cho Family, Caregiver và Moderator, dùng API thật của CareNest. Giao diện và cách điều hướng lấy NannyMatch làm tham chiếu, thay nghiệp vụ giữ trẻ bằng chăm sóc người cao tuổi.
 
-## Chạy thử
+## Chạy tại máy
 
-1. Khởi động Backend API ở `http://localhost:5005` và bảo đảm `/health/db` trả HTTP 200. Backend cần cấu hình SQL Server và Azure Blob trước khi chạy.
-2. Trong thư mục `CareNest`, chạy:
+```powershell
+dotnet run --project Backend/CareNest_API/CareNest_API.csproj --urls http://localhost:5005
+dotnet run --project UI/CareNest_Web/CareNest_Web.csproj --urls http://localhost:5146
+```
 
-   ```powershell
-   dotnet run --project UI/CareNest_Web/CareNest_Web.csproj --urls http://localhost:5146
-   ```
+Mở `http://localhost:5146`. Nếu API dùng URL khác, đổi `CareNestApi__BaseUrl` hoặc `CareNestApi:BaseUrl` trong `appsettings.json`.
 
-3. Mở `http://localhost:5146`. Dùng tài khoản thử đã có trong database để đăng nhập.
+## Tài khoản mẫu trong seed
 
-Nếu Backend dùng URL khác, đặt `CareNestApi__BaseUrl` trong môi trường hoặc sửa `CareNestApi:BaseUrl` trong `appsettings.json`.
+| Vai trò | Email | Mật khẩu |
+| --- | --- | --- |
+| Family | `family.linh@carenest.local` | `Password123!` |
+| Caregiver | `caregiver.mai@carenest.local` | `Password123!` |
+| Moderator | `moderator@carenest.local` | `Password123!` |
 
-## Checklist luồng A
+Các tài khoản Family chưa điền hồ sơ để thử từ đầu luồng B: `family.flowb01@carenest.local` và các tài khoản flow B khác trong seed, mật khẩu `Test123!`.
 
-- Trang chủ hiển thị HTTP 200 ở `GET /health/db` khi database sẵn sàng; khi API tắt, trang hiển thị lỗi kết nối.
-- Sai mật khẩu hoặc email chưa xác thực hiển thị thông báo từ Backend.
-- Đăng nhập đúng chuyển đến “Phiên của tôi”, hiển thị vai trò và HTTP 200 cho `GET /api/profile`.
-- “Làm mới phiên” cập nhật thời gian hết hạn; đăng xuất xóa phiên Web UI.
-- Sau khi đăng xuất, truy cập lại `/Home/Session` chuyển về trang đăng nhập.
+## Các luồng đã nối API
 
-## Checklist luồng B
+- Công khai: trang chủ, tìm và xem Caregiver, blog, FAQ, gói dịch vụ.
+- Xác thực: đăng ký, xác thực email, đăng nhập, quên/đặt lại/đổi mật khẩu, chọn vai trò.
+- Family: hồ sơ, địa chỉ và tọa độ, Elder, yêu cầu chăm sóc, duyệt ứng viên, tìm/lưu/liên hệ Caregiver, booking, Care Agreement, nhiệm vụ chăm sóc, tin nhắn, thông báo, đánh giá, thanh toán gói.
+- Caregiver: hồ sơ, địa chỉ, kỹ năng, lịch rảnh, xác minh, tìm/lưu/ứng tuyển yêu cầu, phản hồi liên hệ và booking, ký thỏa thuận, nhiệm vụ và minh chứng, tin nhắn, thông báo, đánh giá nhận được.
+- Moderator: dashboard, duyệt yêu cầu, xác minh Caregiver, xử lý báo cáo, trạng thái tài khoản, FAQ, blog, danh mục blog, thông báo trực tiếp.
 
-Đăng nhập bằng tài khoản có vai trò `Family`, sau đó dùng menu **Gia đình**, **Người cao tuổi**, **Yêu cầu chăm sóc**.
+## Thứ tự kiểm thử đầu cuối
 
-1. Mở `/Family/Index`; xem thông tin cá nhân và hồ sơ gia đình. Sửa thông tin tại `/Family/Edit`.
-2. Nếu chưa có hồ sơ gia đình, hoàn thiện tại `/Family/Setup`.
-3. Mở `/Family/Elders`; thêm, sửa và xem hồ sơ người cao tuổi. Thử tạo yêu cầu khi chưa có Elder để kiểm tra hướng dẫn điều kiện.
-4. Mở `/CareRequests/Create`; chọn Elder, nhập thông tin yêu cầu, kỹ năng và lịch. Sau khi lưu, trang chi tiết phải hiển thị trạng thái **Chờ duyệt**.
-5. Mở `/CareRequests/Index`; xem danh sách, sửa yêu cầu và kiểm tra trạng thái chờ Moderator duyệt lại. Thử dữ liệu thiếu hoặc sai để xem lỗi validation.
-6. Sau khi Moderator duyệt ở luồng C, thử nút ẩn/hiện. Nút này chưa xuất hiện đối với yêu cầu đang chờ duyệt.
-7. Thử xóa một yêu cầu thử nghiệm; xác nhận nó không còn trong danh sách.
+1. Family mới: đăng nhập → hoàn thiện hồ sơ/địa chỉ → thêm Elder → tạo yêu cầu chăm sóc.
+2. Moderator: duyệt yêu cầu; Caregiver: hoàn thiện hồ sơ/xác minh → tìm yêu cầu → ứng tuyển.
+3. Family: xem ứng viên → chấp nhận → tạo booking; Caregiver: chấp nhận booking; hai bên ký Care Agreement.
+4. Family: tạo nhiệm vụ; Caregiver: xem việc, tải minh chứng và hoàn thành; hai bên thử tin nhắn/thông báo.
+5. Family: đánh giá sau booking đủ điều kiện; Moderator: xem báo cáo và nội dung; thử trang gói dịch vụ mà không cần tạo thanh toán thật nếu chỉ kiểm thử UI.
 
-Các giá trị `CareType` và `RateType` hiện được backend định nghĩa bằng khoảng số nhưng chưa có bảng tên mã; form hiển thị mã 1–10 và 0–5 để không gán nhãn nghiệp vụ sai.
+API quyết định các điều kiện hiển thị nút theo trạng thái. Khi API từ chối thao tác, Web UI hiển thị thông báo lỗi trả về. Mật khẩu và access token chỉ dùng trong phiên phía server; khởi động lại Web UI cần đăng nhập lại.
 
-Token được lưu trong session phía server. Session hiện dùng bộ nhớ của tiến trình Web UI, nên khi khởi động lại Web UI cần đăng nhập lại.
+## Giới hạn hiện tại
+
+- Danh sách trang đã lên và gọi API thật; các POST có điều kiện nghiệp vụ vẫn cần kiểm thử với dữ liệu riêng ở từng trạng thái. Kiểm tra GET bằng tài khoản seed không xác nhận toàn bộ vòng đời thanh toán, ký, ứng tuyển hoặc kiểm duyệt.
+- Tin nhắn hiện tải lại trang sau khi gửi, chưa dùng SignalR để cập nhật tức thời.
+- Nội dung blog đang hiển thị dạng văn bản an toàn; chưa có trình soạn thảo văn bản phong phú.
+- Các phần Manager/Admin/FinanceStaff nằm ngoài phạm vi ba vai trò yêu cầu.

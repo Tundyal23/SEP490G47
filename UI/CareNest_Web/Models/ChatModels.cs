@@ -9,6 +9,7 @@ public sealed class ChatConversation
     public string? LastMessage { get; set; }
     public DateTime? LastMessageAt { get; set; }
     public bool IsBlocked { get; set; }
+    public Guid? BlockedByUserId { get; set; }
     public int UnreadCount { get; set; }
 }
 
@@ -27,6 +28,7 @@ public sealed class ChatHistory
     public Guid ConversationId { get; set; }
     public string OtherUserName { get; set; } = "";
     public bool IsBlocked { get; set; }
+    public Guid? BlockedByUserId { get; set; }
     public List<ChatMessage> Messages { get; set; } = [];
     public int TotalCount { get; set; }
     public int Page { get; set; }

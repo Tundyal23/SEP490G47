@@ -78,19 +78,11 @@ NannyMatch có 61 file `.cshtml`, bao gồm trang, partial và layout. Danh mụ
 ## Chênh lệch cần xử lý khi nối API
 
 - NannyMatch có RecommendationConfig; hiện chưa thấy API gợi ý/cấu hình gợi ý tương ứng trong CareNest. Chỉ tạo trang này khi có nghiệp vụ và API xác định.
-- CareNest `FaqController` hiện giới hạn Moderator, nên FAQ công khai ở trang chủ cần kiểm tra/mở endpoint đọc công khai trước khi nối dữ liệu thật.
-- Các action trong `SubscriptionController` cần xác nhận route thực tế trong Swagger trước khi nối trang gói dịch vụ/thanh toán.
+- FAQ công khai dùng `GET /api/faq/public` chỉ trả bản ghi đang hiển thị.
+- `SubscriptionController` hiện dùng các route gốc `/plans`, `/me`, `/history`, `/transactions`, `/create-payment`, không có tiền tố `/api/subscription`.
 - CareNest có CareTask và FinanceReport mà danh mục trang NannyMatch không có; cần thêm vào Web UI CareNest.
 - Kiểm tra lại enum, DTO và route trước mỗi luồng vì backend đang có thay đổi chưa commit.
 
-## Thứ tự thực hiện và điểm duyệt
+## Trạng thái triển khai
 
-1. **A — Kết nối/xác thực:** đã code; người dùng test và duyệt.
-2. **B — Family:** đã code onboarding/hồ sơ Family, hồ sơ Elder và yêu cầu chăm sóc; chờ người dùng test và duyệt.
-3. **C — Moderator:** duyệt yêu cầu và xác minh Caregiver.
-4. **D — Caregiver:** onboarding, khám phá yêu cầu, ứng tuyển.
-5. **E — Family + Caregiver:** duyệt ứng viên, booking, hợp đồng.
-6. **F — Sau ký:** nhiệm vụ, liên hệ, chat, thông báo, đánh giá, báo cáo.
-7. **G — Vận hành:** gói dịch vụ/thanh toán, nội dung, Manager/Admin/FinanceStaff.
-
-Sau mỗi luồng, bàn giao trang chạy được, checklist thao tác và kết quả build/test. Chỉ bắt đầu luồng tiếp theo sau khi người dùng test và duyệt luồng trước.
+Người dùng đã mở rộng yêu cầu từ luồng A/B sang Web UI cho toàn bộ Family, Caregiver và Moderator. Các trang chính của ba vai trò đã được triển khai; xem `README.md` để chạy và kiểm thử. Các thao tác ghi cần kiểm thử bằng dữ liệu riêng theo từng trạng thái nghiệp vụ trước khi coi là hoàn tất kiểm thử đầu cuối.

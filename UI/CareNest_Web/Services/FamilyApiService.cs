@@ -4,6 +4,26 @@ namespace CareNest_Web.Services;
 
 public sealed class FamilyApiService(CareNestApiClient api, AuthSessionService auth)
 {
+    public async Task<ApiResult<object>> UploadCareTaskEvidenceAsync(Guid occurrenceId, IFormFile file,
+        CancellationToken cancellationToken)
+    {
+        var session = await auth.GetValidAsync(cancellationToken);
+        if (session is null) return new ApiResult<object> { StatusCode = 401, Message = "Phiên đăng nhập đã hết hạn." };
+        var result = await api.UploadCareTaskEvidenceAsync(session, occurrenceId, file, cancellationToken);
+        if (result.StatusCode != 401) return result;
+        session = await auth.RefreshAsync(session, cancellationToken);
+        return session is null ? result : await api.UploadCareTaskEvidenceAsync(session, occurrenceId, file, cancellationToken);
+    }
+    public async Task<(int StatusCode, byte[]? Content, string? FileName)> DownloadAgreementAsync(
+        Guid contractId, CancellationToken cancellationToken)
+    {
+        var session = await auth.GetValidAsync(cancellationToken);
+        if (session is null) return (401, null, null);
+        var result = await api.DownloadAgreementAsync(session, contractId, cancellationToken);
+        if (result.StatusCode != 401) return result;
+        session = await auth.RefreshAsync(session, cancellationToken);
+        return session is null ? result : await api.DownloadAgreementAsync(session, contractId, cancellationToken);
+    }
     public async Task<ApiResult<object>> UploadVerificationDocumentAsync(Guid requestId, IFormFile file,
         int documentType, DateTime? expiryDate, CancellationToken cancellationToken)
     {
