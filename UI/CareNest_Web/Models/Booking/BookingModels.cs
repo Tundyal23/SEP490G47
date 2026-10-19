@@ -27,6 +27,7 @@ public sealed class BookingItem
     public string StatusLabel { get; set; } = string.Empty;
     public string LifecycleLabel { get; set; } = string.Empty;
     public bool CanFamilyEdit { get; set; }
+    public List<BookingScheduleSlot> ScheduleSlots { get; set; } = [];
     public bool CanCaregiverRespond { get; set; }
     public BookingParty Family { get; set; } = new();
     public BookingParty Caregiver { get; set; } = new();
@@ -41,6 +42,22 @@ public sealed class CareAgreement
     public bool SignedByCaregiver { get; set; }
     public bool CanCurrentUserSign { get; set; }
     public bool CanDownloadPdf { get; set; }
+    public List<BookingScheduleSlot> ScheduleSlots { get; set; } = [];
+}
+public sealed class BookingScheduleSlot
+{
+    public int DayOfWeek { get; set; }
+    public int TimeSlot { get; set; }
+}
+public sealed class BookingEditPage
+{
+    public Guid Id { get; set; }
+    public string CareRequestTitle { get; set; } = "";
+    public DateOnly StartDate { get; set; }
+    public DateOnly EndDate { get; set; }
+    public decimal? AgreedRate { get; set; }
+    public List<BookingScheduleSlot> ScheduleSlots { get; set; } = [];
+    public string? Error { get; set; }
 }
 public sealed class ApprovedApplication
 {

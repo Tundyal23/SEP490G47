@@ -244,6 +244,8 @@ namespace CareNest_API.Services;
         profile.ExpectedRateMin = request.ExpectedRateMin;
         profile.ExpectedRateMax = request.ExpectedRateMax;
         profile.MaxTravelDistance = request.MaxTravelDistance;
+        profile.Embedding = null;
+        profile.EmbeddingUpdatedAt = null;
         profile.UpdatedAt = DateTime.UtcNow;
         profile.UpdatedBy = userId;
 
@@ -264,6 +266,8 @@ namespace CareNest_API.Services;
     {
         var profile = await _caregiverProfileRepo.FindByUserIdAsync(userId)
             ?? throw new InvalidOperationException("Chưa có hồ sơ caregiver.");
+        profile.Embedding = null;
+        profile.EmbeddingUpdatedAt = null;
 
         var existing = await _caregiverSkillRepo.GetByCaregiverProfileIdAsync(profile.Id);
         if (existing.Any())
@@ -295,6 +299,8 @@ namespace CareNest_API.Services;
     {
         var profile = await _caregiverProfileRepo.FindByUserIdAsync(userId)
             ?? throw new InvalidOperationException("Chưa có hồ sơ caregiver.");
+        profile.Embedding = null;
+        profile.EmbeddingUpdatedAt = null;
 
         var existing = await _caregiverAvailabilityRepo.GetByCaregiverProfileIdAsync(profile.Id);
         if (existing.Any())

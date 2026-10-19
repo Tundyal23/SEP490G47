@@ -1,0 +1,4 @@
+@model CareNest_Web.Models.SubscriptionPaymentStatus
+@{ ViewData["Title"] = "Trạng thái thanh toán"; }
+<div class="cn-page-head"><div><span class="cn-kicker">THANH TOÁN</span><h1>Trạng thái thanh toán</h1></div><a asp-action="Index" class="btn btn-outline-secondary">← Gói dịch vụ</a></div>
+<section class="cn-surface mx-auto" style="max-width:720px"><h2>@Model.PlanName</h2><p>Giao dịch: @Model.TransactionStatusLabel</p><p>Gói đã kích hoạt: <strong>@(Model.SubscriptionActivated ? "Có" : "Chưa")</strong></p><a asp-action="PaymentStatus" asp-route-id="@Model.TransactionId" class="btn btn-outline-primary">Cập nhật trạng thái</a>@if (!string.IsNullOrWhiteSpace(Model.CheckoutUrl) && Uri.TryCreate(Model.CheckoutUrl, UriKind.Absolute, out var checkout) && checkout.Scheme == "https") { <a href="@Model.CheckoutUrl" target="_blank" rel="noopener noreferrer" class="btn btn-primary ms-2">Tiếp tục thanh toán</a> }</section>

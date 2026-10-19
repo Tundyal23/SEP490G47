@@ -264,6 +264,8 @@ public sealed class CareRequestService : ICareRequestService
         careRequest.PublishedAt = null;
         careRequest.ExpiresAt = null;
         careRequest.ClosedAt = null;
+        careRequest.Embedding = null;
+        careRequest.EmbeddingUpdatedAt = null;
         careRequest.UpdatedAt = now;
         careRequest.UpdatedBy = userId;
     }

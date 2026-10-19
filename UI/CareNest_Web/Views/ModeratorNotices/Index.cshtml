@@ -1,0 +1,7 @@
+@model CareNest_Web.Models.Moderator.ModeratorNoticePage
+@{ ViewData["Title"] = "Thông báo đã gửi"; }
+<div class="cn-page-head"><div><span class="cn-kicker">KIỂM DUYỆT</span><h1>Thông báo đã gửi</h1><p>Thông báo trực tiếp từ Moderator đến người dùng.</p></div><a asp-action="Create" class="btn btn-primary">+ Gửi thông báo</a></div>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-warning">@Model.Error</div> }
+@if (Model.Items.Count == 0) { <div class="cn-empty"><h2>Chưa gửi thông báo nào</h2></div> }
+else { <div class="d-grid gap-3">@foreach (var item in Model.Items) { <article class="cn-surface"><span class="cn-kicker">@item.RecipientRole · @(item.IsRead ? "ĐÃ ĐỌC" : "CHƯA ĐỌC")</span><h2 class="h5">@item.Title</h2><p>@item.Content</p><small class="text-muted">@item.RecipientName (@item.RecipientEmail) · @item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small></article> }</div> }
+<div class="d-flex gap-2 mt-4">@if (Model.Page > 1) { <a asp-action="Index" asp-route-page="@(Model.Page - 1)" class="btn btn-outline-secondary">Trang trước</a> }@if (Model.TotalCount > Model.Page * 20) { <a asp-action="Index" asp-route-page="@(Model.Page + 1)" class="btn btn-outline-secondary">Trang sau</a> }</div>

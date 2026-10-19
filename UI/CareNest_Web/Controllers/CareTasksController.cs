@@ -102,6 +102,33 @@ public sealed class CareTasksController(AuthSessionService auth, FamilyApiServic
         return RedirectToAction(nameof(Detail), new { id });
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UploadEvidence(Guid id, IFormFile? file, CancellationToken cancellationToken)
+    {
+        var session = await auth.GetValidAsync(cancellationToken);
+        if (session is null) return RedirectToAction("Login", "Auth");
+        if (!session.User.Roles.Contains("Caregiver", StringComparer.OrdinalIgnoreCase)) return Forbid();
+        if (file is null || file.Length == 0)
+        { TempData["Notice"] = "Chọn ảnh hoặc video minh chứng."; return RedirectToAction(nameof(Detail), new { id }); }
+        var result = await api.UploadCareTaskEvidenceAsync(id, file, cancellationToken);
+        TempData["Notice"] = result.Success ? "Đã tải minh chứng lên." : result.Message;
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteEvidence(Guid id, Guid evidenceId, CancellationToken cancellationToken)
+    {
+        var session = await auth.GetValidAsync(cancellationToken);
+        if (session is null) return RedirectToAction("Login", "Auth");
+        if (!session.User.Roles.Contains("Caregiver", StringComparer.OrdinalIgnoreCase)) return Forbid();
+        var result = await api.SendAsync<object>(HttpMethod.Delete,
+            $"api/care-tasks/occurrences/{id}/evidences/{evidenceId}", null, cancellationToken);
+        TempData["Notice"] = result.Success ? "Đã xóa minh chứng." : result.Message;
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+
     private async Task<IActionResult?> CheckFamilyAsync(CancellationToken cancellationToken)
     {
         var session = await auth.GetValidAsync(cancellationToken);

@@ -48,6 +48,23 @@ public sealed class CareNestApiClient(HttpClient client)
         SendAsync<object>(HttpMethod.Post, "api/auth/logout",
             new { session.RefreshToken }, null, cancellationToken);
 
+    public async Task<(int StatusCode, byte[]? Content, string? FileName)> DownloadAgreementAsync(
+        WebSession session, Guid contractId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"api/contracts/{contractId}/download");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
+            using var response = await client.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode) return ((int)response.StatusCode, null, null);
+            var name = response.Content.Headers.ContentDisposition?.FileNameStar ??
+                response.Content.Headers.ContentDisposition?.FileName?.Trim('"');
+            return ((int)response.StatusCode, await response.Content.ReadAsByteArrayAsync(cancellationToken), name);
+        }
+        catch (HttpRequestException) { return (503, null, null); }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested) { return (504, null, null); }
+    }
+
     public Task<ApiResult<object>> GetProfileAsync(WebSession session, CancellationToken cancellationToken) =>
         SendAsync<object>(HttpMethod.Get, "api/profile", null, session.AccessToken, cancellationToken);
 
@@ -68,6 +85,11 @@ public sealed class CareNestApiClient(HttpClient client)
         return SendAsync<object>(HttpMethod.Post, $"api/caregiver-verifications/{requestId}/documents",
             null, session.AccessToken, cancellationToken, file, fields);
     }
+
+    public Task<ApiResult<object>> UploadCareTaskEvidenceAsync(WebSession session, Guid occurrenceId,
+        IFormFile file, CancellationToken cancellationToken) =>
+        SendAsync<object>(HttpMethod.Post, $"api/care-tasks/occurrences/{occurrenceId}/evidences",
+            null, session.AccessToken, cancellationToken, file);
 
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body,
         string? accessToken, CancellationToken cancellationToken, IFormFile? file = null,

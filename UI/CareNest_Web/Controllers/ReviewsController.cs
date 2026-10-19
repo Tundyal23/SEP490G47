@@ -45,6 +45,33 @@ public sealed class ReviewsController(AuthSessionService auth, FamilyApiService 
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Update(Guid id, int rating, string? comment, CancellationToken cancellationToken)
+    {
+        var session = await auth.GetValidAsync(cancellationToken);
+        if (session is null) return RedirectToAction("Login", "Auth");
+        if (!session.User.Roles.Contains("Family", StringComparer.OrdinalIgnoreCase)) return Forbid();
+        if (rating is < 1 or > 5 || comment?.Length > 2000)
+        { TempData["Notice"] = "Đánh giá phải từ 1 đến 5 sao."; return RedirectToAction(nameof(Index)); }
+        var result = await api.SendAsync<object>(HttpMethod.Put, $"api/reviews/{id}",
+            new { Rating = rating, Comment = comment }, cancellationToken);
+        TempData["Notice"] = result.Success ? "Đã cập nhật đánh giá." : result.Message;
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        var session = await auth.GetValidAsync(cancellationToken);
+        if (session is null) return RedirectToAction("Login", "Auth");
+        if (!session.User.Roles.Contains("Family", StringComparer.OrdinalIgnoreCase)) return Forbid();
+        var result = await api.SendAsync<object>(HttpMethod.Delete, $"api/reviews/{id}", null, cancellationToken);
+        TempData["Notice"] = result.Success ? "Đã xóa đánh giá." : result.Message;
+        return RedirectToAction(nameof(Index));
+    }
+
     [HttpGet]
     public async Task<IActionResult> Caregiver(Guid id, CancellationToken cancellationToken)
     {

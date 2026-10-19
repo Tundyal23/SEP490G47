@@ -1,0 +1,5 @@
+@model CareNest_Web.Models.BlogCategoryForm
+@{ ViewData["Title"] = Model.Id.HasValue ? "Sửa danh mục" : "Thêm danh mục"; }
+<div class="cn-page-head"><div><span class="cn-kicker">NỘI DUNG</span><h1>@ViewData["Title"]</h1></div><a asp-action="Index" class="btn btn-outline-secondary">← Danh sách</a></div>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-warning">@Model.Error</div> }
+<form asp-action="@(Model.Id.HasValue ? "Edit" : "Create")" method="post" class="cn-surface">@Html.AntiForgeryToken()<input asp-for="Id" type="hidden" /><div class="row g-3"><div class="col-md-6"><label asp-for="Name" class="form-label">Tên danh mục</label><input asp-for="Name" class="form-control" required /></div><div class="col-md-6"><label asp-for="Slug" class="form-label">Đường dẫn</label><input asp-for="Slug" class="form-control" required /></div></div><button type="submit" class="btn btn-primary mt-4">Lưu danh mục</button></form>

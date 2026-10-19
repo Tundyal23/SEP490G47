@@ -27,6 +27,8 @@
             <nav id="careNestNav" class="collapse cn-nav" aria-label="Điều hướng chính">
                 <a class="@(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">Trang chủ</a>
                 <a class="@(currentController == "Blog" ? "active" : "")" asp-controller="Blog" asp-action="Index">Góc chia sẻ</a>
+                <a class="@(currentController == "Faq" ? "active" : "")" asp-controller="Faq" asp-action="Index">FAQ</a>
+                <a class="@(currentController == "Subscriptions" ? "active" : "")" asp-controller="Subscriptions" asp-action="Index">Gói dịch vụ</a>
                 @if (currentSession is null) { <a asp-controller="Caregivers" asp-action="Index">Tìm Caregiver</a> }
                 @if (isFamily)
                 {
@@ -61,6 +63,10 @@
                     <a asp-controller="Moderator" asp-action="Verifications">Xác minh</a>
                     <a asp-controller="Moderator" asp-action="Reports">Báo cáo</a>
                     <a asp-controller="ModeratorAccounts" asp-action="Index">Tài khoản</a>
+                    <a asp-controller="ModeratorFaq" asp-action="Index">FAQ</a>
+                    <a asp-controller="ModeratorBlog" asp-action="Index">Bài viết</a>
+                    <a asp-controller="ModeratorBlogCategories" asp-action="Index">Danh mục</a>
+                    <a asp-controller="ModeratorNotices" asp-action="Index">Thông báo</a>
                 }
             </nav>
             <div class="cn-account">
