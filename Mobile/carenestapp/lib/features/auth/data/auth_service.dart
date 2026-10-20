@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -115,12 +116,21 @@ class AuthService {
         await _clearSession();
       }
 
+      if (!success && kDebugMode) {
+        debugPrint(
+          'Auth API $path failed: HTTP ${response.statusCode}, '
+          'body=${response.body}',
+        );
+      }
+
       return AuthResult(
         success: success,
         needsVerification: json['needsVerification'] == true,
         message:
             (json['message'] as String?) ??
-            (success ? 'Thao tác thành công.' : 'Không thể hoàn tất yêu cầu.'),
+            (success
+                ? 'Thao tác thành công.'
+                : 'Máy chủ từ chối yêu cầu (HTTP ${response.statusCode}).'),
         data: data,
       );
     } on TimeoutException {
@@ -128,17 +138,22 @@ class AuthService {
         success: false,
         message: 'Máy chủ phản hồi quá lâu. Vui lòng thử lại.',
       );
-    } on http.ClientException {
+    } on http.ClientException catch (error) {
+      if (kDebugMode) debugPrint('Auth API connection failed: $error');
       return const AuthResult(
         success: false,
         message: 'Không thể kết nối tới máy chủ CareNest.',
       );
-    } on FormatException {
+    } on FormatException catch (error) {
+      if (kDebugMode) debugPrint('Auth API returned invalid JSON: $error');
       return const AuthResult(
         success: false,
         message: 'Dữ liệu phản hồi từ máy chủ không hợp lệ.',
       );
-    } catch (_) {
+    } catch (error, stackTrace) {
+      if (kDebugMode) {
+        debugPrint('Auth API unexpected error: $error\n$stackTrace');
+      }
       return const AuthResult(
         success: false,
         message: 'Đã xảy ra lỗi. Vui lòng thử lại.',
