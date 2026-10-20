@@ -26,6 +26,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _passwordFocusNode = FocusNode();
+  final _confirmPasswordFocusNode = FocusNode();
   final _authService = AuthService();
   final _googleAuthService = GoogleAuthService();
 
@@ -46,6 +48,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     ]) {
       controller.dispose();
     }
+    _passwordFocusNode.dispose();
+    _confirmPasswordFocusNode.dispose();
     super.dispose();
   }
 
@@ -301,23 +305,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _passwordField() => AppTextField(
+    key: const ValueKey('register-password'),
     controller: _passwordController,
+    focusNode: _passwordFocusNode,
     label: 'Mật khẩu',
     hint: 'Tối thiểu 8 ký tự',
     obscureText: _obscurePassword,
     textInputAction: TextInputAction.next,
     autofillHints: const [AutofillHints.newPassword],
+    autocorrect: false,
+    enableSuggestions: false,
     onToggleObscure: () => setState(() => _obscurePassword = !_obscurePassword),
+    onFieldSubmitted: (_) => _confirmPasswordFocusNode.requestFocus(),
     validator: _validatePassword,
   );
 
   Widget _confirmPasswordField() => AppTextField(
+    key: const ValueKey('register-confirm-password'),
     controller: _confirmPasswordController,
+    focusNode: _confirmPasswordFocusNode,
     label: 'Xác nhận mật khẩu',
     hint: 'Nhập lại mật khẩu',
     obscureText: _obscureConfirm,
     textInputAction: TextInputAction.done,
-    autofillHints: const [AutofillHints.newPassword],
+    autocorrect: false,
+    enableSuggestions: false,
     onToggleObscure: () => setState(() => _obscureConfirm = !_obscureConfirm),
     onFieldSubmitted: (_) => _submit(),
     validator: (value) {

@@ -56,8 +56,7 @@ namespace CareNest_API.Services;
         {
             var message = new MimeMessage();
             var fromName = _configurationProvider.GetString("Email.FromName", _fromName);
-            var fromEmail = _configurationProvider.GetString("Email.FromEmail", _fromEmail);
-            message.From.Add(new MailboxAddress(fromName, fromEmail));
+            message.From.Add(new MailboxAddress(fromName, _fromEmail));
             message.To.Add(MailboxAddress.Parse(toEmail));
             message.Subject = subject;
             message.Body = new TextPart("html") { Text = htmlBody };
