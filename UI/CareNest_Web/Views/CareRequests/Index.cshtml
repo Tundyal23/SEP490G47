@@ -1,31 +1,55 @@
 @model CareRequestListViewModel
 @{
-    ViewData["Title"] = "Yêu cầu chăm sóc";
+    ViewData["Title"] = "Lịch sử bài đăng";
+    var hasFilter = !string.IsNullOrWhiteSpace(Model.Filter) || !string.IsNullOrWhiteSpace(Model.Search);
 }
-<div class="page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
-    <div><p class="eyebrow">DÀNH CHO GIA ĐÌNH</p><h1>Yêu cầu chăm sóc</h1><p>Quản lý các yêu cầu đã tạo và theo dõi trạng thái kiểm duyệt.</p></div>
-    <a asp-action="Create" class="btn btn-primary">Tạo yêu cầu</a>
+
+<div class="cn-page-head cn-history-head">
+    <div><span class="cn-kicker">DÀNH CHO GIA ĐÌNH</span><h1>Lịch sử bài đăng</h1><p>Theo dõi yêu cầu chăm sóc, kiểm duyệt và các đơn ứng tuyển.</p></div>
+    <a asp-action="Create" class="btn btn-primary">+ Đăng yêu cầu mới</a>
 </div>
+
+<div class="cn-history-stats" aria-label="Tổng quan bài đăng">
+    <div><strong>@Model.TotalCount</strong><span>Tổng bài đăng</span></div>
+    <div><strong>@Model.PendingCount</strong><span>Chờ kiểm duyệt</span></div>
+    <div><strong>@Model.ApprovedCount</strong><span>Đã duyệt</span></div>
+</div>
+
+<div class="cn-history-toolbar">
+    <div class="cn-browse-tabs" aria-label="Lọc bài đăng">
+        <a asp-action="Index" asp-route-search="@Model.Search" class="@(string.IsNullOrWhiteSpace(Model.Filter) ? "active" : "")">Tất cả</a>
+        <a asp-action="Index" asp-route-filter="pending" asp-route-search="@Model.Search" class="@(Model.Filter == "pending" ? "active" : "")">Chờ duyệt</a>
+        <a asp-action="Index" asp-route-filter="approved" asp-route-search="@Model.Search" class="@(Model.Filter == "approved" ? "active" : "")">Đã duyệt</a>
+        <a asp-action="Index" asp-route-filter="rejected" asp-route-search="@Model.Search" class="@(Model.Filter == "rejected" ? "active" : "")">Bị từ chối</a>
+        <a asp-action="Index" asp-route-filter="hidden" asp-route-search="@Model.Search" class="@(Model.Filter == "hidden" ? "active" : "")">Đã ẩn</a>
+    </div>
+    <form asp-action="Index" method="get" class="cn-history-search">
+        @if (!string.IsNullOrWhiteSpace(Model.Filter)) { <input type="hidden" name="filter" value="@Model.Filter" /> }
+        <input class="form-control" name="search" value="@Model.Search" placeholder="Tìm theo tiêu đề, nội dung, thành phố..." aria-label="Tìm bài đăng" />
+        <button class="btn btn-outline-primary" type="submit">Tìm kiếm</button>
+    </form>
+</div>
+
 @if (!string.IsNullOrWhiteSpace(Model.Error))
 {
     <div class="alert alert-warning" role="alert">@Model.Error <a asp-controller="Family" asp-action="Setup">Kiểm tra hồ sơ gia đình</a></div>
 }
 else if (Model.Items.Count == 0)
 {
-    <div class="card status-card"><div class="card-body p-4"><h2 class="h5">Chưa có yêu cầu chăm sóc</h2><p class="text-muted">Tạo yêu cầu sau khi hoàn thiện hồ sơ gia đình và người cao tuổi.</p><a asp-action="Create" class="btn btn-primary">Tạo yêu cầu đầu tiên</a></div></div>
+    <div class="cn-empty"><span>▤</span><h2>@(hasFilter ? "Không có bài đăng phù hợp" : "Chưa có yêu cầu chăm sóc")</h2><p>@(hasFilter ? "Thử thay đổi bộ lọc hoặc từ khóa." : "Hoàn thiện hồ sơ gia đình và người cao tuổi, sau đó tạo yêu cầu đầu tiên.")</p><a asp-action="@(hasFilter ? "Index" : "Create")" class="btn btn-primary">@(hasFilter ? "Xem tất cả" : "Đăng yêu cầu")</a></div>
 }
 else
 {
-    <div class="row g-3">
-    @foreach (var item in Model.Items.OrderByDescending(item => item.CreatedAt))
+    <div class="cn-history-list">
+    @foreach (var item in Model.Items)
     {
-        <div class="col-lg-6"><section class="card status-card h-100"><div class="card-body p-4">
-            <div class="d-flex justify-content-between gap-2"><h2 class="h5">@item.Title</h2><span class="badge @(item.ModerationStatus == 2 ? "text-bg-success" : item.ModerationStatus == 1 ? "text-bg-danger" : "text-bg-warning")">@CareRequestLabels.Moderation(item.ModerationStatus)</span></div>
-            <p class="text-muted clamp-2">@item.Description</p>
-            <p class="small mb-2">@CareRequestLabels.Visibility(item.Status) · @(item.City ?? "Chưa có địa điểm") · @item.ApplicationCount ứng viên</p>
-            <p class="small text-muted">Tạo lúc @item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
-            <a asp-action="Detail" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Xem chi tiết</a>
-        </div></section></div>
+        <article class="cn-history-card">
+            <div class="cn-history-card-top"><div><span class="cn-kicker">YÊU CẦU CHĂM SÓC</span><h2><a asp-action="Detail" asp-route-id="@item.Id">@item.Title</a></h2></div><span class="badge @(item.ModerationStatus == 2 ? "text-bg-success" : item.ModerationStatus == 1 ? "text-bg-danger" : "text-bg-warning")">@CareRequestLabels.Moderation(item.ModerationStatus)</span></div>
+            <p class="clamp-2">@item.Description</p>
+            <div class="cn-history-meta"><span>⌖ @string.Join(", ", new[] { item.District, item.City }.Where(x => !string.IsNullOrWhiteSpace(x)))</span><span>◷ @item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span><span>♙ @item.ApplicationCount đơn ứng tuyển</span><span>@CareRequestLabels.Visibility(item.Status)</span></div>
+            @if (!string.IsNullOrWhiteSpace(item.ModerationNote)) { <p class="cn-history-note">Ghi chú kiểm duyệt: @item.ModerationNote</p> }
+            <div class="cn-history-actions"><a asp-action="Detail" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Xem chi tiết</a><a asp-action="Applications" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Xem đơn ứng tuyển</a><a asp-controller="Caregivers" asp-action="Recommendations" asp-route-careRequestId="@item.Id" class="btn btn-outline-primary btn-sm">Gợi ý Caregiver</a><a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-secondary btn-sm">Chỉnh sửa</a></div>
+        </article>
     }
     </div>
 }

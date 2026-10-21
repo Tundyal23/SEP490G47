@@ -13,6 +13,7 @@ public sealed class UploadVerificationDocumentRequest
     public VerificationDocumentType DocumentType { get; set; }
     public IFormFile File { get; set; } = null!;
     public DateTime? ExpiryDate { get; set; }
+    public DateTime? IssueDate { get; set; }
 }
 
 public sealed class RejectVerificationRequest

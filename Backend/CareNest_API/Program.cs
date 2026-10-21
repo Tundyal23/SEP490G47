@@ -204,6 +204,7 @@ builder.Services.AddScoped<IVerificationDocumentStorageService, VerificationDocu
 builder.Services.AddScoped<ICaregiverVerificationService, CaregiverVerificationService>();
 builder.Services.AddScoped<IModeratorVerificationService, ModeratorVerificationService>();
 builder.Services.AddScoped<ICareTaskEvidenceStorageService, CareTaskEvidenceStorageService>();
+builder.Services.AddScoped<IReportMediaStorageService, ReportMediaStorageService>();
 builder.Services.AddScoped<ICareTaskService, CareTaskService>();
 builder.Services.AddScoped<ICaregiverDashboardService, CaregiverDashboardService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
@@ -274,7 +275,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     return;
                 }
 
-                var jwtId = context.Principal?.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti)?.Value;
+                var jwtId = context.Principal?.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti)?.Value
+                    ?? context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.SerialNumber)?.Value;
                 if (string.IsNullOrWhiteSpace(jwtId))
                 {
                     context.Fail("Token không chứa phiên đăng nhập hợp lệ.");

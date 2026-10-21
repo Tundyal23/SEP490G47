@@ -8,6 +8,7 @@ public interface ICareApplicationRepository
     Task<Guid?> GetCaregiverProfileIdByUserIdAsync(Guid userId);
     Task<Guid?> GetFamilyProfileIdByUserIdAsync(Guid userId);
     Task<bool> HasApprovedCertificateAsync(Guid caregiverProfileId, DateOnly today);
+    Task<bool> HasApprovedHealthCertificateAsync(Guid caregiverProfileId, DateTime todayUtc);
     Task<CareRequest?> GetCareRequestForApplyAsync(Guid careRequestId);
     Task<CareRequest?> GetCareRequestForFamilyAsync(Guid careRequestId, Guid familyProfileId);
     Task<CareApplication?> GetExistingApplicationAsync(Guid careRequestId, Guid caregiverProfileId);

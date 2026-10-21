@@ -31,6 +31,7 @@
         @if (!string.IsNullOrWhiteSpace(Model.ModerationNote)) { <div class="alert alert-warning">Ghi chú Moderator: @Model.ModerationNote</div> }
         <div class="d-grid gap-2 mt-4">
             <a asp-action="Applications" asp-route-id="@Model.Id" class="btn btn-primary">Xem @Model.ApplicationCount đơn ứng tuyển</a>
+            <a asp-controller="Caregivers" asp-action="Recommendations" asp-route-careRequestId="@Model.Id" class="btn btn-outline-primary">Gợi ý Caregiver phù hợp</a>
             <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Sửa yêu cầu</a>
             @if (Model.ModerationStatus == 2 && Model.Status != 3)
             {

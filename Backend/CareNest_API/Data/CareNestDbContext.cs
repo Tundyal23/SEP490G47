@@ -1002,6 +1002,10 @@ public partial class CareNestDbContext : DbContext
 
         modelBuilder.Entity<Transaction>(entity =>
         {
+            entity.HasIndex(e => e.PaymentGatewayTransactionId, "UX_Transactions_PaymentGatewayTransactionId")
+                .IsUnique()
+                .HasFilter("([PaymentGatewayTransactionId] IS NOT NULL AND [IsDeleted]=(0))");
+
             entity.HasIndex(e => e.Status, "IX_Transactions_Status").HasFilter("([IsDeleted]=(0))");
 
             entity.HasIndex(e => new { e.PaymentProvider, e.Status, e.CompletedAt }, "IX_Transactions_FinanceReport")
@@ -1017,6 +1021,7 @@ public partial class CareNestDbContext : DbContext
             entity.Property(e => e.Description).HasMaxLength(500);
             entity.Property(e => e.PaymentGatewayTransactionId).HasMaxLength(200);
             entity.Property(e => e.PaymentProvider).HasDefaultValue(0);
+            entity.Property(e => e.RowVersion).IsRowVersion();
 
             entity.HasOne(d => d.User).WithMany(p => p.Transactions)
                 .HasForeignKey(d => d.UserId)
@@ -1084,7 +1089,9 @@ public partial class CareNestDbContext : DbContext
         {
             entity.HasIndex(e => e.EndDate, "IX_UserSubscriptions_EndDate").HasFilter("([IsDeleted]=(0))");
 
-            entity.HasIndex(e => e.PaymentTransactionId, "IX_UserSubscriptions_PaymentTransactionId");
+            entity.HasIndex(e => e.PaymentTransactionId, "UX_UserSubscriptions_PaymentTransactionId")
+                .IsUnique()
+                .HasFilter("([PaymentTransactionId] IS NOT NULL AND [IsDeleted]=(0))");
 
             entity.HasIndex(e => e.SubscriptionPlanId, "IX_UserSubscriptions_SubscriptionPlanId");
 

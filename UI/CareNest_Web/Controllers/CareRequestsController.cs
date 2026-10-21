@@ -40,15 +40,34 @@ public sealed class CareRequestsController(AuthSessionService auth, FamilyApiSer
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(string? search, string? filter, CancellationToken cancellationToken)
     {
         if (await CheckFamilyAccessAsync(cancellationToken) is { } blocked) return blocked;
         var result = await api.SendAsync<List<CareRequestDto>>(HttpMethod.Get, "api/care-requests/my", null, cancellationToken);
         if (result.StatusCode == 401) return ExpiredSession();
+        var all = result.Data ?? [];
+        var items = all.AsEnumerable();
+        if (!string.IsNullOrWhiteSpace(search))
+            items = items.Where(item => item.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || item.Description.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || (item.City?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
+        items = filter switch
+        {
+            "pending" => items.Where(item => item.ModerationStatus == 0),
+            "approved" => items.Where(item => item.ModerationStatus == 2),
+            "rejected" => items.Where(item => item.ModerationStatus == 1),
+            "hidden" => items.Where(item => item.Status == 2),
+            _ => items
+        };
         return View(new CareRequestListViewModel
         {
-            Items = result.Data ?? [],
-            Error = result.Success ? null : result.Message
+            Items = items.OrderByDescending(item => item.CreatedAt).ToList(),
+            Error = result.Success ? null : result.Message,
+            Search = search,
+            Filter = filter,
+            TotalCount = all.Count,
+            PendingCount = all.Count(item => item.ModerationStatus == 0),
+            ApprovedCount = all.Count(item => item.ModerationStatus == 2)
         });
     }
 

@@ -34,6 +34,9 @@ public partial class Transaction
 
     public bool IsDeleted { get; set; }
 
+    // SQL Server updates this value on every write so concurrent payment callbacks cannot both succeed.
+    public byte[] RowVersion { get; set; } = null!;
+
     public virtual User User { get; set; } = null!;
 
     public virtual ICollection<UserSubscription> UserSubscriptions { get; set; } = new List<UserSubscription>();

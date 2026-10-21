@@ -59,6 +59,28 @@ public sealed class CaregiverVerificationService : ICaregiverVerificationService
         return MapForOwner(verificationRequest);
     }
 
+    public async Task<VerificationRequestResponse> CreateHealthCertificateDraftAsync(Guid caregiverUserId)
+    {
+        var profile = await GetCaregiverProfileAsync(caregiverUserId);
+        if (await _verificationRepository.HasOpenRequestAsync(profile.Id, (int)VerificationRequestType.HealthCertificate))
+            throw new InvalidOperationException("Bạn đã có một yêu cầu xác minh giấy khám sức khỏe đang soạn hoặc chờ duyệt.");
+
+        var now = DateTime.UtcNow;
+        var verificationRequest = new VerificationRequest
+        {
+            Id = Guid.NewGuid(),
+            CaregiverProfileId = profile.Id,
+            RequestType = (int)VerificationRequestType.HealthCertificate,
+            Status = (int)CaregiverVerificationRequestStatus.NotSubmitted,
+            CreatedAt = now,
+            CreatedBy = caregiverUserId,
+            IsDeleted = false
+        };
+        _verificationRepository.AddRequest(verificationRequest);
+        await _verificationRepository.SaveChangesAsync();
+        return MapForOwner(verificationRequest);
+    }
+
     public async Task<VerificationRequestResponse> CreateCertificateDraftAsync(Guid caregiverUserId, CreateCertificateVerificationRequest request)
     {
         var profile = await GetCaregiverProfileAsync(caregiverUserId);
@@ -102,6 +124,17 @@ public sealed class CaregiverVerificationService : ICaregiverVerificationService
             throw new InvalidOperationException("Vui lòng chọn tài liệu cần tải lên.");
 
         EnsureDocumentTypeMatchesRequest(verificationRequest.RequestType, request.DocumentType);
+        DateTime? expiryDate = request.ExpiryDate;
+        if (request.DocumentType == VerificationDocumentType.HealthCertificate)
+        {
+            if (!request.IssueDate.HasValue)
+                throw new InvalidOperationException("Vui lòng nhập ngày cấp giấy khám sức khỏe.");
+            var issuedOn = request.IssueDate.Value.Date;
+            var today = DateTime.UtcNow.Date;
+            if (issuedOn > today || issuedOn < today.AddMonths(-12))
+                throw new InvalidOperationException("Ngày cấp giấy khám sức khỏe phải trong 12 tháng gần nhất và không được ở tương lai.");
+            expiryDate = issuedOn.AddMonths(12);
+        }
         var stored = await _documentStorageService.UploadAsync(
             profile.Id, verificationRequest.Id, (int)request.DocumentType, request.File, cancellationToken);
 
@@ -116,7 +149,8 @@ public sealed class CaregiverVerificationService : ICaregiverVerificationService
             DocumentUrl = stored.Reference,
             FileName = stored.FileName,
             FileSize = stored.FileSize,
-            ExpiryDate = request.DocumentType == VerificationDocumentType.Certificate ? request.ExpiryDate : null,
+            ExpiryDate = request.DocumentType is VerificationDocumentType.Certificate or VerificationDocumentType.HealthCertificate
+                ? expiryDate : null,
             CreatedAt = now,
             CreatedBy = caregiverUserId,
             IsDeleted = false
@@ -208,9 +242,14 @@ public sealed class CaregiverVerificationService : ICaregiverVerificationService
 
     private static void EnsureDocumentTypeMatchesRequest(int requestType, VerificationDocumentType documentType)
     {
-        var expected = requestType == (int)VerificationRequestType.Identity
-            ? documentType is VerificationDocumentType.IdentityFront or VerificationDocumentType.IdentityBack or VerificationDocumentType.SelfieWithIdentity
-            : documentType == VerificationDocumentType.Certificate;
+        var expected = requestType switch
+        {
+            (int)VerificationRequestType.Identity => documentType is VerificationDocumentType.IdentityFront
+                or VerificationDocumentType.IdentityBack or VerificationDocumentType.SelfieWithIdentity,
+            (int)VerificationRequestType.Certificate => documentType == VerificationDocumentType.Certificate,
+            (int)VerificationRequestType.HealthCertificate => documentType == VerificationDocumentType.HealthCertificate,
+            _ => false
+        };
         if (!expected)
             throw new InvalidOperationException("Loại tài liệu không phù hợp với yêu cầu xác minh.");
     }
@@ -221,11 +260,20 @@ public sealed class CaregiverVerificationService : ICaregiverVerificationService
             .Where(document => !document.IsDeleted)
             .Select(document => document.DocumentType)
             .ToHashSet();
-        var required = verificationRequest.RequestType == (int)VerificationRequestType.Identity
-            ? RequiredIdentityDocuments.Select(type => (int)type)
-            : new[] { (int)VerificationDocumentType.Certificate };
+        var required = verificationRequest.RequestType switch
+        {
+            (int)VerificationRequestType.Identity => RequiredIdentityDocuments.Select(type => (int)type),
+            (int)VerificationRequestType.Certificate => [(int)VerificationDocumentType.Certificate],
+            (int)VerificationRequestType.HealthCertificate => [(int)VerificationDocumentType.HealthCertificate],
+            _ => throw new InvalidOperationException("Loại yêu cầu xác minh không hợp lệ.")
+        };
         if (required.Any(type => !activeTypes.Contains(type)))
             throw new InvalidOperationException("Bạn chưa tải đủ tài liệu bắt buộc để gửi duyệt.");
+        if (verificationRequest.RequestType == (int)VerificationRequestType.HealthCertificate &&
+            !verificationRequest.VerificationDocuments.Any(document => !document.IsDeleted &&
+                document.DocumentType == (int)VerificationDocumentType.HealthCertificate &&
+                document.ExpiryDate >= DateTime.UtcNow.Date))
+            throw new InvalidOperationException("Giấy khám sức khỏe đã hết hiệu lực. Vui lòng tải giấy mới.");
     }
 
     private async Task DeleteDocumentBestEffortAsync(string documentReference, CancellationToken cancellationToken)
@@ -265,6 +313,11 @@ public sealed class CaregiverVerificationService : ICaregiverVerificationService
     private static string GetDisplayName(User user) =>
         $"{user.FirstName} {user.LastName}".Trim();
 
-    private static string GetRequestTypeLabel(int requestType) =>
-        requestType == (int)VerificationRequestType.Identity ? "danh tính" : "chứng chỉ";
+    private static string GetRequestTypeLabel(int requestType) => requestType switch
+    {
+        (int)VerificationRequestType.Identity => "danh tính",
+        (int)VerificationRequestType.Certificate => "chứng chỉ",
+        (int)VerificationRequestType.HealthCertificate => "giấy khám sức khỏe",
+        _ => "hồ sơ"
+    };
 }

@@ -13,6 +13,17 @@ public class CreateReportRequest
     public string? Evidence { get; set; }
 }
 
+public sealed class CreateReportWithMediaRequest : CreateReportRequest
+{
+    public List<IFormFile> Files { get; set; } = [];
+}
+
+public sealed class ReportEvidenceMediaDto
+{
+    public string Url { get; set; } = string.Empty;
+    public string ContentType { get; set; } = string.Empty;
+}
+
 // Backward-compatible DTO names (same shape)
 public class CreateCareRequestReportRequest : CreateReportRequest;
 public class CreateMessageReportRequest : CreateReportRequest;
@@ -65,6 +76,8 @@ public class ReportDetailDto
     public string ReportedEntityType { get; set; } = null!;
     public string Reason { get; set; } = null!;
     public string? Evidence { get; set; }
+    public string? EvidenceText { get; set; }
+    public List<ReportEvidenceMediaDto> EvidenceMedia { get; set; } = [];
     public int Status { get; set; } // 0 = Pending, 1 = ResolvedByModerator, 2 = Escalated, 3 = ClosedByManager
     public int Severity { get; set; } // 0 = Normal, 1 = High, 2 = Critical
     public Guid? HandledBy { get; set; }

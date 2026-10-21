@@ -58,6 +58,7 @@ public sealed class VerificationDocument
     public string FileName { get; set; } = string.Empty;
     public string? DocumentUrl { get; set; }
     public int DocumentType { get; set; }
+    public DateTime? ExpiryDate { get; set; }
 }
 
 public sealed class ModeratorReport
@@ -69,9 +70,18 @@ public sealed class ModeratorReport
     public string ReportedEntityType { get; set; } = string.Empty;
     public string Reason { get; set; } = string.Empty;
     public string? Evidence { get; set; }
+    public string? EvidenceText { get; set; }
+    public List<ReportEvidenceMedia> EvidenceMedia { get; set; } = [];
     public int Status { get; set; }
     public int Severity { get; set; }
     public string? Resolution { get; set; }
     public string? ActionTaken { get; set; }
     public DateTime CreatedAt { get; set; }
+    public bool IsDeleted { get; set; }
+}
+
+public sealed class ReportEvidenceMedia
+{
+    public string Url { get; set; } = string.Empty;
+    public string ContentType { get; set; } = string.Empty;
 }

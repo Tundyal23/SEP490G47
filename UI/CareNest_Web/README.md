@@ -27,7 +27,23 @@ Các tài khoản Family chưa điền hồ sơ để thử từ đầu luồng 
 - Xác thực: đăng ký, xác thực email, đăng nhập, quên/đặt lại/đổi mật khẩu, chọn vai trò.
 - Family: hồ sơ, địa chỉ và tọa độ, Elder, yêu cầu chăm sóc, duyệt ứng viên, tìm/lưu/liên hệ Caregiver, booking, Care Agreement, nhiệm vụ chăm sóc, tin nhắn, thông báo, đánh giá, thanh toán gói.
 - Caregiver: hồ sơ, địa chỉ, kỹ năng, lịch rảnh, xác minh, tìm/lưu/ứng tuyển yêu cầu, phản hồi liên hệ và booking, ký thỏa thuận, nhiệm vụ và minh chứng, tin nhắn, thông báo, đánh giá nhận được.
+- Xác minh Caregiver có ba luồng riêng: CCCD (ba ảnh), giấy khám sức khỏe (JPG/PNG/PDF, ngày cấp trong 12 tháng gần nhất) và chứng chỉ chuyên môn. Moderator lọc, xem tệp và duyệt từng yêu cầu. Giấy khám sức khỏe được lưu trong bảng `VerificationRequests`/`VerificationDocuments` và container Blob `verification-documents`; ngày hết hiệu lực tính từ ngày cấp cộng 12 tháng. Ứng tuyển yêu cầu chăm sóc cần cả CCCD, giấy khám sức khỏe còn hiệu lực và ít nhất một chứng chỉ chuyên môn đã duyệt.
 - Moderator: dashboard, duyệt yêu cầu, xác minh Caregiver, xử lý báo cáo, trạng thái tài khoản, FAQ, blog, danh mục blog, thông báo trực tiếp.
+- Family/Caregiver có thể gửi báo cáo kèm tối đa 5 ảnh và 1 video (tổng tối đa 50 MB). Backend giữ nguyên bảng `Reports`, lưu tệp trong Azure Blob container riêng `report-media` và lưu tham chiếu trong `Reports.Evidence`. Moderator xem ảnh/video qua liên kết đọc có thời hạn, lọc báo cáo và xử lý. API báo cáo JSON cũ vẫn hoạt động cho ứng dụng Mobile.
+
+### API báo cáo có ảnh/video cho Mobile
+
+- `POST /api/reports/care-requests/{id}/with-media` hoặc `POST /api/reports/profiles/{id}/with-media` với Bearer token và `multipart/form-data`: `reason` (bắt buộc), `evidence` (mô tả tùy chọn), nhiều trường `files` (JPG/PNG/WEBP tối đa 5 MB mỗi ảnh hoặc MP4 tối đa 25 MB; tối đa 5 ảnh, 1 video, tổng 50 MB).
+- API JSON cũ `POST /api/reports/care-requests/{id}` và `POST /api/reports/profiles/{id}` vẫn nhận `reason`/`evidence` như trước.
+- `GET /api/reports/moderator-view-report-detail/{id}` trả thêm `evidenceText` và `evidenceMedia` gồm `url`, `contentType`. URL là liên kết đọc riêng có thời hạn; khi hết hạn cần tải lại chi tiết báo cáo.
+
+## Điều hướng theo NannyMatch
+
+- Thanh đầu trang có năm mục: Trang chủ, Tìm công việc, Tìm Caregiver, Blog, Hỏi đáp. Mục Tìm công việc đưa Caregiver tới danh sách yêu cầu; Family tới lịch sử bài đăng; khách tới đăng nhập vì API tìm việc yêu cầu vai trò Caregiver.
+- Trang tìm công việc và tìm Caregiver có thanh tìm kiếm, danh sách cạnh bản đồ, nút xem chi tiết và các lối sang mục đã lưu, lịch sử, gói dịch vụ. Tab Gợi ý thông minh lấy kết quả từ Recommendation API.
+- Family mở Lịch sử bài đăng để lọc trạng thái, tìm bài, xem đơn ứng tuyển, chỉnh sửa và tìm Caregiver phù hợp cho từng yêu cầu.
+- Menu tài khoản dẫn tới các màn hình của đúng vai trò; Moderator sử dụng thanh điều hướng bên trái và thanh trạng thái phía trên như NannyMatch.
+- Màu xanh, nền sáng và font Lato lấy từ giao diện CareNest Mobile. Dữ liệu danh sách, bản đồ và gợi ý lấy từ Backend API, không dùng dữ liệu giả trong UI.
 
 ## Thứ tự kiểm thử đầu cuối
 
@@ -45,3 +61,4 @@ API quyết định các điều kiện hiển thị nút theo trạng thái. Kh
 - Tin nhắn hiện tải lại trang sau khi gửi, chưa dùng SignalR để cập nhật tức thời.
 - Nội dung blog đang hiển thị dạng văn bản an toàn; chưa có trình soạn thảo văn bản phong phú.
 - Các phần Manager/Admin/FinanceStaff nằm ngoài phạm vi ba vai trò yêu cầu.
+- Bản đồ dùng Leaflet và tile OpenStreetMap; cần kết nối mạng để hiện nền bản đồ. Nếu dữ liệu chưa có tọa độ, danh sách vẫn hiển thị và bản đồ thông báo chưa có vị trí.

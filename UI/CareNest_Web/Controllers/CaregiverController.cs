@@ -1,3 +1,4 @@
+using CareNest_Web.Models;
 using CareNest_Web.Models.Caregiver;
 using CareNest_Web.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -6,9 +7,24 @@ namespace CareNest_Web.Controllers;
 
 public sealed class CaregiverController(AuthSessionService auth, FamilyApiService api) : RolePageController(auth)
 {
+    [HttpGet]
+    public async Task<IActionResult> Recommendations(CancellationToken cancellationToken)
+    {
+        if (await CheckRoleAsync("Caregiver", cancellationToken) is { } blocked) return blocked;
+        var result = await api.SendAsync<RecommendationList<RecommendedCareRequest>>(HttpMethod.Get,
+            "api/recommendations/care-requests-for-me?topK=10", null, cancellationToken);
+        if (result.StatusCode == 401) return ExpiredSession();
+        return View(new CaregiverRecommendationsPage
+        {
+            Items = result.Data?.Items ?? [],
+            Error = result.Success ? null : result.Message
+        });
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ReportRequest(Guid id, string reason, string? evidence,
+    [RequestSizeLimit(55 * 1024 * 1024)]
+    public async Task<IActionResult> ReportRequest(Guid id, string reason, string? evidence, List<IFormFile>? files,
         CancellationToken cancellationToken)
     {
         if (await CheckRoleAsync("Caregiver", cancellationToken) is { } blocked) return blocked;
@@ -17,8 +33,17 @@ public sealed class CaregiverController(AuthSessionService auth, FamilyApiServic
             TempData["Notice"] = "Lý do báo cáo phải từ 5 đến 500 ký tự.";
             return RedirectToAction(nameof(Request), new { id });
         }
-        var result = await api.SendAsync<object>(HttpMethod.Post,
-            $"api/reports/care-requests/{id}", new { Reason = reason.Trim(), Evidence = evidence }, cancellationToken);
+        var attachments = files?.Where(file => file.Length > 0).ToList() ?? [];
+        if (attachments.Count > 6 || attachments.Sum(file => file.Length) > 50 * 1024 * 1024)
+        {
+            TempData["Notice"] = "Chỉ gửi tối đa 5 ảnh, 1 video và tổng dung lượng 50 MB.";
+            return RedirectToAction(nameof(Request), new { id });
+        }
+        var result = attachments.Count == 0
+            ? await api.SendAsync<object>(HttpMethod.Post,
+                $"api/reports/care-requests/{id}", new { Reason = reason.Trim(), Evidence = evidence }, cancellationToken)
+            : await api.ReportWithMediaAsync($"api/reports/care-requests/{id}/with-media",
+                reason.Trim(), evidence, attachments, cancellationToken);
         if (result.StatusCode == 401) return ExpiredSession();
         TempData["Notice"] = result.Success ? "Đã gửi báo cáo cho Moderator." : result.Message;
         return RedirectToAction(nameof(Request), new { id });
@@ -41,18 +66,45 @@ public sealed class CaregiverController(AuthSessionService auth, FamilyApiServic
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddCertificate(string? name, string? issuingOrganization,
+        CancellationToken cancellationToken)
+    {
+        if (await CheckRoleAsync("Caregiver", cancellationToken) is { } blocked) return blocked;
+        name = name?.Trim();
+        issuingOrganization = issuingOrganization?.Trim();
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 200 || issuingOrganization?.Length > 200)
+        {
+            TempData["Notice"] = "Nhập tên chứng chỉ (tối đa 200 ký tự) và tổ chức cấp hợp lệ.";
+            return RedirectToAction(nameof(Verifications));
+        }
+
+        var result = await api.SendAsync<object>(HttpMethod.Post, "api/profile/certificates",
+            new { Name = name, IssuingOrganization = issuingOrganization }, cancellationToken);
+        if (result.StatusCode == 401) return ExpiredSession();
+        TempData["Notice"] = result.Success
+            ? "Đã thêm chứng chỉ. Chọn chứng chỉ bên dưới để tạo yêu cầu xác minh."
+            : result.Message;
+        return RedirectToAction(nameof(Verifications));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateVerification(int requestType, Guid? certificateId,
         CancellationToken cancellationToken)
     {
         if (await CheckRoleAsync("Caregiver", cancellationToken) is { } blocked) return blocked;
-        if (requestType is not (1 or 2) || requestType == 2 && !certificateId.HasValue)
+        if (requestType is not (1 or 2 or 3) || requestType == 2 && !certificateId.HasValue)
         {
             TempData["Notice"] = "Chọn loại xác minh và chứng chỉ hợp lệ.";
             return RedirectToAction(nameof(Verifications));
         }
-        var path = requestType == 1 ? "api/caregiver-verifications/identity/draft" :
-            "api/caregiver-verifications/certificate/draft";
-        var body = requestType == 1 ? null : (object)new { CaregiverCertificateId = certificateId };
+        var path = requestType switch
+        {
+            1 => "api/caregiver-verifications/identity/draft",
+            2 => "api/caregiver-verifications/certificate/draft",
+            _ => "api/caregiver-verifications/health-certificate/draft"
+        };
+        var body = requestType == 2 ? (object)new { CaregiverCertificateId = certificateId } : null;
         var result = await api.SendAsync<object>(HttpMethod.Post, path, body, cancellationToken);
         if (result.StatusCode == 401) return ExpiredSession();
         TempData["Notice"] = result.Success ? "Đã tạo hồ sơ xác minh. Tải giấy tờ rồi gửi duyệt." : result.Message;
@@ -62,15 +114,15 @@ public sealed class CaregiverController(AuthSessionService auth, FamilyApiServic
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UploadVerificationDocument(Guid id, IFormFile? file,
-        int documentType, DateTime? expiryDate, CancellationToken cancellationToken)
+        int documentType, DateTime? expiryDate, DateTime? issueDate, CancellationToken cancellationToken)
     {
         if (await CheckRoleAsync("Caregiver", cancellationToken) is { } blocked) return blocked;
-        if (file is null || file.Length == 0 || file.Length > 10 * 1024 * 1024 || documentType is < 1 or > 4)
+        if (file is null || file.Length == 0 || file.Length > 10 * 1024 * 1024 || documentType is < 1 or > 5)
         {
             TempData["Notice"] = "Chọn tài liệu hợp lệ, tối đa 10 MB.";
             return RedirectToAction(nameof(Verifications));
         }
-        var result = await api.UploadVerificationDocumentAsync(id, file, documentType, expiryDate, cancellationToken);
+        var result = await api.UploadVerificationDocumentAsync(id, file, documentType, expiryDate, issueDate, cancellationToken);
         if (result.StatusCode == 401) return ExpiredSession();
         TempData["Notice"] = result.Success ? "Đã tải tài liệu xác minh." : result.Message;
         return RedirectToAction(nameof(Verifications));
