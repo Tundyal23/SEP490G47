@@ -15,6 +15,7 @@ public class ProfileService : IProfileService
     private readonly ICaregiverSkillRepository _caregiverSkillRepository;
     private readonly ICaregiverCertificateRepository _caregiverCertificateRepository;
     private readonly ICaregiverAvailabilityRepository _caregiverAvailabilityRepository;
+    private readonly IVerificationRepository _verificationRepository;
     private readonly IAzureBlobStorageService _blobStorageService;
     private readonly IAvatarUrlResolver _avatarUrlResolver;
     private readonly ILogger<ProfileService> _logger;
@@ -27,6 +28,7 @@ public class ProfileService : IProfileService
         ICaregiverSkillRepository caregiverSkillRepository,
         ICaregiverCertificateRepository caregiverCertificateRepository,
         ICaregiverAvailabilityRepository caregiverAvailabilityRepository,
+        IVerificationRepository verificationRepository,
         IAzureBlobStorageService blobStorageService,
         IAvatarUrlResolver avatarUrlResolver,
         ILogger<ProfileService> logger)
@@ -38,6 +40,7 @@ public class ProfileService : IProfileService
         _caregiverSkillRepository = caregiverSkillRepository;
         _caregiverCertificateRepository = caregiverCertificateRepository;
         _caregiverAvailabilityRepository = caregiverAvailabilityRepository;
+        _verificationRepository = verificationRepository;
         _blobStorageService = blobStorageService;
         _avatarUrlResolver = avatarUrlResolver;
         _logger = logger;
@@ -316,6 +319,8 @@ public class ProfileService : IProfileService
             dto.VerificationStatus = Enum.IsDefined(typeof(VerificationStatus), caregiver.VerificationStatus)
                 ? ((VerificationStatus)caregiver.VerificationStatus).ToString()
                 : VerificationStatus.NotSubmitted.ToString();
+            dto.HasHealthCertificate = await _verificationRepository.HasApprovedHealthCertificateAsync(
+                caregiver.Id, DateTime.UtcNow.Date);
             dto.AverageRating = caregiver.AverageRating;
             dto.TotalReviews = caregiver.TotalReviews;
             dto.Skills = skills.Select(s => new CaregiverSkillItemDto

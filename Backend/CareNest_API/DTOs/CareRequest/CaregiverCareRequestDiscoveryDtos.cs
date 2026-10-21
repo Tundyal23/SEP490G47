@@ -62,6 +62,8 @@ public class CaregiverCareRequestDiscoveryItemResponse
     public int NumberOfElders { get; set; }
     public string? City { get; set; }
     public string? District { get; set; }
+    public decimal? Latitude { get; set; }
+    public decimal? Longitude { get; set; }
     public int? MinCaregiverAge { get; set; }
     public int? MaxCaregiverAge { get; set; }
     public DateTime? PublishedAt { get; set; }

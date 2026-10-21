@@ -102,19 +102,19 @@ public sealed class VerificationDocumentStorageService : IVerificationDocumentSt
             throw new InvalidOperationException("Vui lòng chọn tài liệu cần tải lên.");
 
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-        var isCertificate = documentType == VerificationDocumentType.Certificate;
+        var isCertificate = documentType is VerificationDocumentType.Certificate or VerificationDocumentType.HealthCertificate;
         var allowedExtensions = isCertificate
             ? new[] { ".jpg", ".jpeg", ".png", ".pdf" }
             : new[] { ".jpg", ".jpeg", ".png" };
 
         if (!allowedExtensions.Contains(extension))
             throw new InvalidOperationException(isCertificate
-                ? "Chứng chỉ chỉ chấp nhận JPG, JPEG, PNG hoặc PDF."
+                ? "Chứng chỉ và giấy khám sức khỏe chỉ chấp nhận JPG, JPEG, PNG hoặc PDF."
                 : "Tài liệu định danh chỉ chấp nhận JPG, JPEG hoặc PNG.");
 
         if (file.Length > (isCertificate ? MaxCertificateSize : MaxIdentityImageSize))
             throw new InvalidOperationException(isCertificate
-                ? "Chứng chỉ không được vượt quá 10 MB."
+                ? "Chứng chỉ và giấy khám sức khỏe không được vượt quá 10 MB."
                 : "Tài liệu định danh không được vượt quá 5 MB.");
 
         using var stream = file.OpenReadStream();

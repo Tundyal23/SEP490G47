@@ -5,5 +5,6 @@ public enum VerificationDocumentType
     IdentityFront = 1,
     IdentityBack = 2,
     SelfieWithIdentity = 3,
-    Certificate = 4
+    Certificate = 4,
+    HealthCertificate = 5
 }

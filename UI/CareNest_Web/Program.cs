@@ -19,7 +19,7 @@ builder.Services.AddHttpClient<CareNestApiClient>(client =>
     var url = builder.Configuration["CareNestApi:BaseUrl"]
         ?? throw new InvalidOperationException("CareNestApi:BaseUrl is not configured.");
     client.BaseAddress = new Uri(url.TrimEnd('/') + "/");
-    client.Timeout = TimeSpan.FromSeconds(20);
+    client.Timeout = TimeSpan.FromSeconds(90);
 });
 
 var app = builder.Build();

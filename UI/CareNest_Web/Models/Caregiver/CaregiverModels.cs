@@ -31,6 +31,8 @@ public sealed class DiscoverCareRequest
     public int NumberOfElders { get; set; }
     public string? City { get; set; }
     public string? District { get; set; }
+    public decimal? Latitude { get; set; }
+    public decimal? Longitude { get; set; }
     public DateTime? PublishedAt { get; set; }
     public DateTime? ExpiresAt { get; set; }
     public List<DiscoverySkill> Requirements { get; set; } = [];
@@ -118,6 +120,7 @@ public sealed class CaregiverProfile
     public decimal? ExpectedSalaryMax { get; set; }
     public int? MaxTravelDistance { get; set; }
     public string? VerificationStatus { get; set; }
+    public bool HasHealthCertificate { get; set; }
     public List<CaregiverProfileSkill> Skills { get; set; } = [];
     public List<CaregiverAvailability> Availabilities { get; set; } = [];
     public List<CaregiverCertificate> Certificates { get; set; } = [];

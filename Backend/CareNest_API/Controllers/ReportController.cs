@@ -42,6 +42,24 @@ public class ReportController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(Fail(ex.Message)); }
     }
 
+    [HttpPost("care-requests/{id:guid}/with-media")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(55 * 1024 * 1024)]
+    public async Task<IActionResult> ReportCareRequestWithMedia(Guid id, [FromForm] CreateReportWithMediaRequest request,
+        CancellationToken cancellationToken)
+    {
+        var userId = getCurrentUserId();
+        if (!userId.HasValue) return Unauthorized(Fail("Không xác định được người dùng hiện tại."));
+        try
+        {
+            var reportId = await _reportService.ReportCareRequestWithMediaAsync(id, userId.Value, request, cancellationToken);
+            return Ok(new { success = true, message = "Báo cáo yêu cầu chăm sóc đã được gửi thành công.", data = new { reportId } });
+        }
+        catch (KeyNotFoundException ex) { return NotFound(Fail(ex.Message)); }
+        catch (RateLimitExceededException ex) { return RateLimit(ex); }
+        catch (InvalidOperationException ex) { return BadRequest(Fail(ex.Message)); }
+    }
+
     // POST /api/reports/profiles/{id}
     [HttpPost("profiles/{id:guid}")]
     public async Task<IActionResult> ReportProfile(Guid id, [FromBody] CreateReportRequest request)
@@ -59,6 +77,24 @@ public class ReportController : ControllerBase
                 message = "Báo cáo hồ sơ đã được gửi thành công.",
                 data = new { reportId, profileUserId = id }
             });
+        }
+        catch (KeyNotFoundException ex) { return NotFound(Fail(ex.Message)); }
+        catch (RateLimitExceededException ex) { return RateLimit(ex); }
+        catch (InvalidOperationException ex) { return BadRequest(Fail(ex.Message)); }
+    }
+
+    [HttpPost("profiles/{id:guid}/with-media")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(55 * 1024 * 1024)]
+    public async Task<IActionResult> ReportProfileWithMedia(Guid id, [FromForm] CreateReportWithMediaRequest request,
+        CancellationToken cancellationToken)
+    {
+        var userId = getCurrentUserId();
+        if (!userId.HasValue) return Unauthorized(Fail("Không xác định được người dùng hiện tại."));
+        try
+        {
+            var reportId = await _reportService.ReportProfileWithMediaAsync(id, userId.Value, request, cancellationToken);
+            return Ok(new { success = true, message = "Báo cáo hồ sơ đã được gửi thành công.", data = new { reportId } });
         }
         catch (KeyNotFoundException ex) { return NotFound(Fail(ex.Message)); }
         catch (RateLimitExceededException ex) { return RateLimit(ex); }

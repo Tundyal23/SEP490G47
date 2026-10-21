@@ -7,16 +7,20 @@ namespace CareNest_Web.Controllers;
 public sealed class ModeratorController(AuthSessionService auth, FamilyApiService api) : RolePageController(auth)
 {
     [HttpGet]
-    public async Task<IActionResult> Reports(int? status = 0, int page = 1,
+    public async Task<IActionResult> Reports(int? status = 0, string? entityType = null, string? search = null, int page = 1,
         CancellationToken cancellationToken = default)
     {
         if (await CheckRoleAsync("Moderator", cancellationToken) is { } blocked) return blocked;
-        var query = $"?page={Math.Max(page, 1)}&pageSize=10" + (status.HasValue ? $"&status={status.Value}" : "");
+        var query = $"?page={Math.Max(page, 1)}&pageSize=10" + (status.HasValue ? $"&status={status.Value}" : "")
+            + (entityType is "CareRequest" or "Profile" or "Message" ? $"&entityType={entityType}" : "")
+            + (string.IsNullOrWhiteSpace(search) ? "" : $"&search={Uri.EscapeDataString(search.Trim())}");
         var result = await api.SendAsync<PagedModeratorItems<ModeratorReport>>(HttpMethod.Get,
             "api/reports/moderator-view-report-list" + query, null, cancellationToken);
         if (result.StatusCode == 401) return ExpiredSession();
         ViewData["ApiError"] = result.Success ? null : result.Message;
         ViewData["Status"] = status;
+        ViewData["EntityType"] = entityType;
+        ViewData["Search"] = search;
         return View(result.Data ?? new PagedModeratorItems<ModeratorReport>());
     }
 
@@ -53,6 +57,18 @@ public sealed class ModeratorController(AuthSessionService auth, FamilyApiServic
                 OffenderNotificationMessage = offenderNotificationMessage }, cancellationToken);
         if (result.StatusCode == 401) return ExpiredSession();
         TempData["Notice"] = result.Success ? "Đã xử lý báo cáo." : result.Message;
+        return RedirectToAction(nameof(Report), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleReport(Guid id, bool isActive, CancellationToken cancellationToken)
+    {
+        if (await CheckRoleAsync("Moderator", cancellationToken) is { } blocked) return blocked;
+        var result = await api.SendAsync<object>(HttpMethod.Patch,
+            $"api/reports/moderator-toggle-report-status/{id}", new { IsActive = isActive }, cancellationToken);
+        if (result.StatusCode == 401) return ExpiredSession();
+        TempData["Notice"] = result.Success ? "Đã cập nhật trạng thái báo cáo." : result.Message;
         return RedirectToAction(nameof(Report), new { id });
     }
 
@@ -117,16 +133,18 @@ public sealed class ModeratorController(AuthSessionService auth, FamilyApiServic
     }
 
     [HttpGet]
-    public async Task<IActionResult> Verifications(int? status = 1, int page = 1,
+    public async Task<IActionResult> Verifications(int? status = 1, int? requestType = null, int page = 1,
         CancellationToken cancellationToken = default)
     {
         if (await CheckRoleAsync("Moderator", cancellationToken) is { } blocked) return blocked;
-        var query = $"?page={Math.Max(page, 1)}&pageSize=10" + (status.HasValue ? $"&status={status.Value}" : "");
+        var query = $"?page={Math.Max(page, 1)}&pageSize=10" + (status.HasValue ? $"&status={status.Value}" : "")
+            + (requestType is >= 1 and <= 3 ? $"&requestType={requestType.Value}" : "");
         var result = await api.SendAsync<PagedModeratorItems<ModeratorVerification>>(HttpMethod.Get,
             "api/moderation/verifications" + query, null, cancellationToken);
         if (result.StatusCode == 401) return ExpiredSession();
         ViewData["ApiError"] = result.Success ? null : result.Message;
         ViewData["Status"] = status;
+        ViewData["RequestType"] = requestType;
         return View(result.Data ?? new PagedModeratorItems<ModeratorVerification>());
     }
 

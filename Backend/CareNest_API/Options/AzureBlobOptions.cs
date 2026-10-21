@@ -11,4 +11,6 @@ public sealed class AzureBlobOptions
     public int VerificationDocumentReadSasMinutes { get; init; } = 15;
     public string CareTaskEvidenceContainer { get; init; } = "care-task-evidence";
     public int CareTaskEvidenceReadSasMinutes { get; init; } = 15;
+    public string ReportMediaContainer { get; init; } = "report-media";
+    public int ReportMediaReadSasMinutes { get; init; } = 15;
 }

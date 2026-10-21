@@ -25,6 +25,8 @@ public sealed class CaregiverSearchItem
     public string? Bio { get; set; }
     public string? City { get; set; }
     public string? District { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public int? Age { get; set; }
     public int? YearsOfExperience { get; set; }
     public decimal? ExpectedSalaryMin { get; set; }

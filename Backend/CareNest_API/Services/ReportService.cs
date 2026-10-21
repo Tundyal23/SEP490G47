@@ -18,17 +18,20 @@ namespace CareNest_API.Services;
     private readonly IUserRepository _userRepo;
     private readonly INotificationService _notificationService;
     private readonly IAuditLogService _auditLogService;
+    private readonly IReportMediaStorageService _reportMediaStorage;
 
     public ReportService(
         IReportRepository reportRepo,
         IUserRepository userRepo,
         INotificationService notificationService,
-        IAuditLogService auditLogService)
+        IAuditLogService auditLogService,
+        IReportMediaStorageService reportMediaStorage)
     {
         _reportRepo = reportRepo;
         _userRepo = userRepo;
         _notificationService = notificationService;
         _auditLogService = auditLogService;
+        _reportMediaStorage = reportMediaStorage;
     }
 
     public async Task<Guid> ReportCareRequestAsync(Guid careRequestId, Guid reporterUserId, CreateReportRequest request)
@@ -72,6 +75,70 @@ namespace CareNest_API.Services;
             reporterUserId);
 
         return report.Id;
+    }
+
+    public async Task<Guid> ReportCareRequestWithMediaAsync(Guid careRequestId, Guid reporterUserId,
+        CreateReportWithMediaRequest request, CancellationToken cancellationToken)
+    {
+        var careRequest = await _reportRepo.GetCareRequestForReportAsync(careRequestId)
+            ?? throw new KeyNotFoundException("Không tìm thấy yêu cầu chăm sóc hoặc yêu cầu đã bị xóa.");
+        if (careRequest.FamilyProfile?.UserId == reporterUserId)
+            throw new InvalidOperationException("Bạn không thể báo cáo yêu cầu chăm sóc của chính mình.");
+        var report = await CreateReportWithMediaAsync(reporterUserId, careRequestId, "CareRequest", request, cancellationToken);
+        var reporter = await _userRepo.FindByIdAsync(reporterUserId);
+        await _notificationService.createNotificationForModerators("Có báo cáo yêu cầu chăm sóc mới",
+            $"{getDisplayName(reporter)} vừa gửi báo cáo cho yêu cầu chăm sóc \"{careRequest.Title}\".",
+            NotificationTypes.ReportSubmitted, report.Id, "Report", reporterUserId);
+        return report.Id;
+    }
+
+    public async Task<Guid> ReportProfileWithMediaAsync(Guid profileUserId, Guid reporterUserId,
+        CreateReportWithMediaRequest request, CancellationToken cancellationToken)
+    {
+        var targetUser = await _reportRepo.GetUserForProfileReportAsync(profileUserId)
+            ?? throw new KeyNotFoundException("Không tìm thấy hồ sơ cần báo cáo.");
+        if (targetUser.Id == reporterUserId)
+            throw new InvalidOperationException("Bạn không thể báo cáo hồ sơ của chính mình.");
+        var report = await CreateReportWithMediaAsync(reporterUserId, targetUser.Id, "Profile", request, cancellationToken);
+        var reporter = await _userRepo.FindByIdAsync(reporterUserId);
+        await _notificationService.createNotificationForModerators("Có báo cáo hồ sơ mới",
+            $"{getDisplayName(reporter)} vừa gửi báo cáo hồ sơ người dùng.",
+            NotificationTypes.ReportSubmitted, report.Id, "Report", reporterUserId);
+        return report.Id;
+    }
+
+    private async Task<Report> CreateReportWithMediaAsync(Guid reporterUserId, Guid targetId,
+        string targetType, CreateReportWithMediaRequest request, CancellationToken cancellationToken)
+    {
+        var files = request.Files ?? [];
+        var videoCount = files.Count(file => Path.GetExtension(file.FileName).Equals(".mp4", StringComparison.OrdinalIgnoreCase));
+        if (files.Count - videoCount > 5 || videoCount > 1)
+            throw new InvalidOperationException("Một báo cáo chỉ được gửi tối đa 5 ảnh và 1 video.");
+        if (files.Sum(file => file.Length) > 50 * 1024 * 1024)
+            throw new InvalidOperationException("Tổng dung lượng minh chứng không được vượt quá 50 MB.");
+        if (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Trim().Length is < 5 or > 500)
+            throw new InvalidOperationException("Lý do báo cáo phải từ 5 đến 500 ký tự.");
+        var uploaded = new List<string>();
+        try
+        {
+            foreach (var file in files)
+            {
+                var stored = await _reportMediaStorage.UploadAsync(reporterUserId, file, cancellationToken);
+                uploaded.Add(stored.Reference);
+            }
+            var evidence = ReportEvidenceCodec.Compose(request.Evidence, uploaded);
+            return await createReportAsync(reporterUserId, targetId, targetType,
+                new CreateReportRequest { Reason = request.Reason, Evidence = evidence }, allowMediaRefs: true);
+        }
+        catch
+        {
+            foreach (var reference in uploaded)
+            {
+                try { await _reportMediaStorage.DeleteIfManagedAsync(reference, CancellationToken.None); }
+                catch { /* Cleanup failure must not hide the original error. */ }
+            }
+            throw;
+        }
     }
 
     public async Task<ReportListResponse> GetModeratorReportsAsync(
@@ -253,7 +320,8 @@ namespace CareNest_API.Services;
         Guid reporterUserId,
         Guid reportedEntityId,
         string reportedEntityType,
-        CreateReportRequest request)
+        CreateReportRequest request,
+        bool allowMediaRefs = false)
     {
         if (request == null)
             throw new InvalidOperationException("Dữ liệu gửi lên là bắt buộc.");
@@ -282,7 +350,7 @@ namespace CareNest_API.Services;
             ReportedEntityId = reportedEntityId,
             ReportedEntityType = reportedEntityType,
             Reason = reason,
-            Evidence = string.IsNullOrWhiteSpace(request.Evidence) ? null : request.Evidence.Trim(),
+            Evidence = allowMediaRefs ? request.Evidence : ReportEvidenceCodec.Compose(request.Evidence, []),
             Status = ReportWorkflowStatus.Pending,
             Severity = 0,
             CreatedAt = nowUtc,
@@ -387,8 +455,10 @@ namespace CareNest_API.Services;
         };
     }
 
-    private static ReportDetailDto MapDetail(Report report)
+    private ReportDetailDto MapDetail(Report report)
     {
+        var (evidenceText, references) = ReportEvidenceCodec.Parse(report.Evidence);
+        var ownedPrefix = $"blob://report-media/{report.ReporterUserId:N}/";
         return new ReportDetailDto
         {
             Id = report.Id,
@@ -399,6 +469,15 @@ namespace CareNest_API.Services;
             ReportedEntityType = report.ReportedEntityType,
             Reason = report.Reason,
             Evidence = report.Evidence,
+            EvidenceText = evidenceText,
+            EvidenceMedia = references.Where(reference => reference.StartsWith(ownedPrefix, StringComparison.Ordinal))
+                .Select(reference => new ReportEvidenceMediaDto
+                {
+                    Url = _reportMediaStorage.CreateReadUrl(reference),
+                    ContentType = reference.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)
+                        ? "video/mp4" : "image/" + (reference.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                            ? "png" : reference.EndsWith(".webp", StringComparison.OrdinalIgnoreCase) ? "webp" : "jpeg")
+                }).ToList(),
             Status = report.Status,
             Severity = report.Severity,
             HandledBy = report.HandledBy,

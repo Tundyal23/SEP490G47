@@ -60,6 +60,11 @@ public sealed class ModeratorVerificationService : IModeratorVerificationService
             ?? throw new KeyNotFoundException("Không tìm thấy yêu cầu xác minh.");
         if (request.Status != (int)CaregiverVerificationRequestStatus.Pending)
             throw new InvalidOperationException("Chỉ có thể xử lý yêu cầu đang chờ duyệt.");
+        if (approved && request.RequestType == (int)VerificationRequestType.HealthCertificate &&
+            !request.VerificationDocuments.Any(document => !document.IsDeleted &&
+                document.DocumentType == (int)VerificationDocumentType.HealthCertificate &&
+                document.ExpiryDate >= DateTime.UtcNow.Date))
+            throw new InvalidOperationException("Giấy khám sức khỏe đã hết hiệu lực. Vui lòng từ chối và yêu cầu Caregiver gửi giấy mới.");
 
         var oldSnapshot = new
         {
@@ -179,6 +184,11 @@ public sealed class ModeratorVerificationService : IModeratorVerificationService
     private static string GetDisplayName(User user) =>
         $"{user.FirstName} {user.LastName}".Trim();
 
-    private static string GetRequestTypeLabel(int requestType) =>
-        requestType == (int)VerificationRequestType.Identity ? "danh tính" : "chứng chỉ";
+    private static string GetRequestTypeLabel(int requestType) => requestType switch
+    {
+        (int)VerificationRequestType.Identity => "danh tính",
+        (int)VerificationRequestType.Certificate => "chứng chỉ",
+        (int)VerificationRequestType.HealthCertificate => "giấy khám sức khỏe",
+        _ => "hồ sơ"
+    };
 }
