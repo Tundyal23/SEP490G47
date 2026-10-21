@@ -47,6 +47,18 @@ public sealed class CaregiverVerificationController : ControllerBase
         catch (InvalidOperationException exception) { return BadRequest(new { success = false, message = exception.Message }); }
     }
 
+    [HttpPost("health-certificate/draft")]
+    public async Task<IActionResult> CreateHealthCertificateDraft()
+    {
+        try
+        {
+            var result = await _service.CreateHealthCertificateDraftAsync(GetCurrentUserId());
+            return Ok(new { success = true, message = "Đã tạo yêu cầu xác minh giấy khám sức khỏe.", data = result });
+        }
+        catch (UnauthorizedAccessException exception) { return Forbidden(exception.Message); }
+        catch (InvalidOperationException exception) { return BadRequest(new { success = false, message = exception.Message }); }
+    }
+
     [HttpPost("{requestId:guid}/documents")]
     public async Task<IActionResult> UploadDocument(Guid requestId, [FromForm] UploadVerificationDocumentRequest request)
     {

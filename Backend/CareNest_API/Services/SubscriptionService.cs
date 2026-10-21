@@ -4,6 +4,7 @@ using CareNest_API.Helpers;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using CareNest_API.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Text;
@@ -809,8 +810,8 @@ namespace CareNest_API.Services;
         transaction.UpdatedBy = transaction.UserId;
         transaction.Description = appendCallbackMetadata(transaction.Description, transferContent, providerTransactionId);
 
-        var activated = await activateSubscriptionFromTransaction(transaction, nowUtc);
-        if (!activated)
+        var activation = await activateSubscriptionFromTransaction(transaction, nowUtc);
+        if (activation == null)
         {
             markTransactionFailed(transaction, nowUtc);
             await _subscriptionRepo.saveChanges();
@@ -820,7 +821,34 @@ namespace CareNest_API.Services;
             return result;
         }
 
-        await _subscriptionRepo.saveChanges();
+        try
+        {
+            await _subscriptionRepo.saveChanges();
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            _logger.LogInformation(
+                ex,
+                "Payment callback lost the concurrency race for transaction {TransactionId}.",
+                transaction.Id);
+
+            return await getConcurrentConfirmationResult(transaction.Id);
+        }
+        catch (DbUpdateException ex)
+        {
+            // The unique PaymentTransactionId index is the final database-level guard.
+            _logger.LogWarning(
+                ex,
+                "Payment callback hit a database constraint for transaction {TransactionId}.",
+                transaction.Id);
+
+            if (await _subscriptionRepo.hasAnySubscriptionLinkedToTransaction(transaction.Id))
+                return alreadyProcessedConfirmationResult(transaction.Id);
+
+            throw;
+        }
+
+        await notifySubscriptionActivated(transaction, activation);
 
         result.IsSuccess = true;
         result.SubscriptionActivated = true;
@@ -829,26 +857,23 @@ namespace CareNest_API.Services;
         return result;
     }
 
-    private async Task<bool> activateSubscriptionFromTransaction(Transaction transaction, DateTime nowUtc)
+    private async Task<SubscriptionActivation?> activateSubscriptionFromTransaction(Transaction transaction, DateTime nowUtc)
     {
-        if (await _subscriptionRepo.hasAnySubscriptionLinkedToTransaction(transaction.Id))
-            return true;
-
         var planCode = tryExtractPlanCode(transaction.Description);
         if (string.IsNullOrWhiteSpace(planCode))
-            return false;
+            return null;
 
         var planDto = await getPlanByCode(planCode);
         if (planDto == null)
-            return false;
+            return null;
 
         var plan = await _subscriptionRepo.findPlanById(planDto.Id);
         if (plan == null)
-            return false;
+            return null;
 
         var currentSubscription = await _subscriptionRepo.findCurrentSubscription(transaction.UserId, nowUtc);
         if (currentSubscription != null)
-            return false;
+            return null;
 
         var subscription = new UserSubscription
         {
@@ -865,16 +890,44 @@ namespace CareNest_API.Services;
 
         _subscriptionRepo.addUserSubscription(subscription);
 
-        await _notificationService.createNotification(
-            transaction.UserId,
-            $"Đăng ký gói {plan.Name} thành công",
-            $"Bạn đã thanh toán thành công gói {plan.Name}. Gói của bạn có hiệu lực đến {subscription.EndDate:dd/MM/yyyy}.",
-            NotificationTypes.SubscriptionPurchased,
-            subscription.Id,
-            "UserSubscription",
-            null);
+        return new SubscriptionActivation(subscription, plan.Name);
+    }
 
-        return true;
+    private async Task<TransferConfirmationResult> getConcurrentConfirmationResult(Guid transactionId)
+    {
+        if (await _subscriptionRepo.hasAnySubscriptionLinkedToTransaction(transactionId))
+            return alreadyProcessedConfirmationResult(transactionId);
+
+        throw new InvalidOperationException("Không thể hoàn tất giao dịch do có thay đổi đồng thời. Vui lòng thử lại.");
+    }
+
+    private static TransferConfirmationResult alreadyProcessedConfirmationResult(Guid transactionId) => new()
+    {
+        IsSuccess = true,
+        SubscriptionActivated = true,
+        TransactionId = transactionId,
+        Status = "ALREADY_PROCESSED",
+        Message = "Giao dịch đã được xử lý trước đó."
+    };
+
+    private async Task notifySubscriptionActivated(Transaction transaction, SubscriptionActivation activation)
+    {
+        try
+        {
+            await _notificationService.createNotification(
+                transaction.UserId,
+                $"Đăng ký gói {activation.PlanName} thành công",
+                $"Bạn đã thanh toán thành công gói {activation.PlanName}. Gói của bạn có hiệu lực đến {activation.Subscription.EndDate:dd/MM/yyyy}.",
+                NotificationTypes.SubscriptionPurchased,
+                activation.Subscription.Id,
+                "UserSubscription",
+                null);
+        }
+        catch (Exception ex)
+        {
+            // Payment state is already committed. A notification failure must not cause a gateway retry.
+            _logger.LogError(ex, "Payment succeeded but the subscription notification could not be created for transaction {TransactionId}.", transaction.Id);
+        }
     }
 
     private static void markTransactionFailed(Transaction transaction, DateTime nowUtc)
@@ -1357,5 +1410,7 @@ namespace CareNest_API.Services;
         public string Status { get; set; } = "";
         public string Message { get; set; } = "";
     }
+
+    private sealed record SubscriptionActivation(UserSubscription Subscription, string PlanName);
 }
 

@@ -7,6 +7,7 @@ public interface IVerificationRepository
     Task<CaregiverProfile?> GetCaregiverProfileByUserIdAsync(Guid userId);
     Task<CaregiverCertificate?> GetCertificateForCaregiverAsync(Guid certificateId, Guid caregiverProfileId);
     Task<bool> HasOpenRequestAsync(Guid caregiverProfileId, int requestType, Guid? caregiverCertificateId = null);
+    Task<bool> HasApprovedHealthCertificateAsync(Guid caregiverProfileId, DateTime todayUtc);
     Task<VerificationRequest?> GetRequestForCaregiverAsync(Guid requestId, Guid caregiverProfileId);
     Task<VerificationRequest?> GetRequestForModeratorAsync(Guid requestId);
     Task<List<VerificationRequest>> GetHistoryForCaregiverAsync(Guid caregiverProfileId);

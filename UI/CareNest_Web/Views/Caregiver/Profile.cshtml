@@ -1,6 +1,78 @@
 @model CareNest_Web.Models.Caregiver.CaregiverProfile
 @{
     ViewData["Title"] = "Hồ sơ Caregiver";
+    var displayName = string.Join(" ", new[] { Model.FirstName, Model.LastName }.Where(value => !string.IsNullOrWhiteSpace(value)));
+    if (string.IsNullOrWhiteSpace(displayName)) displayName = "Caregiver";
+    var initial = displayName[..1];
+    var skills = Model.Skills ?? [];
+    var availabilities = Model.Availabilities ?? [];
 }
-<div class="cn-page-head"><div><span class="cn-kicker">HỒ SƠ NGƯỜI CHĂM SÓC</span><h1>@Model.FirstName @Model.LastName</h1><p>@Model.City · @Model.VerificationStatus</p></div><a asp-action="EditProfile" class="btn btn-primary">Chỉnh sửa hồ sơ</a></div>
-<div class="row g-4"><div class="col-lg-8"><section class="cn-surface"><div class="d-flex align-items-center gap-3 mb-4">@if (!string.IsNullOrWhiteSpace(Model.AvatarUrl)) { <img src="@Model.AvatarUrl" alt="Ảnh đại diện" class="profile-avatar" /> } else { <span class="cn-avatar" style="width:70px;height:70px;font-size:2rem">@Model.FirstName.FirstOrDefault()</span> }<div><h2 class="mb-1">@Model.FirstName @Model.LastName</h2><p class="cn-muted mb-0">@Model.Email · @Model.PhoneNumber</p></div></div><h2>Giới thiệu</h2><p class="preline">@(Model.Bio ?? "Chưa có phần giới thiệu.")</p><div class="cn-detail-grid"><div><span>Kinh nghiệm</span><strong>@(Model.YearsOfExperience?.ToString() ?? "—") năm</strong></div><div><span>Khu vực</span><strong>@Model.District, @Model.City</strong></div><div><span>Mức giá mong muốn</span><strong>@(Model.ExpectedSalaryMin?.ToString("N0") ?? "—") – @(Model.ExpectedSalaryMax?.ToString("N0") ?? "—")</strong></div><div><span>Khoảng cách di chuyển</span><strong>@(Model.MaxTravelDistance?.ToString() ?? "—") km</strong></div></div></section><section class="cn-surface mt-4"><div class="d-flex justify-content-between"><h2>Kỹ năng</h2><a asp-action="Skills">Chỉnh sửa →</a></div>@if (Model.Skills.Count == 0) { <p>Chưa chọn kỹ năng.</p> } else { <div class="cn-chip-list">@foreach (var skill in Model.Skills) { <span class="cn-chip">@skill.SkillName</span> }</div> }</section><section class="cn-surface mt-4"><div class="d-flex justify-content-between"><h2>Lịch làm việc</h2><a asp-action="Schedule">Chỉnh sửa →</a></div><p>@Model.Availabilities.Count(slot => slot.IsAvailable) khung giờ đã chọn.</p></section></div><div class="col-lg-4"><aside class="cn-surface cn-sticky"><h2>Ảnh đại diện</h2><form asp-action="UploadAvatar" method="post" enctype="multipart/form-data" class="d-grid gap-2">@Html.AntiForgeryToken()<input type="file" name="file" class="form-control" accept="image/jpeg,image/png" required /><button type="submit" class="btn btn-outline-primary">Tải ảnh lên</button></form><hr /><div class="d-grid gap-2"><a asp-action="Skills" class="btn btn-outline-primary">Quản lý kỹ năng</a><a asp-action="Schedule" class="btn btn-outline-primary">Lịch làm việc</a><a asp-action="Discover" class="btn btn-primary">Tìm việc chăm sóc</a></div></aside></div></div>
+
+<section class="cn-profile-header">
+    @if (!string.IsNullOrWhiteSpace(Model.AvatarUrl))
+    {
+        <img src="@Model.AvatarUrl" alt="Ảnh đại diện" class="cn-profile-photo" />
+    }
+    else
+    {
+        <span class="cn-profile-photo cn-profile-placeholder" aria-hidden="true">@initial</span>
+    }
+    <div class="cn-profile-intro">
+        <span class="cn-kicker">HỒ SƠ NGƯỜI CHĂM SÓC</span>
+        <h1>@displayName</h1>
+        <p>@(Model.City ?? "Chưa có khu vực") · @(Model.VerificationStatus ?? "Chưa xác minh")</p>
+        <p>Giấy khám sức khỏe: @(Model.HasHealthCertificate ? "Đã duyệt và còn hiệu lực" : "Chưa có giấy được duyệt còn hiệu lực")</p>
+    </div>
+    <div class="cn-profile-actions">
+        <a asp-action="EditProfile" class="btn btn-primary">Chỉnh sửa hồ sơ</a>
+        <a asp-action="Verifications" class="btn btn-outline-primary">Xác minh hồ sơ</a>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="cn-surface">
+            <h2>Giới thiệu</h2>
+            <p class="preline">@(Model.Bio ?? "Chưa có phần giới thiệu.")</p>
+            <div class="cn-detail-grid">
+                <div><span>Email</span><strong>@(Model.Email ?? "Chưa có")</strong></div>
+                <div><span>Điện thoại</span><strong>@(Model.PhoneNumber ?? "Chưa có")</strong></div>
+                <div><span>Kinh nghiệm</span><strong>@(Model.YearsOfExperience?.ToString() ?? "—") năm</strong></div>
+                <div><span>Khu vực</span><strong>@string.Join(", ", new[] { Model.District, Model.City }.Where(value => !string.IsNullOrWhiteSpace(value)))</strong></div>
+                <div><span>Mức giá mong muốn</span><strong>@(Model.ExpectedSalaryMin?.ToString("N0") ?? "—") – @(Model.ExpectedSalaryMax?.ToString("N0") ?? "—")</strong></div>
+                <div><span>Khoảng cách di chuyển</span><strong>@(Model.MaxTravelDistance?.ToString() ?? "—") km</strong></div>
+            </div>
+        </section>
+        <section class="cn-surface mt-4">
+            <div class="d-flex justify-content-between"><h2>Kỹ năng</h2><a asp-action="Skills">Chỉnh sửa →</a></div>
+            @if (skills.Count == 0)
+            {
+                <p>Chưa chọn kỹ năng.</p>
+            }
+            else
+            {
+                <div class="cn-chip-list">@foreach (var skill in skills) { <span class="cn-chip">@skill.SkillName</span> }</div>
+            }
+        </section>
+        <section class="cn-surface mt-4">
+            <div class="d-flex justify-content-between"><h2>Lịch làm việc</h2><a asp-action="Schedule">Chỉnh sửa →</a></div>
+            <p>@availabilities.Count(slot => slot.IsAvailable) khung giờ đã chọn.</p>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <aside class="cn-surface cn-sticky">
+            <h2>Ảnh đại diện</h2>
+            <form asp-action="UploadAvatar" method="post" enctype="multipart/form-data" class="d-grid gap-2">
+                @Html.AntiForgeryToken()
+                <input type="file" name="file" class="form-control" accept="image/jpeg,image/png" required />
+                <button type="submit" class="btn btn-outline-primary">Tải ảnh lên</button>
+            </form>
+            <hr />
+            <div class="d-grid gap-2">
+                <a asp-action="Skills" class="btn btn-outline-primary">Quản lý kỹ năng</a>
+                <a asp-action="Schedule" class="btn btn-outline-primary">Lịch làm việc</a>
+                <a asp-action="Discover" class="btn btn-primary">Tìm việc chăm sóc</a>
+            </div>
+        </aside>
+    </div>
+</div>

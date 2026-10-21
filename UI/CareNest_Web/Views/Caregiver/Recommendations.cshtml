@@ -1,0 +1,9 @@
+@model CareNest_Web.Models.CaregiverRecommendationsPage
+@{
+    ViewData["Title"] = "Công việc gợi ý";
+}
+<div class="cn-browse-toolbar"><div class="cn-browse-tabs" aria-label="Chế độ tìm công việc"><a asp-action="Discover">Tất cả</a><a asp-action="Recommendations" class="active" aria-current="page">✦ Gợi ý thông minh</a></div><span class="cn-count">@Model.Items.Count gợi ý</span><a asp-action="Applications" class="btn btn-outline-primary btn-sm">Lịch sử ứng tuyển</a><a asp-action="Favorites" class="btn btn-outline-primary btn-sm">Công việc đã lưu</a><a asp-controller="Subscriptions" asp-action="Index" class="btn btn-outline-primary btn-sm">Gói đăng ký</a></div>
+<div class="cn-page-head"><div><span class="cn-kicker">DÀNH CHO CAREGIVER</span><h1>Công việc phù hợp</h1><p>Gợi ý được lấy từ Backend theo hồ sơ, kỹ năng và lịch rảnh của bạn.</p></div></div>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-warning">@Model.Error</div> }
+@if (Model.Items.Count == 0) { <div class="cn-empty"><h2>Chưa có công việc gợi ý</h2><p>Hoàn thiện hồ sơ và lịch rảnh, hoặc xem tất cả yêu cầu.</p><a asp-action="Discover" class="btn btn-primary">Xem tất cả</a></div> }
+else { <div class="cn-card-grid">@foreach (var item in Model.Items) { <article class="cn-job-card"><span class="cn-pill">Phù hợp @item.Score.Overall.ToString("0.#")%</span><h2><a asp-action="Request" asp-route-id="@item.CareRequestId">@item.Title</a></h2><p>@item.District, @item.City</p><p class="clamp-2">@item.Description</p><div class="cn-job-meta"><span>@(item.RateMin?.ToString("N0") ?? "Thỏa thuận") – @(item.RateMax?.ToString("N0") ?? "Thỏa thuận")</span></div>@if (item.Reasons.Count > 0) { <p class="cn-muted small">@string.Join(" · ", item.Reasons)</p> }<a asp-action="Request" asp-route-id="@item.CareRequestId" class="btn btn-outline-primary w-100">Xem chi tiết</a></article> }</div> }

@@ -1,0 +1,17 @@
+@model CareNest_Web.Models.FamilyRecommendationsPage
+@{
+    ViewData["Title"] = "Caregiver gợi ý";
+}
+<div class="cn-browse-toolbar">
+    <div class="cn-browse-tabs" aria-label="Chế độ tìm Caregiver"><a asp-action="Index">Tất cả</a><a asp-action="Recommendations" class="active" aria-current="page">✦ Gợi ý thông minh</a></div>
+    <form asp-action="Recommendations" method="get" class="cn-filter-bar">
+        <label><span>Yêu cầu chăm sóc</span><select name="careRequestId" class="form-select" aria-label="Chọn yêu cầu chăm sóc" onchange="this.form.submit()"><option value="">Chọn yêu cầu chăm sóc</option>@foreach (var request in Model.CareRequests) { <option value="@request.Id" selected="@(Model.SelectedCareRequestId == request.Id)">@request.Title</option> }</select></label>
+        <noscript><button type="submit" class="btn btn-primary">Xem gợi ý</button></noscript>
+    </form>
+    <span class="cn-count">@Model.Items.Count gợi ý</span><a asp-controller="Subscriptions" asp-action="Index" class="btn btn-outline-primary btn-sm">Gói đăng ký</a>
+</div>
+<div class="cn-page-head"><div><span class="cn-kicker">DÀNH CHO GIA ĐÌNH</span><h1>Caregiver phù hợp</h1><p>Gợi ý được lấy từ Backend theo yêu cầu chăm sóc bạn chọn.</p></div></div>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-warning">@Model.Error</div> }
+@if (Model.CareRequests.Count == 0) { <div class="cn-empty"><h2>Chưa có yêu cầu chăm sóc</h2><p>Tạo yêu cầu để nhận gợi ý Caregiver.</p><a asp-controller="CareRequests" asp-action="Create" class="btn btn-primary">Tạo yêu cầu</a></div> }
+else if (Model.Items.Count == 0) { <div class="cn-empty"><h2>Chưa có gợi ý</h2><p>Thử chọn một yêu cầu khác hoặc tìm trong tất cả Caregiver.</p><a asp-action="Index" class="btn btn-outline-primary">Xem tất cả</a></div> }
+else { <div class="cn-card-grid">@foreach (var item in Model.Items) { <article class="cn-job-card"><span class="cn-pill">Phù hợp @item.Score.Overall.ToString("0.#")%</span><h2><a asp-action="Detail" asp-route-id="@item.CaregiverProfileId">@item.FullName</a></h2><p>@item.District, @item.City</p><p class="clamp-2">@(item.Bio ?? "Người chăm sóc trên CareNest")</p><div class="cn-job-meta"><span>@(item.YearsOfExperience?.ToString() ?? "—") năm kinh nghiệm</span><span>⭐ @(item.AverageRating?.ToString("0.0") ?? "—")</span></div>@if (item.Reasons.Count > 0) { <p class="cn-muted small">@string.Join(" · ", item.Reasons)</p> }<a asp-action="Detail" asp-route-id="@item.CaregiverProfileId" class="btn btn-outline-primary w-100">Xem hồ sơ</a></article> }</div> }

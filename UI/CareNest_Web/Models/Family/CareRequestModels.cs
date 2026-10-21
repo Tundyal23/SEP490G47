@@ -72,6 +72,11 @@ public sealed class CareRequestListViewModel
 {
     public IReadOnlyList<CareRequestDto> Items { get; init; } = [];
     public string? Error { get; init; }
+    public string? Search { get; init; }
+    public string? Filter { get; init; }
+    public int TotalCount { get; init; }
+    public int PendingCount { get; init; }
+    public int ApprovedCount { get; init; }
 }
 
 public sealed class CareRequestForm : IValidatableObject

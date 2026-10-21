@@ -78,10 +78,11 @@ public sealed class CareNestApiClient(HttpClient client)
             session.AccessToken, cancellationToken, file);
 
     public Task<ApiResult<object>> UploadVerificationDocumentAsync(WebSession session, Guid requestId,
-        IFormFile file, int documentType, DateTime? expiryDate, CancellationToken cancellationToken)
+        IFormFile file, int documentType, DateTime? expiryDate, DateTime? issueDate, CancellationToken cancellationToken)
     {
         var fields = new Dictionary<string, string> { ["documentType"] = documentType.ToString() };
         if (expiryDate.HasValue) fields["expiryDate"] = expiryDate.Value.ToString("yyyy-MM-dd");
+        if (issueDate.HasValue) fields["issueDate"] = issueDate.Value.ToString("yyyy-MM-dd");
         return SendAsync<object>(HttpMethod.Post, $"api/caregiver-verifications/{requestId}/documents",
             null, session.AccessToken, cancellationToken, file, fields);
     }
@@ -91,21 +92,39 @@ public sealed class CareNestApiClient(HttpClient client)
         SendAsync<object>(HttpMethod.Post, $"api/care-tasks/occurrences/{occurrenceId}/evidences",
             null, session.AccessToken, cancellationToken, file);
 
+    public Task<ApiResult<object>> ReportWithMediaAsync(WebSession session, string path, string reason,
+        string? evidence, IReadOnlyList<IFormFile> files, CancellationToken cancellationToken) =>
+        SendAsync<object>(HttpMethod.Post, path, null, session.AccessToken, cancellationToken,
+            fields: new Dictionary<string, string> { ["reason"] = reason, ["evidence"] = evidence ?? string.Empty },
+            files: files);
+
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body,
         string? accessToken, CancellationToken cancellationToken, IFormFile? file = null,
-        IReadOnlyDictionary<string, string>? fields = null)
+        IReadOnlyDictionary<string, string>? fields = null, IReadOnlyList<IFormFile>? files = null)
     {
         var watch = Stopwatch.StartNew();
         int? statusCode = null;
         try
         {
             using var request = new HttpRequestMessage(method, path);
-            if (file is not null)
+            if (file is not null || files is not null)
             {
                 var multipart = new MultipartFormDataContent();
-                var fileContent = new StreamContent(file.OpenReadStream());
-                fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(file.ContentType);
-                multipart.Add(fileContent, "file", file.FileName);
+                if (file is not null)
+                {
+                    var fileContent = new StreamContent(file.OpenReadStream());
+                    if (!string.IsNullOrWhiteSpace(file.ContentType))
+                        fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(file.ContentType);
+                    multipart.Add(fileContent, "file", file.FileName);
+                }
+                if (files is not null)
+                    foreach (var item in files)
+                    {
+                        var content = new StreamContent(item.OpenReadStream());
+                        if (!string.IsNullOrWhiteSpace(item.ContentType))
+                            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(item.ContentType);
+                        multipart.Add(content, "files", item.FileName);
+                    }
                 if (fields is not null)
                     foreach (var field in fields) multipart.Add(new StringContent(field.Value), field.Key);
                 request.Content = multipart;

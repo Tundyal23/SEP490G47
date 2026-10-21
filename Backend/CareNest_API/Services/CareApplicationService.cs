@@ -35,11 +35,13 @@ public class CareApplicationService : ICareApplicationService
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var hasApprovedCertificate = await _repository.HasApprovedCertificateAsync(caregiver.Id, today);
-        if (caregiver.VerificationStatus != (int)VerificationStatus.Approved || !hasApprovedCertificate)
+        var hasApprovedHealthCertificate = await _repository.HasApprovedHealthCertificateAsync(caregiver.Id, DateTime.UtcNow.Date);
+        if (caregiver.VerificationStatus != (int)VerificationStatus.Approved ||
+            !hasApprovedCertificate || !hasApprovedHealthCertificate)
         {
             return FailApply(
                 "MISSING_REQUIRED_VERIFICATIONS",
-                "Bạn cần hoàn tất xác minh hồ sơ và có ít nhất một chứng chỉ còn hiệu lực đã được xác minh trước khi ứng tuyển.");
+                "Bạn cần xác minh CCCD, giấy khám sức khỏe còn hiệu lực và ít nhất một chứng chỉ đã được duyệt trước khi ứng tuyển.");
         }
 
         var careRequest = await _repository.GetCareRequestForApplyAsync(careRequestId);

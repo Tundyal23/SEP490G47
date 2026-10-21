@@ -1,4 +1,5 @@
 using CareNest_API.Data;
+using CareNest_API.Enums;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,17 @@ public class CareApplicationRepository : ICareApplicationRepository
             !certificate.IsDeleted &&
             certificate.VerificationStatus == 2 &&
             (!certificate.ExpiryDate.HasValue || certificate.ExpiryDate.Value >= today));
+
+    public Task<bool> HasApprovedHealthCertificateAsync(Guid caregiverProfileId, DateTime todayUtc) =>
+        _db.VerificationRequests.AnyAsync(request =>
+            request.CaregiverProfileId == caregiverProfileId &&
+            !request.IsDeleted &&
+            request.RequestType == (int)VerificationRequestType.HealthCertificate &&
+            request.Status == (int)CaregiverVerificationRequestStatus.Approved &&
+            request.VerificationDocuments.Any(document =>
+                !document.IsDeleted &&
+                document.DocumentType == (int)VerificationDocumentType.HealthCertificate &&
+                document.ExpiryDate >= todayUtc));
 
     public Task<CareRequest?> GetCareRequestForApplyAsync(Guid careRequestId) =>
         _db.CareRequests

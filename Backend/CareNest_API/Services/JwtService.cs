@@ -82,8 +82,10 @@ namespace CareNest_API.Services;
                 ValidateLifetime = false
             }, out _);
 
-            var userIdStr = principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-            var jwtId = principal.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
+            var userIdStr = principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
+                ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var jwtId = principal.FindFirst(JwtRegisteredClaimNames.Jti)?.Value
+                ?? principal.FindFirst(ClaimTypes.SerialNumber)?.Value;
 
             var userId = userIdStr != null ? Guid.Parse(userIdStr) : (Guid?)null;
             return (userId, jwtId);

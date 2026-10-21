@@ -4,6 +4,16 @@ namespace CareNest_Web.Services;
 
 public sealed class FamilyApiService(CareNestApiClient api, AuthSessionService auth)
 {
+    public async Task<ApiResult<object>> ReportWithMediaAsync(string path, string reason, string? evidence,
+        IReadOnlyList<IFormFile> files, CancellationToken cancellationToken)
+    {
+        var session = await auth.GetValidAsync(cancellationToken);
+        if (session is null) return new ApiResult<object> { StatusCode = 401, Message = "Phiên đăng nhập đã hết hạn." };
+        var result = await api.ReportWithMediaAsync(session, path, reason, evidence, files, cancellationToken);
+        if (result.StatusCode != 401) return result;
+        session = await auth.RefreshAsync(session, cancellationToken);
+        return session is null ? result : await api.ReportWithMediaAsync(session, path, reason, evidence, files, cancellationToken);
+    }
     public async Task<ApiResult<object>> UploadCareTaskEvidenceAsync(Guid occurrenceId, IFormFile file,
         CancellationToken cancellationToken)
     {
@@ -25,17 +35,17 @@ public sealed class FamilyApiService(CareNestApiClient api, AuthSessionService a
         return session is null ? result : await api.DownloadAgreementAsync(session, contractId, cancellationToken);
     }
     public async Task<ApiResult<object>> UploadVerificationDocumentAsync(Guid requestId, IFormFile file,
-        int documentType, DateTime? expiryDate, CancellationToken cancellationToken)
+        int documentType, DateTime? expiryDate, DateTime? issueDate, CancellationToken cancellationToken)
     {
         var session = await auth.GetValidAsync(cancellationToken);
         if (session is null) return new ApiResult<object> { StatusCode = 401, Message = "Phiên đăng nhập đã hết hạn." };
         var result = await api.UploadVerificationDocumentAsync(session, requestId, file,
-            documentType, expiryDate, cancellationToken);
+            documentType, expiryDate, issueDate, cancellationToken);
         if (result.StatusCode != 401) return result;
         session = await auth.RefreshAsync(session, cancellationToken);
         if (session is null) return result;
         return await api.UploadVerificationDocumentAsync(session, requestId, file,
-            documentType, expiryDate, cancellationToken);
+            documentType, expiryDate, issueDate, cancellationToken);
     }
 
     public async Task<ApiResult<string>> UploadAvatarAsync(IFormFile file, CancellationToken cancellationToken)
