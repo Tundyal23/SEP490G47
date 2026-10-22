@@ -25,6 +25,18 @@ public sealed class CaregiverCareRequestDiscoveryQuery
     [Range(0, 3)]
     public int? TimeSlot { get; set; }
 
+    [Range(-90, 90)]
+    public double? MinLat { get; set; }
+
+    [Range(-90, 90)]
+    public double? MaxLat { get; set; }
+
+    [Range(-180, 180)]
+    public double? MinLng { get; set; }
+
+    [Range(-180, 180)]
+    public double? MaxLng { get; set; }
+
     public string? SortBy { get; set; } = "newest";
 
     [Range(1, int.MaxValue)]
@@ -62,6 +74,7 @@ public class CaregiverCareRequestDiscoveryItemResponse
     public int NumberOfElders { get; set; }
     public string? City { get; set; }
     public string? District { get; set; }
+    public string? Location { get; set; }
     public decimal? Latitude { get; set; }
     public decimal? Longitude { get; set; }
     public int? MinCaregiverAge { get; set; }
@@ -75,6 +88,10 @@ public class CaregiverCareRequestDiscoveryItemResponse
     public string? ApplicationStatusLabel { get; set; }
     public bool CanApply { get; set; }
     public bool IsFavorite { get; set; }
+    public bool IsOwner { get; set; }
+    public int Status { get; set; }
+    public int ModerationStatus { get; set; }
+    public int ApplicationCount { get; set; }
 }
 
 public sealed class CaregiverCareRequestDiscoveryDetailResponse : CaregiverCareRequestDiscoveryItemResponse

@@ -6,7 +6,10 @@ namespace CareNest_API.Services;
 
 internal static class CaregiverCareRequestDiscoveryMapper
 {
-    public static CaregiverCareRequestDiscoveryItemResponse MapItem(CareRequest request, bool isFavorite)
+    public static CaregiverCareRequestDiscoveryItemResponse MapItem(
+        CareRequest request,
+        bool isFavorite,
+        Guid? currentUserId = null)
     {
         var application = request.CareApplications.FirstOrDefault();
         var applicationStatus = application?.Status;
@@ -23,6 +26,7 @@ internal static class CaregiverCareRequestDiscoveryMapper
             NumberOfElders = request.NumberOfElders ?? 0,
             City = request.City,
             District = request.District,
+            Location = request.Location,
             Latitude = request.Latitude,
             Longitude = request.Longitude,
             MinCaregiverAge = request.MinCaregiverAge,
@@ -56,13 +60,20 @@ internal static class CaregiverCareRequestDiscoveryMapper
             ApplicationStatus = applicationStatus,
             ApplicationStatusLabel = applicationStatus.HasValue ? GetApplicationStatusLabel(applicationStatus.Value) : null,
             CanApply = !applicationStatus.HasValue || applicationStatus.Value == (int)CareApplicationStatus.Withdrawn,
-            IsFavorite = isFavorite
+            IsFavorite = isFavorite,
+            IsOwner = currentUserId.HasValue && request.FamilyProfile?.UserId == currentUserId.Value,
+            Status = request.Status,
+            ModerationStatus = request.ModerationStatus,
+            ApplicationCount = request.CareApplications.Count(application => !application.IsDeleted)
         };
     }
 
-    public static CaregiverCareRequestDiscoveryDetailResponse MapDetail(CareRequest request, bool isFavorite)
+    public static CaregiverCareRequestDiscoveryDetailResponse MapDetail(
+        CareRequest request,
+        bool isFavorite,
+        Guid? currentUserId = null)
     {
-        var item = MapItem(request, isFavorite);
+        var item = MapItem(request, isFavorite, currentUserId);
         return new CaregiverCareRequestDiscoveryDetailResponse
         {
             Id = item.Id,
@@ -76,6 +87,7 @@ internal static class CaregiverCareRequestDiscoveryMapper
             NumberOfElders = item.NumberOfElders,
             City = item.City,
             District = item.District,
+            Location = item.Location,
             Latitude = item.Latitude,
             Longitude = item.Longitude,
             MinCaregiverAge = item.MinCaregiverAge,
@@ -88,7 +100,11 @@ internal static class CaregiverCareRequestDiscoveryMapper
             ApplicationStatus = item.ApplicationStatus,
             ApplicationStatusLabel = item.ApplicationStatusLabel,
             CanApply = item.CanApply,
-            IsFavorite = item.IsFavorite
+            IsFavorite = item.IsFavorite,
+            IsOwner = item.IsOwner,
+            Status = item.Status,
+            ModerationStatus = item.ModerationStatus,
+            ApplicationCount = item.ApplicationCount
         };
     }
 

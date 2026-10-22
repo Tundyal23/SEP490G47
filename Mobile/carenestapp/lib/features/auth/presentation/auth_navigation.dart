@@ -1,29 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../../home/presentation/home_page.dart';
 import '../../moderator/presentation/moderator_shell.dart';
+import '../models/authenticated_user.dart';
 import '../models/auth_result.dart';
-import 'welcome_screen.dart';
 
 void navigateAfterAuthentication(BuildContext context, AuthResult result) {
   final user = result.data?['user'];
   final userData = user is Map<String, dynamic> ? user : null;
-  final firstName = userData?['firstName']?.toString().trim() ?? '';
-  final lastName = userData?['lastName']?.toString().trim() ?? '';
-  final name = [firstName, lastName].where((part) => part.isNotEmpty).join(' ');
-  final displayName = name.isNotEmpty
-      ? name
-      : userData?['email']?.toString() ?? 'bạn';
+  if (userData == null) return;
+  final authenticatedUser = AuthenticatedUser.fromJson(userData);
 
-  final roles = userData?['roles'] is List
-      ? (userData!['roles'] as List)
-            .map((role) => role.toString().toLowerCase())
-            .toSet()
-      : <String>{};
-
-  if (roles.contains('moderator')) {
+  if (authenticatedUser.hasRole('moderator')) {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) => ModeratorShell(moderatorName: displayName),
+        builder: (_) =>
+            ModeratorShell(moderatorName: authenticatedUser.displayName),
       ),
       (_) => false,
     );
@@ -31,7 +23,7 @@ void navigateAfterAuthentication(BuildContext context, AuthResult result) {
   }
 
   Navigator.of(context).pushAndRemoveUntil(
-    MaterialPageRoute(builder: (_) => WelcomeScreen(fullName: displayName)),
+    MaterialPageRoute(builder: (_) => HomePage(user: authenticatedUser)),
     (_) => false,
   );
 }

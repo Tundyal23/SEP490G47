@@ -7,8 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace CareNest_API.Controllers;
 
 [ApiController]
-[Authorize(Roles = "Caregiver")]
+[Authorize(Roles = "Family,Caregiver")]
 [Route("api/caregiver/care-requests")]
+[Route("api/care-requests/discover")]
 public sealed class CaregiverCareRequestDiscoveryController(
     ICaregiverCareRequestDiscoveryService discoveryService) : ControllerBase
 {

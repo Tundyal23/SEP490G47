@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_config.dart';
+import '../models/authenticated_user.dart';
 import '../models/auth_result.dart';
 
 class AuthService {
@@ -14,6 +15,24 @@ class AuthService {
   final http.Client _client;
 
   Future<void> logout() => _clearSession();
+
+  Future<AuthenticatedUser?> restoreUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    final accessToken = prefs.getString('access_token');
+    final rawUser = prefs.getString('auth_user');
+    if (accessToken == null || accessToken.isEmpty || rawUser == null) {
+      return null;
+    }
+
+    try {
+      final decoded = jsonDecode(rawUser);
+      if (decoded is! Map<String, dynamic>) return null;
+      return AuthenticatedUser.fromJson(decoded);
+    } on FormatException {
+      await _clearSession();
+      return null;
+    }
+  }
 
   Future<AuthResult> login({
     required String email,

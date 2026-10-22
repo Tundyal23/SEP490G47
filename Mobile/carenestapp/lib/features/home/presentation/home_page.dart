@@ -2,20 +2,26 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/carenest_brand.dart';
+import '../../auth/data/auth_service.dart';
+import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../auth/presentation/register_screen.dart';
 import '../../faq/presentation/faq_page.dart';
+import '../../jobs/presentation/jobs_page.dart';
 import '../data/home_caregiver_service.dart';
 import '../models/home_caregiver.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.user});
+
+  final AuthenticatedUser? user;
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
+  final _authService = AuthService();
   final _caregiverService = HomeCaregiverService();
   final _scrollController = ScrollController();
   final _heroKey = GlobalKey();
@@ -62,6 +68,41 @@ class _HomePageState extends State<HomePage> {
         .push(MaterialPageRoute<void>(builder: (_) => const FaqPage()));
   }
 
+  void _openJobs() {
+    final user = widget.user;
+    if (user == null) {
+      _openLogin();
+      return;
+    }
+    if (!user.hasRole('family') && !user.hasRole('caregiver')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Trang tìm công việc chỉ dành cho gia đình và người chăm sóc.',
+          ),
+        ),
+      );
+      return;
+    }
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => JobsPage(user: user)));
+  }
+
+  void _showComingSoon(String feature) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$feature đang được hoàn thiện.')));
+  }
+
+  Future<void> _logout() async {
+    await _authService.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const HomePage()),
+      (_) => false,
+    );
+  }
+
   Future<void> _scrollTo(GlobalKey key) async {
     final sectionContext = key.currentContext;
     if (sectionContext == null) return;
@@ -95,10 +136,14 @@ class _HomePageState extends State<HomePage> {
         child: Column(
           children: [
             _HomeHeader(
+              user: widget.user,
               activeSection: _activeSection,
               onLogin: _openLogin,
               onRegister: _openRegister,
+              onFindJobs: widget.user == null ? _openLogin : _openJobs,
               onOpenFaq: _openFaq,
+              onLogout: _logout,
+              onAccountAction: _showComingSoon,
               onNavigate: (section) {
                 setState(() => _activeSection = section);
                 final key = switch (section) {
@@ -156,18 +201,26 @@ enum _HomeSection { home, caregivers, process, blog, faq }
 
 class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
+    required this.user,
     required this.activeSection,
     required this.onLogin,
     required this.onRegister,
+    required this.onFindJobs,
     required this.onNavigate,
     required this.onOpenFaq,
+    required this.onLogout,
+    required this.onAccountAction,
   });
 
+  final AuthenticatedUser? user;
   final _HomeSection activeSection;
   final VoidCallback onLogin;
   final VoidCallback onRegister;
+  final VoidCallback onFindJobs;
   final ValueChanged<_HomeSection> onNavigate;
   final VoidCallback onOpenFaq;
+  final Future<void> Function() onLogout;
+  final ValueChanged<String> onAccountAction;
 
   @override
   Widget build(BuildContext context) {
@@ -205,14 +258,18 @@ class _HomeHeader extends StatelessWidget {
                   child: _DesktopNavigationBar(
                     activeSection: activeSection,
                     onNavigate: onNavigate,
+                    onFindJobs: onFindJobs,
                     onOpenFaq: onOpenFaq,
                   ),
                 ),
                 Align(
                   alignment: Alignment.centerRight,
                   child: _HeaderActions(
+                    user: user,
                     onLogin: onLogin,
                     onRegister: onRegister,
+                    onLogout: onLogout,
+                    onAccountAction: onAccountAction,
                   ),
                 ),
               ],
@@ -229,6 +286,8 @@ class _HomeHeader extends StatelessWidget {
                 onSelected: (section) {
                   if (section == _HomeSection.faq) {
                     onOpenFaq();
+                  } else if (section == _HomeSection.process) {
+                    onFindJobs();
                   } else {
                     onNavigate(section);
                   }
@@ -239,12 +298,12 @@ class _HomeHeader extends StatelessWidget {
                     child: Text('Trang chủ'),
                   ),
                   PopupMenuItem(
-                    value: _HomeSection.caregivers,
-                    child: Text('Tìm người chăm sóc'),
+                    value: _HomeSection.process,
+                    child: Text('Tìm công việc'),
                   ),
                   PopupMenuItem(
-                    value: _HomeSection.process,
-                    child: Text('Cách hoạt động'),
+                    value: _HomeSection.caregivers,
+                    child: Text('Tìm người chăm sóc'),
                   ),
                   PopupMenuItem(value: _HomeSection.blog, child: Text('Blog')),
                   PopupMenuItem(
@@ -253,7 +312,7 @@ class _HomeHeader extends StatelessWidget {
                   ),
                 ],
               ),
-              if (!compact)
+              if (user == null && !compact)
                 TextButton(
                   onPressed: onLogin,
                   child: const Text(
@@ -265,21 +324,29 @@ class _HomeHeader extends StatelessWidget {
                   ),
                 ),
               const SizedBox(width: 6),
-              FilledButton(
-                onPressed: onRegister,
-                style: FilledButton.styleFrom(
-                  backgroundColor: CareNestColors.forest,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 15 : 21,
-                    vertical: 15,
+              if (user == null)
+                FilledButton(
+                  onPressed: compact ? onLogin : onRegister,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: CareNestColors.forest,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 15 : 21,
+                      vertical: 15,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
                   ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                  ),
+                  child: Text(compact ? 'Bắt đầu' : 'Đăng ký'),
+                )
+              else
+                _AuthenticatedHeaderActions(
+                  user: user!,
+                  compact: true,
+                  onLogout: onLogout,
+                  onAccountAction: onAccountAction,
                 ),
-                child: Text(compact ? 'Bắt đầu' : 'Đăng ký'),
-              ),
             ],
           );
         },
@@ -292,11 +359,13 @@ class _DesktopNavigationBar extends StatelessWidget {
   const _DesktopNavigationBar({
     required this.activeSection,
     required this.onNavigate,
+    required this.onFindJobs,
     required this.onOpenFaq,
   });
 
   final _HomeSection activeSection;
   final ValueChanged<_HomeSection> onNavigate;
+  final VoidCallback onFindJobs;
   final VoidCallback onOpenFaq;
 
   @override
@@ -323,15 +392,11 @@ class _DesktopNavigationBar extends StatelessWidget {
             active: activeSection == _HomeSection.home,
             onTap: () => onNavigate(_HomeSection.home),
           ),
+          _HeaderLink(label: 'Tìm công việc', onTap: onFindJobs),
           _HeaderLink(
             label: 'Tìm người chăm sóc',
             active: activeSection == _HomeSection.caregivers,
             onTap: () => onNavigate(_HomeSection.caregivers),
-          ),
-          _HeaderLink(
-            label: 'Cách hoạt động',
-            active: activeSection == _HomeSection.process,
-            onTap: () => onNavigate(_HomeSection.process),
           ),
           _HeaderLink(
             label: 'Blog',
@@ -346,13 +411,30 @@ class _DesktopNavigationBar extends StatelessWidget {
 }
 
 class _HeaderActions extends StatelessWidget {
-  const _HeaderActions({required this.onLogin, required this.onRegister});
+  const _HeaderActions({
+    required this.user,
+    required this.onLogin,
+    required this.onRegister,
+    required this.onLogout,
+    required this.onAccountAction,
+  });
 
+  final AuthenticatedUser? user;
   final VoidCallback onLogin;
   final VoidCallback onRegister;
+  final Future<void> Function() onLogout;
+  final ValueChanged<String> onAccountAction;
 
   @override
   Widget build(BuildContext context) {
+    if (user != null) {
+      return _AuthenticatedHeaderActions(
+        user: user!,
+        onLogout: onLogout,
+        onAccountAction: onAccountAction,
+      );
+    }
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -383,6 +465,283 @@ class _HeaderActions extends StatelessWidget {
     );
   }
 }
+
+enum _AccountAction {
+  messages,
+  notifications,
+  profile,
+  changePassword,
+  subscription,
+  careRequests,
+  bookings,
+  contracts,
+  reviews,
+  favorites,
+  applications,
+  verification,
+  chooseRole,
+  logout,
+}
+
+class _AuthenticatedHeaderActions extends StatelessWidget {
+  const _AuthenticatedHeaderActions({
+    required this.user,
+    required this.onLogout,
+    required this.onAccountAction,
+    this.compact = false,
+  });
+
+  final AuthenticatedUser user;
+  final Future<void> Function() onLogout;
+  final ValueChanged<String> onAccountAction;
+  final bool compact;
+
+  void _handle(_AccountAction action) {
+    if (action == _AccountAction.logout) {
+      onLogout();
+      return;
+    }
+    onAccountAction(_actionLabel(action));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!compact) ...[
+          _AccountIconButton(
+            icon: Icons.chat_bubble_outline_rounded,
+            tooltip: 'Tin nhắn',
+            onPressed: () => _handle(_AccountAction.messages),
+          ),
+          const SizedBox(width: 7),
+          _AccountIconButton(
+            icon: Icons.notifications_none_rounded,
+            tooltip: 'Thông báo',
+            onPressed: () => _handle(_AccountAction.notifications),
+          ),
+          const SizedBox(width: 9),
+        ],
+        PopupMenuButton<_AccountAction>(
+          tooltip: 'Mở menu tài khoản',
+          onSelected: _handle,
+          offset: const Offset(0, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          itemBuilder: (_) => _accountMenuItems(user),
+          child: Container(
+            padding: EdgeInsets.fromLTRB(6, 6, compact ? 6 : 11, 6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: CareNestColors.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _UserAvatar(user: user, size: 34),
+                if (!compact) ...[
+                  const SizedBox(width: 9),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 128),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: CareNestColors.ink,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          user.roleLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: CareNestColors.muted,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.expand_more_rounded,
+                    size: 18,
+                    color: CareNestColors.muted,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AccountIconButton extends StatelessWidget {
+  const _AccountIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: tooltip,
+      icon: Icon(icon, size: 21),
+      color: CareNestColors.ink,
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.white,
+        side: const BorderSide(color: CareNestColors.border),
+      ),
+    );
+  }
+}
+
+class _UserAvatar extends StatelessWidget {
+  const _UserAvatar({required this.user, required this.size});
+
+  final AuthenticatedUser user;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: [CareNestColors.forest, Color(0xFF79A981)],
+        ),
+      ),
+      child: Text(
+        user.initial,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+
+    final avatarUrl = user.avatarUrl;
+    if (avatarUrl == null) return fallback;
+    return ClipOval(
+      child: Image.network(
+        avatarUrl,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
+      ),
+    );
+  }
+}
+
+List<PopupMenuEntry<_AccountAction>> _accountMenuItems(AuthenticatedUser user) {
+  final items = <PopupMenuEntry<_AccountAction>>[
+    _accountMenuItem(_AccountAction.profile, Icons.person_outline_rounded),
+    if (!user.isGoogleAccount)
+      _accountMenuItem(_AccountAction.changePassword, Icons.password_rounded),
+    _accountMenuItem(
+      _AccountAction.subscription,
+      Icons.workspace_premium_outlined,
+    ),
+  ];
+
+  if (user.hasRole('family')) {
+    items.addAll([
+      _accountMenuItem(_AccountAction.careRequests, Icons.assignment_outlined),
+      _accountMenuItem(_AccountAction.bookings, Icons.event_note_outlined),
+      _accountMenuItem(_AccountAction.contracts, Icons.folder_outlined),
+      _accountMenuItem(_AccountAction.reviews, Icons.star_outline_rounded),
+      _accountMenuItem(_AccountAction.favorites, Icons.favorite_border_rounded),
+    ]);
+  } else if (user.hasRole('caregiver')) {
+    items.addAll([
+      _accountMenuItem(
+        _AccountAction.applications,
+        Icons.work_history_outlined,
+      ),
+      _accountMenuItem(_AccountAction.bookings, Icons.event_note_outlined),
+      _accountMenuItem(_AccountAction.contracts, Icons.folder_outlined),
+      _accountMenuItem(
+        _AccountAction.verification,
+        Icons.verified_user_outlined,
+      ),
+    ]);
+  } else if (user.roles.isEmpty) {
+    items.add(
+      _accountMenuItem(_AccountAction.chooseRole, Icons.switch_account_rounded),
+    );
+  }
+
+  items.add(const PopupMenuDivider());
+  items.add(
+    _accountMenuItem(
+      _AccountAction.logout,
+      Icons.logout_rounded,
+      destructive: true,
+    ),
+  );
+  return items;
+}
+
+PopupMenuItem<_AccountAction> _accountMenuItem(
+  _AccountAction action,
+  IconData icon, {
+  bool destructive = false,
+}) {
+  final color = destructive ? Colors.red.shade600 : CareNestColors.ink;
+  return PopupMenuItem(
+    value: action,
+    child: Row(
+      children: [
+        Icon(icon, size: 19, color: color),
+        const SizedBox(width: 11),
+        Text(
+          _actionLabel(action),
+          style: TextStyle(color: color, fontWeight: FontWeight.w600),
+        ),
+      ],
+    ),
+  );
+}
+
+String _actionLabel(_AccountAction action) => switch (action) {
+  _AccountAction.messages => 'Tin nhắn',
+  _AccountAction.notifications => 'Thông báo',
+  _AccountAction.profile => 'Hồ sơ cá nhân',
+  _AccountAction.changePassword => 'Đổi mật khẩu',
+  _AccountAction.subscription => 'Gói của tôi',
+  _AccountAction.careRequests => 'Yêu cầu chăm sóc',
+  _AccountAction.bookings => 'Lịch sử đặt lịch',
+  _AccountAction.contracts => 'Quản lý hợp đồng',
+  _AccountAction.reviews => 'Đánh giá của tôi',
+  _AccountAction.favorites => 'Người chăm sóc yêu thích',
+  _AccountAction.applications => 'Lịch sử ứng tuyển',
+  _AccountAction.verification => 'Xác minh hồ sơ',
+  _AccountAction.chooseRole => 'Chọn vai trò',
+  _AccountAction.logout => 'Đăng xuất',
+};
 
 class _HeaderLink extends StatelessWidget {
   const _HeaderLink({

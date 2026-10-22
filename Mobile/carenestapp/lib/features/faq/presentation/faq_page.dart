@@ -309,13 +309,10 @@ class _FaqHeader extends StatelessWidget {
                   },
                   itemBuilder: (_) => const [
                     PopupMenuItem(value: 'home', child: Text('Trang chủ')),
+                    PopupMenuItem(value: 'jobs', child: Text('Tìm công việc')),
                     PopupMenuItem(
                       value: 'caregiver',
                       child: Text('Tìm người chăm sóc'),
-                    ),
-                    PopupMenuItem(
-                      value: 'process',
-                      child: Text('Cách hoạt động'),
                     ),
                     PopupMenuItem(value: 'blog', child: Text('Blog')),
                     PopupMenuItem(value: 'faq', child: Text('Hỏi đáp')),
@@ -359,8 +356,8 @@ class _FaqHeader extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _FaqNavItem(label: 'Trang chủ', onTap: onHome),
+                      _FaqNavItem(label: 'Tìm công việc', onTap: onHome),
                       _FaqNavItem(label: 'Tìm người chăm sóc', onTap: onHome),
-                      _FaqNavItem(label: 'Cách hoạt động', onTap: onHome),
                       _FaqNavItem(label: 'Blog', onTap: onHome),
                       _FaqNavItem(label: 'Hỏi đáp', active: true, onTap: () {}),
                     ],

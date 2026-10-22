@@ -15,13 +15,18 @@ public sealed class CaregiverCareRequestDiscoveryService(
         CaregiverCareRequestDiscoveryQuery query)
     {
         NormalizeAndValidate(query);
-        var caregiver = await GetCaregiverAsync(userId);
-        var (items, totalCount) = await repository.GetDiscoverableCareRequestsAsync(query, caregiver.Id, userId);
-        var favoriteIds = await favoriteRepository.getFavoriteCareRequestIds(caregiver.Id, items.Select(item => item.Id));
+        var caregiver = await repository.GetCaregiverProfileForDiscoveryAsync(userId);
+        var (items, totalCount) = await repository.GetDiscoverableCareRequestsAsync(query, caregiver?.Id, userId);
+        var favoriteIds = caregiver == null
+            ? []
+            : await favoriteRepository.getFavoriteCareRequestIds(caregiver.Id, items.Select(item => item.Id));
 
         return new CaregiverCareRequestDiscoveryListResponse
         {
-            Items = items.Select(item => CaregiverCareRequestDiscoveryMapper.MapItem(item, favoriteIds.Contains(item.Id))).ToList(),
+            Items = items.Select(item => CaregiverCareRequestDiscoveryMapper.MapItem(
+                item,
+                favoriteIds.Contains(item.Id),
+                userId)).ToList(),
             Page = query.Page,
             PageSize = query.PageSize,
             TotalCount = totalCount,
@@ -31,20 +36,17 @@ public sealed class CaregiverCareRequestDiscoveryService(
 
     public async Task<CaregiverCareRequestDiscoveryDetailResponse> GetDetailAsync(Guid userId, Guid careRequestId)
     {
-        var caregiver = await GetCaregiverAsync(userId);
-        var request = await repository.GetDiscoverableCareRequestDetailAsync(careRequestId, caregiver.Id, userId)
+        var caregiver = await repository.GetCaregiverProfileForDiscoveryAsync(userId);
+        var request = await repository.GetDiscoverableCareRequestDetailAsync(careRequestId, caregiver?.Id, userId)
             ?? throw new KeyNotFoundException("Không tìm thấy yêu cầu chăm sóc hoặc yêu cầu này không còn khả dụng.");
 
-        var isFavorite = await favoriteRepository.isFavoriteCareRequest(caregiver.Id, request.Id);
-        return CaregiverCareRequestDiscoveryMapper.MapDetail(request, isFavorite);
+        var isFavorite = caregiver != null &&
+            await favoriteRepository.isFavoriteCareRequest(caregiver.Id, request.Id);
+        return CaregiverCareRequestDiscoveryMapper.MapDetail(request, isFavorite, userId);
     }
 
     public Task<CaregiverCareRequestFilterOptionsResponse> GetFilterOptionsAsync() =>
         repository.GetCaregiverCareRequestFilterOptionsAsync();
-
-    private async Task<CaregiverProfile> GetCaregiverAsync(Guid userId) =>
-        await repository.GetCaregiverProfileForDiscoveryAsync(userId)
-        ?? throw new UnauthorizedAccessException("Tài khoản không có hồ sơ Caregiver hợp lệ.");
 
     private static void NormalizeAndValidate(CaregiverCareRequestDiscoveryQuery query)
     {

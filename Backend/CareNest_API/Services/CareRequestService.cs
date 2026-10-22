@@ -52,6 +52,7 @@ public sealed class CareRequestService : ICareRequestService
                 Id = elder.Id,
                 Characteristic = elder.Characteristic,
                 SpecialNeeds = elder.SpecialNeeds,
+                Notes = elder.Notes,
                 ElderCareLevel = elder.ElderCareLevel
             }).ToList(),
             Skills = skills.Select(skill => new CareRequestSkillOptionResponse

@@ -8,6 +8,7 @@ import '../data/auth_service.dart';
 import '../data/google_auth_service.dart';
 import '../models/auth_result.dart';
 import 'auth_navigation.dart';
+import 'login_screen.dart';
 import 'verification_pending_screen.dart';
 import 'widgets/google_login_control.dart';
 
@@ -98,12 +99,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
     navigateAfterAuthentication(context, result);
   }
 
+  void _openLogin() {
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
+  }
+
   @override
   Widget build(BuildContext context) {
     return AuthShell(
       contentMaxWidth: 820,
       activePage: 'register',
-      onLoginTap: () => Navigator.of(context).pop(),
+      onLoginTap: _openLogin,
       child: AuthCard(
         child: AutofillGroup(
           child: Form(
@@ -152,7 +159,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   builder: (context, constraints) {
                     final stack = constraints.maxWidth < 480;
                     final loginButton = OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: _openLogin,
                       child: const Text('Đã Có Tài Khoản'),
                     );
                     final registerButton = ElevatedButton(
