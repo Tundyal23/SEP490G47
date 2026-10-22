@@ -1,4 +1,4 @@
-﻿using CareNest_API.Data;
+using CareNest_API.Data;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +44,25 @@ namespace CareNest_API.Repositories
                 RoleId = role.Id,
                 CreatedAt = DateTime.UtcNow
             });
+        }
+
+        public async Task<T> WithRoleSelectionLockAsync<T>(Guid userId, Func<User, Task<T>> action)
+        {
+            // Lock the account before reading roles; opposite-role submissions must serialize.
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+            var user = await _db.Users
+                .FromSqlInterpolated($"SELECT * FROM Users WITH (UPDLOCK, HOLDLOCK) WHERE Id = {userId}")
+                .FirstOrDefaultAsync(u => !u.IsDeleted)
+                ?? throw new InvalidOperationException("Người dùng không tồn tại.");
+            var result = await action(user);
+            var roles = await GetRolesAsync(userId);
+            if (roles.Contains("Family") && !await _db.FamilyProfiles.AnyAsync(p => p.UserId == userId && !p.IsDeleted))
+                _db.FamilyProfiles.Add(new FamilyProfile { Id = Guid.NewGuid(), UserId = userId, CreatedAt = DateTime.UtcNow, CreatedBy = userId });
+            if (roles.Contains("Caregiver") && !await _db.CaregiverProfiles.AnyAsync(p => p.UserId == userId && !p.IsDeleted))
+                _db.CaregiverProfiles.Add(new CaregiverProfile { Id = Guid.NewGuid(), UserId = userId, CreatedAt = DateTime.UtcNow, CreatedBy = userId });
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return result;
         }
 
         public async Task RemoveAllRolesAsync(Guid userId)
