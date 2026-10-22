@@ -85,7 +85,7 @@ public sealed class CareRequestService : ICareRequestService
 
         var now = DateTime.UtcNow;
         var careRequest = CreateEntity(family.Id, userId, request, now);
-        await ApplyCoordinatesAsync(careRequest, cancellationToken);
+        await ApplyCoordinatesAsync(careRequest, request, cancellationToken);
         await _careRepository.CreateFamilyCareRequestAsync(careRequest);
 
         await _notificationService.createNotificationForModerators(
@@ -111,7 +111,7 @@ public sealed class CareRequestService : ICareRequestService
 
         var now = DateTime.UtcNow;
         ApplyEditableFields(careRequest, request, userId, now);
-        await ApplyCoordinatesAsync(careRequest, cancellationToken);
+        await ApplyCoordinatesAsync(careRequest, request, cancellationToken);
 
         var requirements = CreateRequirements(careRequest.Id, request.Requirements, userId, now);
         var schedules = CreateSchedules(careRequest.Id, request.ScheduleSlots, userId, now);
@@ -196,6 +196,10 @@ public sealed class CareRequestService : ICareRequestService
             throw new InvalidOperationException("Kỹ năng không được trùng lặp.");
         if (request.ScheduleSlots.Select(slot => new { slot.DayOfWeek, slot.TimeSlot }).Distinct().Count() != request.ScheduleSlots.Count)
             throw new InvalidOperationException("Khung giờ chăm sóc không được trùng lặp.");
+        if (request.Latitude.HasValue != request.Longitude.HasValue)
+            throw new InvalidOperationException("Vui lòng cung cấp đầy đủ kinh độ và vĩ độ.");
+        if (request.Latitude is < 7m or > 24m || request.Longitude is < 101m or > 111m)
+            throw new InvalidOperationException("Tọa độ phải nằm trong phạm vi Việt Nam.");
 
         var family = await _careRepository.getFamilyProfileSnapshot(familyProfileId)
             ?? throw new InvalidOperationException("Không tìm thấy hồ sơ Family.");
@@ -313,8 +317,15 @@ public sealed class CareRequestService : ICareRequestService
             IsDeleted = false
         }).ToList();
 
-    private async Task ApplyCoordinatesAsync(CareRequest careRequest, CancellationToken cancellationToken)
+    private async Task ApplyCoordinatesAsync(CareRequest careRequest, CreateCareRequestRequest request, CancellationToken cancellationToken)
     {
+        if (request.Latitude.HasValue && request.Longitude.HasValue)
+        {
+            careRequest.Latitude = request.Latitude;
+            careRequest.Longitude = request.Longitude;
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(careRequest.Location) &&
             string.IsNullOrWhiteSpace(careRequest.City) &&
             string.IsNullOrWhiteSpace(careRequest.District))

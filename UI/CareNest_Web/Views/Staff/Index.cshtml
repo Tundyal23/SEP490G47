@@ -1,0 +1,27 @@
+@model System.Text.Json.JsonElement?
+@using CareNest_Web.Models.Staff
+@{
+    var role = ViewData["StaffRole"] as string ?? "Manager";
+    ViewData["Title"] = role == "Admin" ? "Tổng quan Admin" : "Tổng quan Manager";
+    var users = StaffPage.Property(Model, "UserStats");
+    var revenue = StaffPage.Property(Model, "RevenueStats");
+    var subscriptions = StaffPage.Property(Model, "SubscriptionStats");
+    var operations = StaffPage.Property(Model, "CareOperations");
+}
+<section class="cn-hero cn-hero-compact"><div><span class="cn-kicker">@role.ToUpperInvariant()</span><h1>Bảng điều khiển @role</h1><p>Quản lý hoạt động và dữ liệu CareNest.</p></div></section>
+@if (ViewData["ApiError"] is string error) { <div class="alert alert-warning mt-4">@error</div> }
+@if (role == "Manager")
+{
+    <div class="cn-stat-grid mt-4">
+        <div class="cn-stat"><span>Người dùng</span><strong>@StaffPage.Display(users, "TotalUsers")</strong><small>@StaffPage.Display(users, "TotalFamilies") Family · @StaffPage.Display(users, "TotalCaregivers") Caregiver</small></div>
+        <div class="cn-stat"><span>Yêu cầu chăm sóc</span><strong>@StaffPage.Display(operations, "TotalCareRequests")</strong><small>Dữ liệu từ Backend</small></div>
+        <div class="cn-stat"><span>Doanh thu</span><strong>@StaffPage.Display(revenue, "TotalRevenue")</strong><small>VNĐ</small></div>
+        <div class="cn-stat"><span>Gói đăng ký</span><strong>@StaffPage.Display(subscriptions, "TotalSubscriptions")</strong><small>@StaffPage.Display(subscriptions, "ActiveSubs") đang hoạt động</small></div>
+    </div>
+}
+<div class="cn-feature-grid mt-4">
+    <a asp-action="List" asp-route-role="@role" asp-route-module="accounts" class="cn-feature"><span class="cn-feature-icon">♙</span><h2>Tài khoản</h2><p>Xem, tạo và cập nhật tài khoản.</p><span>Mở danh sách →</span></a>
+    <a asp-action="List" asp-route-role="@role" asp-route-module="skills" class="cn-feature"><span class="cn-feature-icon">◈</span><h2>Kỹ năng</h2><p>Quản lý kỹ năng dùng trong hồ sơ chăm sóc.</p><span>Mở danh sách →</span></a>
+    <a asp-action="List" asp-route-role="@role" asp-route-module="templates" class="cn-feature"><span class="cn-feature-icon">▤</span><h2>Mẫu hợp đồng</h2><p>Quản lý nội dung mẫu hợp đồng.</p><span>Mở danh sách →</span></a>
+    <a asp-action="List" asp-route-role="@role" asp-route-module="announcements" class="cn-feature"><span class="cn-feature-icon">♧</span><h2>Thông báo hệ thống</h2><p>Tạo và quản lý thông báo gửi tới người dùng.</p><span>Mở danh sách →</span></a>
+</div>

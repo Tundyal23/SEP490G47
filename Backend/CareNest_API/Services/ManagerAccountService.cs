@@ -159,6 +159,49 @@ public sealed class ManagerAccountService(
         return (await GetAsync(userId))!;
     }
 
+    public async Task<ManagerAccountResponse> ChangeStatusAsync(
+        Guid actorId, Guid userId, ManagerUpdateAccountStatusRequest request)
+    {
+        if (actorId == userId)
+            throw new InvalidOperationException("Người quản trị không thể đổi trạng thái của chính mình.");
+        if (request == null || request.Status is not ((int)UserStatus.Active or (int)UserStatus.Inactive))
+            throw new ArgumentException("Chỉ có thể chọn Đang hoạt động hoặc Tạm ngừng.");
+        ValidateReason(request.Reason);
+
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var user = await FindAsync(userId) ?? throw new KeyNotFoundException("Không tìm thấy tài khoản.");
+        if (user.IsDeleted)
+            throw new InvalidOperationException("Cần khôi phục tài khoản đã xóa mềm trước khi đổi trạng thái.");
+        if (user.Status == request.Status)
+            throw new InvalidOperationException("Tài khoản đã ở trạng thái được yêu cầu.");
+        if (user.Status == (int)UserStatus.Banned)
+            throw new InvalidOperationException("Tài khoản bị cấm phải được xử lý qua luồng kiểm duyệt.");
+        if (request.Status == (int)UserStatus.Inactive && user.Status == (int)UserStatus.Pending &&
+            !user.EmailConfirmed && ActiveRoles(user).Any(SystemRoles.Public.Contains))
+            throw new InvalidOperationException("Family/Caregiver đang chờ OTP không thể tạm ngừng; hãy dùng xóa mềm nếu cần.");
+
+        var old = new { user.Status, user.EmailConfirmed };
+        if (request.Status == (int)UserStatus.Active && !user.EmailConfirmed)
+        {
+            var roles = ActiveRoles(user);
+            if (!AccountStatusPolicy.CanAdministrativelyConfirmEmail(roles))
+                throw new InvalidOperationException("Family/Caregiver phải tự xác thực email trước khi kích hoạt.");
+            user.EmailConfirmed = true;
+        }
+        if (request.Status == (int)UserStatus.Inactive)
+            await EnsureManagerSurvivesAsync(user);
+
+        user.Status = request.Status;
+        user.UpdatedAt = DateTime.UtcNow;
+        user.UpdatedBy = actorId;
+        await refreshTokens.RevokeAllForUserAsync(userId);
+        audit.Record(actorId, "Manager.Account.StatusChanged", "User", userId,
+            old, new { user.Status, user.EmailConfirmed, reason = request.Reason.Trim() });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return Map(user);
+    }
+
     public async Task DeactivateAsync(Guid actorId, Guid userId)
     {
         if (actorId == userId) throw new InvalidOperationException("Người quản trị không thể vô hiệu hóa tài khoản của chính mình.");

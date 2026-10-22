@@ -1,0 +1,87 @@
+@model CareNest_Web.Models.Staff.StaffPage
+@using CareNest_Web.Models.Staff
+@{
+    ViewData["Title"] = "Chi tiết " + Model.Title;
+    var id = StaffPage.Display(Model.Item, "Id");
+    var active = Model.Module == "announcements"
+        ? StaffPage.Display(Model.Item, "IsArchived") == "Không"
+        : StaffPage.Display(Model.Item, "IsActive") == "Có";
+}
+<section class="cn-hero cn-hero-compact"><div><span class="cn-kicker">@Model.Role.ToUpperInvariant() / @Model.Title.ToUpperInvariant()</span><h1>Chi tiết @Model.Title</h1><p>Mã: @id</p></div><a class="btn btn-outline-secondary" asp-action="List" asp-route-role="@Model.Role" asp-route-module="@Model.Module">← Danh sách</a></section>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-warning mt-4">@Model.Error</div> }
+@if (Model.Item is not null)
+{
+    <div class="cn-staff-card mt-4"><dl class="cn-staff-detail">
+        @foreach (var field in Model.Columns.Concat(Model.Fields).DistinctBy(x => x.Name))
+        {
+            if (field.Name == "Password" || field.Name == "Role") continue;
+            <dt>@field.Label</dt><dd class="@(field.Name is "Content" or "Summary" ? "cn-staff-long" : "")">@StaffPage.Display(Model.Item, field.Name)</dd>
+        }
+        @if (Model.Module == "audit-logs")
+        {
+            <dt>Dữ liệu cũ</dt><dd class="cn-staff-long">@StaffPage.Display(StaffPage.Property(Model.Item, "OldValue"), "Value")</dd>
+            <dt>Dữ liệu mới</dt><dd class="cn-staff-long">@StaffPage.Display(StaffPage.Property(Model.Item, "NewValue"), "Value")</dd>
+        }
+        @if (Model.Module == "accounts")
+        {
+            <dt>Email đã xác thực</dt><dd>@StaffPage.Display(Model.Item, "EmailConfirmed")</dd>
+        }
+        @if (Model.Module == "plans")
+        {
+            <dt>Tính năng</dt><dd>@StaffPage.Display(Model.Item, "Features")</dd>
+            var benefits = StaffPage.Property(Model.Item, "Benefits");
+            <dt>Yêu cầu chăm sóc / tháng</dt><dd>@StaffPage.Display(benefits, "MonthlyCareRequestLimit")</dd>
+            <dt>Ứng tuyển / tháng</dt><dd>@StaffPage.Display(benefits, "MonthlyApplicationLimit")</dd>
+            <dt>Thời hạn hiển thị</dt><dd>@StaffPage.Display(benefits, "ListingDurationDays") ngày</dd>
+        }
+    </dl></div>
+    @if (Model.CanEdit)
+    {
+        <div class="cn-staff-actions mt-3"><a class="btn btn-primary" asp-action="Edit" asp-route-role="@Model.Role" asp-route-module="@Model.Module" asp-route-id="@id">Sửa thông tin</a></div>
+    }
+    @if (Model.CanChangeStatus)
+    {
+        <form asp-action="Status" method="post" class="cn-staff-card mt-3 cn-staff-inline">@Html.AntiForgeryToken()
+            <input type="hidden" name="role" value="@Model.Role" /><input type="hidden" name="module" value="@Model.Module" /><input type="hidden" name="id" value="@id" /><input type="hidden" name="enabled" value="@(!active ? "true" : "false")" />
+            @if (Model.Module != "plans") { <input class="form-control" name="reason" required placeholder="Lý do thay đổi trạng thái" aria-label="Lý do" /> }
+            <button type="submit" class="btn @(active ? "btn-outline-danger" : "btn-primary")">@(active ? "Tắt" : "Kích hoạt")</button>
+        </form>
+    }
+    @if (Model.Module == "accounts")
+    {
+        @if (TempData["AccountStatusError"] is string statusError) { <div class="alert alert-danger mt-3" role="alert">@statusError</div> }
+        @if (TempData["AccountStatusSuccess"] is string statusSuccess) { <div class="alert alert-success mt-3" role="status">@statusSuccess</div> }
+        @if (StaffPage.Display(Model.Item, "IsDeleted") == "Không" && StaffPage.Display(Model.Item, "Status") != "Bị cấm")
+        {
+            <form asp-action="AccountStatus" method="post" class="cn-staff-card mt-3 cn-staff-inline">@Html.AntiForgeryToken()
+                <input type="hidden" name="role" value="@Model.Role" /><input type="hidden" name="id" value="@id" />
+                <select class="form-select" name="status" required aria-label="Trạng thái mới">
+                    <option value="">Chọn trạng thái mới</option>
+                    <option value="1">Đang hoạt động</option>
+                    <option value="2">Tạm ngừng</option>
+                </select>
+                <input class="form-control" name="reason" required maxlength="500" placeholder="Lý do đổi trạng thái" aria-label="Lý do đổi trạng thái" />
+                <button type="submit" class="btn btn-primary">Đổi trạng thái</button>
+            </form>
+        }
+        <form asp-action="ChangeRole" method="post" class="cn-staff-card mt-3 cn-staff-inline">@Html.AntiForgeryToken()
+            <input type="hidden" name="role" value="@Model.Role" /><input type="hidden" name="id" value="@id" />
+            <select class="form-select" name="newRole" required aria-label="Vai trò mới"><option value="">Chọn vai trò mới</option>@foreach (var value in new[] { "Family", "Caregiver", "Moderator", "Manager", "Admin", "FinanceStaff" }) { <option value="@value">@value</option> }</select>
+            <input class="form-control" name="reason" required placeholder="Lý do đổi vai trò" aria-label="Lý do đổi vai trò" />
+            <button type="submit" class="btn btn-primary">Đổi vai trò</button>
+        </form>
+        <form asp-action="AccountState" method="post" class="cn-staff-card mt-3 cn-staff-inline">@Html.AntiForgeryToken()
+            <input type="hidden" name="role" value="@Model.Role" /><input type="hidden" name="id" value="@id" />
+            <input type="hidden" name="restore" value="@(StaffPage.Display(Model.Item, "IsDeleted") == "Có" ? "true" : "false")" />
+            <button type="submit" class="btn btn-outline-danger">@(StaffPage.Display(Model.Item, "IsDeleted") == "Có" ? "Khôi phục tài khoản" : "Xóa mềm tài khoản")</button>
+        </form>
+    }
+    @if (Model.Module == "plans")
+    {
+        <form asp-action="PlanOrder" method="post" class="cn-staff-card mt-3 cn-staff-inline">@Html.AntiForgeryToken()
+            <input type="hidden" name="role" value="@Model.Role" /><input type="hidden" name="id" value="@id" />
+            <label>Thứ tự hiển thị <input class="form-control" type="number" min="0" max="9999" name="sortOrder" value="@StaffPage.Display(Model.Item, "SortOrder")" required /></label>
+            <button type="submit" class="btn btn-primary">Lưu thứ tự</button>
+        </form>
+    }
+}

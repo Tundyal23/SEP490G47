@@ -39,6 +39,10 @@ public sealed class ManagerAccountsController(IManagerAccountService service) : 
     public Task<IActionResult> ChangeRole(Guid userId, [FromBody] ManagerChangeRoleRequest request) =>
         Execute(async () => Ok(new { success = true, data = await service.ChangeRoleAsync(ActorId(), userId, request) }));
 
+    [HttpPatch("{userId:guid}/status")]
+    public Task<IActionResult> ChangeStatus(Guid userId, [FromBody] ManagerUpdateAccountStatusRequest request) =>
+        Execute(async () => Ok(new { success = true, data = await service.ChangeStatusAsync(ActorId(), userId, request) }));
+
     [HttpDelete("{userId:guid}")]
     public Task<IActionResult> Deactivate(Guid userId) => Execute(async () =>
     {
