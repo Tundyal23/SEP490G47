@@ -19,17 +19,13 @@ class CareRequestService {
     int? careType,
     double? minRate,
     double? maxRate,
-    double? minLat,
-    double? maxLat,
-    double? minLng,
-    double? maxLng,
     String sortBy = 'newest',
     int page = 1,
     int pageSize = 50,
   }) async {
     final data = await _requestData(
       'GET',
-      '/care-requests/discover',
+      '/caregiver/care-requests',
       query: {
         'search': search,
         'city': city,
@@ -37,45 +33,24 @@ class CareRequestService {
         'careType': careType,
         'minRate': minRate,
         'maxRate': maxRate,
-        'minLat': minLat,
-        'maxLat': maxLat,
-        'minLng': minLng,
-        'maxLng': maxLng,
         'sortBy': sortBy,
         'page': page,
         'pageSize': pageSize,
       },
     );
-    final result = CareRequestPageResult.fromJson(_asMap(data));
-    final visibleItems = result.items
-        .where(_isApprovedPublicRequest)
-        .toList(growable: false);
-    return CareRequestPageResult(
-      items: visibleItems,
-      page: result.page,
-      totalCount: visibleItems.length,
-      totalPages: visibleItems.isEmpty ? 0 : result.totalPages,
-    );
+    return CareRequestPageResult.fromJson(_asMap(data));
   }
 
   Future<CareRequestFilterOptions> filterOptions() async {
     final data = await _requestData(
       'GET',
-      '/care-requests/discover/filter-options',
+      '/caregiver/care-requests/filter-options',
     );
     return CareRequestFilterOptions.fromJson(_asMap(data));
   }
 
-  bool _isApprovedPublicRequest(CareRequestItem item) {
-    final expiresAt = item.expiresAt;
-    return item.status == 1 &&
-        item.moderationStatus == 2 &&
-        (expiresAt == null ||
-            !expiresAt.toUtc().isBefore(DateTime.now().toUtc()));
-  }
-
   Future<CareRequestItem> detail(String id) async {
-    final data = await _requestData('GET', '/care-requests/discover/$id');
+    final data = await _requestData('GET', '/caregiver/care-requests/$id');
     return CareRequestItem.fromJson(_asMap(data));
   }
 

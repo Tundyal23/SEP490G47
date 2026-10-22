@@ -253,7 +253,7 @@ namespace CareNest_API.Repositories;
 
     public async Task<(List<CareRequest> Items, int TotalCount)> GetDiscoverableCareRequestsAsync(
         CaregiverCareRequestDiscoveryQuery query,
-        Guid? caregiverProfileId,
+        Guid caregiverProfileId,
         Guid currentUserId)
     {
         var careRequests = DiscoverableCareRequestQuery(caregiverProfileId, currentUserId);
@@ -308,23 +308,6 @@ namespace CareNest_API.Repositories;
             careRequests = careRequests.Where(request => request.CareScheduleRequirements.Any(schedule =>
                 !schedule.IsDeleted && schedule.TimeSlot == query.TimeSlot.Value));
 
-        if (query.MinLat.HasValue && query.MaxLat.HasValue &&
-            query.MinLng.HasValue && query.MaxLng.HasValue)
-        {
-            var minLat = Math.Min(query.MinLat.Value, query.MaxLat.Value);
-            var maxLat = Math.Max(query.MinLat.Value, query.MaxLat.Value);
-            var minLng = Math.Min(query.MinLng.Value, query.MaxLng.Value);
-            var maxLng = Math.Max(query.MinLng.Value, query.MaxLng.Value);
-
-            careRequests = careRequests.Where(request =>
-                request.Latitude.HasValue &&
-                request.Longitude.HasValue &&
-                (double)request.Latitude.Value >= minLat &&
-                (double)request.Latitude.Value <= maxLat &&
-                (double)request.Longitude.Value >= minLng &&
-                (double)request.Longitude.Value <= maxLng);
-        }
-
         var totalCount = await careRequests.CountAsync();
         careRequests = query.SortBy switch
         {
@@ -346,7 +329,7 @@ namespace CareNest_API.Repositories;
 
     public Task<CareRequest?> GetDiscoverableCareRequestDetailAsync(
         Guid careRequestId,
-        Guid? caregiverProfileId,
+        Guid caregiverProfileId,
         Guid currentUserId) =>
         DiscoverableCareRequestQuery(caregiverProfileId, currentUserId)
             .Where(request => request.Id == careRequestId)
@@ -537,26 +520,21 @@ namespace CareNest_API.Repositories;
 
     public async Task saveChanges() => await _db.SaveChangesAsync();
 
-    private IQueryable<CareRequest> DiscoverableCareRequestQuery(Guid? caregiverProfileId, Guid currentUserId)
+    private IQueryable<CareRequest> DiscoverableCareRequestQuery(Guid caregiverProfileId, Guid currentUserId)
     {
         var now = DateTime.UtcNow;
-        var query = _db.CareRequests
+        return _db.CareRequests
             .AsNoTracking()
             .Where(request => !request.IsDeleted
+                && request.Status == (int)CareRequestStatus.Public
                 && request.ModerationStatus == (int)CareRequestModerationStatus.Approved
-                && ((request.Status == (int)CareRequestStatus.Public
-                        && (!request.ExpiresAt.HasValue || request.ExpiresAt.Value >= now))
-                    || request.FamilyProfile.UserId == currentUserId))
+                && (!request.ExpiresAt.HasValue || request.ExpiresAt.Value >= now)
+                && request.FamilyProfile.UserId != currentUserId)
             .Include(request => request.CareRequirements.Where(requirement => !requirement.IsDeleted))
                 .ThenInclude(requirement => requirement.Skill)
             .Include(request => request.CareScheduleRequirements.Where(schedule => !schedule.IsDeleted))
-            .Include(request => request.FamilyProfile)
-                .ThenInclude(profile => profile.User);
-
-        return caregiverProfileId.HasValue
-            ? query.Include(request => request.CareApplications.Where(application =>
-                !application.IsDeleted && application.CaregiverProfileId == caregiverProfileId.Value))
-            : query.Include(request => request.CareApplications.Where(application => !application.IsDeleted));
+            .Include(request => request.CareApplications.Where(application =>
+                !application.IsDeleted && application.CaregiverProfileId == caregiverProfileId));
     }
 
     public async Task<List<CareRequest>> GetCaresForCoordinateBackfillAsync(

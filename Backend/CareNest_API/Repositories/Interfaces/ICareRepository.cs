@@ -32,11 +32,11 @@ namespace CareNest_API.Repositories.Interfaces;
     Task<CaregiverProfile?> GetCaregiverProfileForDiscoveryAsync(Guid userId);
     Task<(List<CareRequest> Items, int TotalCount)> GetDiscoverableCareRequestsAsync(
         CaregiverCareRequestDiscoveryQuery query,
-        Guid? caregiverProfileId,
+        Guid caregiverProfileId,
         Guid currentUserId);
     Task<CareRequest?> GetDiscoverableCareRequestDetailAsync(
         Guid careRequestId,
-        Guid? caregiverProfileId,
+        Guid caregiverProfileId,
         Guid currentUserId);
     Task<CaregiverCareRequestFilterOptionsResponse> GetCaregiverCareRequestFilterOptionsAsync();
 

@@ -80,6 +80,23 @@ class _JobsPageState extends State<JobsPage> {
       _mapAreaFilter = false;
     });
     try {
+      if (_isFamily && !_isCaregiver) {
+        final ownedItems = await _service.myRequests();
+        if (!mounted) return;
+        setState(() {
+          _items = ownedItems;
+          _ownedItems = ownedItems;
+          final visible = _modeItems;
+          _selectedId = visible.isEmpty
+              ? null
+              : (visible.any((item) => item.id == _selectedId)
+                    ? _selectedId
+                    : visible.first.id);
+        });
+        _fitMapSoon();
+        return;
+      }
+
       final results = await Future.wait<dynamic>([
         _service.discover(
           search: _searchController.text.trim(),
@@ -94,17 +111,13 @@ class _JobsPageState extends State<JobsPage> {
           _service.filterOptions()
         else
           Future.value(_options),
-        if (_isFamily && !_isCaregiver)
-          _service.myRequests()
-        else
-          Future.value(const <CareRequestItem>[]),
       ]);
       if (!mounted) return;
       final page = results[0] as CareRequestPageResult;
       setState(() {
         _items = _itemsVisibleForRole(page.items);
         _options = results[1] as CareRequestFilterOptions;
-        _ownedItems = results[2] as List<CareRequestItem>;
+        _ownedItems = const [];
         final visible = _modeItems;
         _selectedId = visible.isEmpty
             ? null
@@ -236,39 +249,13 @@ class _JobsPageState extends State<JobsPage> {
       return;
     }
 
-    final bounds = _mapController.camera.visibleBounds;
-    final generation = ++_mapSearchGeneration;
-    setState(() => _mapSearching = true);
-
-    try {
-      final page = await _service.discover(
-        search: _searchController.text.trim(),
-        city: _city,
-        district: _district,
-        careType: _careType,
-        minRate: double.tryParse(_minRateController.text.trim()),
-        maxRate: double.tryParse(_maxRateController.text.trim()),
-        minLat: bounds.south,
-        maxLat: bounds.north,
-        minLng: bounds.west,
-        maxLng: bounds.east,
-        sortBy: _sortBy,
-      );
-      if (!mounted || generation != _mapSearchGeneration) return;
-      setState(() {
-        _items = _itemsVisibleForRole(page.items);
-        _mapAreaFilter = false;
-        _selectedId = _items.isEmpty ? null : _items.first.id;
-      });
-    } on CareRequestApiException catch (error) {
-      if (mounted && generation == _mapSearchGeneration) {
-        _notify(error.message, error: true);
-      }
-    } finally {
-      if (mounted && generation == _mapSearchGeneration) {
-        setState(() => _mapSearching = false);
-      }
-    }
+    ++_mapSearchGeneration;
+    setState(() {
+      _mapSearching = false;
+      _mapAreaFilter = true;
+      final visible = _visibleItems;
+      _selectedId = visible.isEmpty ? null : visible.first.id;
+    });
   }
 
   void _clearFilters() {
