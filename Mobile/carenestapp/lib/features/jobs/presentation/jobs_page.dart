@@ -49,6 +49,14 @@ class _JobsPageState extends State<JobsPage> {
   bool get _isFamily => widget.user.hasRole('family');
   bool get _isCaregiver => widget.user.hasRole('caregiver');
 
+  bool _isApprovedPublicRequest(CareRequestItem item) {
+    final expiresAt = item.expiresAt;
+    return item.status == 1 &&
+        item.moderationStatus == 2 &&
+        (expiresAt == null ||
+            !expiresAt.toUtc().isBefore(DateTime.now().toUtc()));
+  }
+
   List<CareRequestItem> _itemsVisibleForRole(Iterable<CareRequestItem> items) {
     if (_isFamily && !_isCaregiver) {
       return items.where((item) => item.isOwner).toList(growable: false);
@@ -84,7 +92,9 @@ class _JobsPageState extends State<JobsPage> {
         final ownedItems = await _service.myRequests();
         if (!mounted) return;
         setState(() {
-          _items = ownedItems;
+          _items = ownedItems
+              .where(_isApprovedPublicRequest)
+              .toList(growable: false);
           _ownedItems = ownedItems;
           final visible = _modeItems;
           _selectedId = visible.isEmpty
@@ -626,12 +636,34 @@ class _JobsPageState extends State<JobsPage> {
               },
             ),
             children: [
-              TileLayer(
-                urlTemplate:
-                    'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.example.carenestapp',
-                subdomains: const ['a', 'b', 'c'],
-                maxNativeZoom: 19,
+              ColorFiltered(
+                colorFilter: const ColorFilter.matrix(<double>[
+                  0.17,
+                  0.57,
+                  0.06,
+                  0,
+                  28,
+                  0.17,
+                  0.57,
+                  0.06,
+                  0,
+                  28,
+                  0.17,
+                  0.57,
+                  0.06,
+                  0,
+                  28,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                ]),
+                child: TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.example.carenestapp',
+                  maxNativeZoom: 19,
+                ),
               ),
               CircleLayer(
                 circles: mappedItems
@@ -672,7 +704,7 @@ class _JobsPageState extends State<JobsPage> {
               ),
               RichAttributionWidget(
                 attributions: const [
-                  TextSourceAttribution('OpenStreetMap contributors'),
+                  TextSourceAttribution('© OpenStreetMap contributors'),
                 ],
               ),
             ],
