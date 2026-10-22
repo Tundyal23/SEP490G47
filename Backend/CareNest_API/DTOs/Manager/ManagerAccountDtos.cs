@@ -33,6 +33,12 @@ public sealed class ManagerChangeRoleRequest
     public string Reason { get; set; } = string.Empty;
 }
 
+public sealed class ManagerUpdateAccountStatusRequest
+{
+    public int Status { get; set; }
+    public string Reason { get; set; } = string.Empty;
+}
+
 public sealed class ManagerAccountResponse
 {
     public Guid Id { get; set; }

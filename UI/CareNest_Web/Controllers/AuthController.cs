@@ -179,6 +179,12 @@ public sealed class AuthController(CareNestApiClient api, AuthSessionService aut
             return RedirectToAction("Index", "Caregiver");
         if (session.User.Roles.Contains("Moderator", StringComparer.OrdinalIgnoreCase))
             return RedirectToAction("Index", "Moderator");
+        if (session.User.Roles.Contains("Admin", StringComparer.OrdinalIgnoreCase))
+            return RedirectToAction("Index", "Staff", new { role = "Admin" });
+        if (session.User.Roles.Contains("Manager", StringComparer.OrdinalIgnoreCase))
+            return RedirectToAction("Index", "Staff", new { role = "Manager" });
+        if (session.User.Roles.Contains("FinanceStaff", StringComparer.OrdinalIgnoreCase))
+            return RedirectToAction("Index", "Staff", new { role = "FinanceStaff" });
         return RedirectToAction(nameof(ChooseRole));
     }
 }

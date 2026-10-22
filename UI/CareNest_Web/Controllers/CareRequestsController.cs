@@ -228,6 +228,7 @@ public sealed class CareRequestsController(AuthSessionService auth, FamilyApiSer
         RateNegotiable = detail.RateNegotiable, NumberOfElders = detail.NumberOfElders,
         ElderProfileId = detail.ElderProfileId ?? Guid.Empty,
         Location = detail.Location, City = detail.City, District = detail.District,
+        Latitude = detail.Latitude, Longitude = detail.Longitude,
         MinCaregiverAge = detail.MinCaregiverAge, MaxCaregiverAge = detail.MaxCaregiverAge,
         Status = detail.Status == 2 ? 2 : 1,
         Skills = detail.Requirements.Select(item => new SkillSelection

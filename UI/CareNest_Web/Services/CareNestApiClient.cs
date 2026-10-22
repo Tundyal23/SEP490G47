@@ -72,6 +72,24 @@ public sealed class CareNestApiClient(HttpClient client)
         object? body, WebSession session, CancellationToken cancellationToken) =>
         SendAsync<T>(method, path, body, session.AccessToken, cancellationToken);
 
+    public async Task<(int StatusCode, byte[]? Content, string? FileName, string? ContentType)> DownloadAsync(
+        WebSession session, string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, path);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
+            using var response = await client.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode) return ((int)response.StatusCode, null, null, null);
+            var fileName = response.Content.Headers.ContentDisposition?.FileNameStar ??
+                response.Content.Headers.ContentDisposition?.FileName?.Trim('"');
+            return ((int)response.StatusCode, await response.Content.ReadAsByteArrayAsync(cancellationToken),
+                fileName, response.Content.Headers.ContentType?.ToString());
+        }
+        catch (HttpRequestException) { return (503, null, null, null); }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested) { return (504, null, null, null); }
+    }
+
     public Task<ApiResult<string>> UploadAvatarAsync(WebSession session, IFormFile file,
         CancellationToken cancellationToken) =>
         SendAsync<string>(HttpMethod.Post, "api/profile/upload-avatar", null,

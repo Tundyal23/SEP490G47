@@ -11,6 +11,20 @@ namespace CareNest_API.Tests;
 public sealed class RoleAuthorizationTests
 {
     [Theory]
+    [InlineData("Manager", true)]
+    [InlineData("Admin", true)]
+    [InlineData("Moderator", true)]
+    [InlineData("FinanceStaff", true)]
+    [InlineData("Family", false)]
+    [InlineData("Caregiver", false)]
+    public void OnlyInternalStaffCanHaveEmailConfirmedByAccountAdministrator(string role, bool expected) =>
+        Assert.Equal(expected, AccountStatusPolicy.CanAdministrativelyConfirmEmail([role]));
+
+    [Fact]
+    public void MixedPublicAndStaffRolesCannotBypassEmailVerification() =>
+        Assert.False(AccountStatusPolicy.CanAdministrativelyConfirmEmail([SystemRoles.Manager, SystemRoles.Family]));
+
+    [Theory]
     [InlineData("Family", "Family")]
     [InlineData("caregiver", "Caregiver")]
     [InlineData(" Moderator ", "Moderator")]

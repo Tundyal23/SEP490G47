@@ -40,6 +40,12 @@ public class CreateCareRequestRequest
     [StringLength(100, ErrorMessage = "Quận hoặc huyện tối đa 100 ký tự.")]
     public string? District { get; set; }
 
+    [Range(7, 24, ErrorMessage = "Vĩ độ phải nằm trong phạm vi Việt Nam.")]
+    public decimal? Latitude { get; set; }
+
+    [Range(101, 111, ErrorMessage = "Kinh độ phải nằm trong phạm vi Việt Nam.")]
+    public decimal? Longitude { get; set; }
+
     [Range(18, 80, ErrorMessage = "Độ tuổi tối thiểu của người chăm sóc phải từ 18 đến 80.")]
     public int? MinCaregiverAge { get; set; }
 
