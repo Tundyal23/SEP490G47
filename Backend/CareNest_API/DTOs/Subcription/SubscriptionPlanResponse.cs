@@ -1,7 +1,8 @@
-﻿namespace CareNest_API.DTOs.Subcription;
+namespace CareNest_API.DTOs.Subcription;
     public class SubscriptionPlanResponse
     {
     public Guid Id { get; set; }
+    public bool HasUnmappedConfiguration { get; set; }
     public string Code { get; set; } = "";
     public string TargetRole { get; set; } = "";
     public string Name { get; set; } = "";
@@ -12,4 +13,3 @@
     public int SortOrder { get; set; }
     public SubscriptionBenefitResponse Benefits { get; set; } = new();
 }
-

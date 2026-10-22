@@ -1,4 +1,4 @@
-﻿using CareNest_API.Data;
+using CareNest_API.Data;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +13,39 @@ namespace CareNest_API.Repositories;
         _db = db;
     }
 
+    // Database application locks protect repeated requests across API instances without schema changes.
+    public async Task<T> withUserLock<T>(Guid userId, Func<Task<T>> operation)
+    {
+        if (_db.Database.CurrentTransaction != null) return await operation();
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        var resource = $"CareNest:subscription:{userId:N}";
+        await acquireLock(resource);
+        var result = await operation();
+        await transaction.CommitAsync();
+        return result;
+    }
+
+    public Task reserveGatewayCode() => acquireLock("CareNest:subscription:gateway-order");
+
+    private async Task acquireLock(string resource)
+    {
+        if (_db.Database.CurrentTransaction == null)
+            throw new InvalidOperationException("Subscription lock requires a database transaction.");
+        await _db.Database.ExecuteSqlInterpolatedAsync($@"
+            DECLARE @result int;
+            EXEC @result = sys.sp_getapplock @Resource={resource}, @LockMode='Exclusive',
+                @LockOwner='Transaction', @LockTimeout=15000;
+            IF @result < 0 THROW 51000, 'Subscription is busy. Please retry.', 1;");
+    }
+
+    public Task<Guid?> findTransactionOwner(string gatewayCode) => _db.Transactions
+        .Where(t => t.PaymentGatewayTransactionId == gatewayCode && !t.IsDeleted && t.Type == 1)
+        .Select(t => (Guid?)t.UserId).FirstOrDefaultAsync();
+
+    public Task<List<Transaction>> getTransactionPage(Guid userId, int skip, int take) => _db.Transactions
+        .AsNoTracking().Include(t => t.UserSubscriptions).ThenInclude(s => s.SubscriptionPlan)
+        .Where(t => t.UserId == userId && !t.IsDeleted && t.Type == 1)
+        .OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id).Skip(skip).Take(take).ToListAsync();
     public async Task<List<SubscriptionPlan>> getActivePlans() =>
         await _db.SubscriptionPlans
             .Where(p => !p.IsDeleted && p.IsActive)
@@ -278,9 +311,12 @@ namespace CareNest_API.Repositories;
             .ToListAsync();
     }
 
-    public async Task<Transaction?> findTransactionById(Guid transactionId, Guid userId) =>
-        await _db.Transactions
-            .FirstOrDefaultAsync(t => t.Id == transactionId && t.UserId == userId && !t.IsDeleted);
+    public async Task<Transaction?> findTransactionById(Guid transactionId, Guid userId)
+    {
+        var row = await _db.Transactions.FirstOrDefaultAsync(t => t.Id == transactionId && t.UserId == userId && !t.IsDeleted);
+        if (row != null) await _db.Entry(row).ReloadAsync();
+        return row;
+    }
 
     public async Task<List<Transaction>> getPendingSubscriptionTransactions(Guid userId) =>
         await _db.Transactions
@@ -288,10 +324,12 @@ namespace CareNest_API.Repositories;
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync();
 
-    public async Task<Transaction?> findTransactionByGatewayCode(string gatewayCode) =>
-        await _db.Transactions
-            .FirstOrDefaultAsync(t => t.PaymentGatewayTransactionId == gatewayCode && !t.IsDeleted);
-
+    public async Task<Transaction?> findTransactionByGatewayCode(string gatewayCode)
+    {
+        var row = await _db.Transactions.FirstOrDefaultAsync(t => t.PaymentGatewayTransactionId == gatewayCode && !t.IsDeleted && t.Type == 1);
+        if (row != null) await _db.Entry(row).ReloadAsync();
+        return row;
+    }
     public async Task<bool> existsGatewayTransactionCode(string gatewayCode) =>
         await _db.Transactions
             .AnyAsync(t => t.PaymentGatewayTransactionId == gatewayCode && !t.IsDeleted);
@@ -309,4 +347,3 @@ namespace CareNest_API.Repositories;
     public async Task saveChanges() => await _db.SaveChangesAsync();
 
 }
-

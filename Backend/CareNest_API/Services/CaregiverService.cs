@@ -1,8 +1,8 @@
-﻿using CareNest_API.Helpers;
+using CareNest_API.Helpers;
 using CareNest_API.DTOs.Caregiver;
 using CareNest_API.DTOs.Subcription;
 using CareNest_API.Enums;
-using CareNest_API.Helpers;
+
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using CareNest_API.Services.Interfaces;
@@ -13,6 +13,7 @@ namespace CareNest_API.Services;
         private readonly ICaregiverProfileRepository _caregiverProfileRepository;
         private readonly IFavoriteRepository _favoriteRepository;
         private readonly INotificationService _notificationService;
+
         private readonly IAvatarUrlResolver _avatarUrlResolver;
 
         public CaregiverService(
@@ -247,36 +248,10 @@ namespace CareNest_API.Services;
             .FirstOrDefault();
 
         var plan = activeSubscription?.SubscriptionPlan;
-        var planName = plan?.Name;
-        if (string.Equals(planName, "Pro", StringComparison.OrdinalIgnoreCase))
-        {
-            return ("CAREGIVER_PRO", new SubscriptionBenefitResponse
-            {
-                MonthlyCareRequestLimit = 0,
-                MonthlyApplicationLimit = 5,
-                FeaturedBadge = true,
-                SearchPriority = true,
-                ListingDurationDays = 0,
-                CanUseRecommendation = plan!.CanUseRecommendation
-            });
-        }
-
-        if (string.Equals(planName, "Plus", StringComparison.OrdinalIgnoreCase))
-        {
-            return ("CAREGIVER_PLUS", new SubscriptionBenefitResponse
-            {
-                MonthlyCareRequestLimit = 0,
-                MonthlyApplicationLimit = 3,
-                FeaturedBadge = true,
-                SearchPriority = false,
-                ListingDurationDays = 0,
-                CanUseRecommendation = plan!.CanUseRecommendation
-            });
-        }
-
-        return (null, SubscriptionBenefitResponse.FreeCaregiver);
+        if (plan == null) return (null, SubscriptionBenefitResponse.FreeCaregiver);
+        var mapped = SubscriptionService.mapPlan(plan);
+        return mapped.TargetRole == "Caregiver" ? (mapped.Code, mapped.Benefits) : (null, SubscriptionBenefitResponse.FreeCaregiver);
     }
-
     private static string GetDayLabel(int dayOfWeek) => dayOfWeek switch
     {
         0 => "Mon",
@@ -298,4 +273,3 @@ namespace CareNest_API.Services;
         _ => $"Slot {timeSlot}"
     };
 }
-

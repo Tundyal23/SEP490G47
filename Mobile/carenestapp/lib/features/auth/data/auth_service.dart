@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/network/session_store.dart';
 
 import '../../../core/network/api_config.dart';
 import '../models/auth_result.dart';
@@ -101,7 +102,7 @@ class AuthService {
 
       if (success && persistSession && data != null) {
         await _saveSession(data);
-      } else if (success && !persistSession) {
+      } else if (success && path == '/Auth/login' && !persistSession) {
         await _clearSession();
       }
 
@@ -144,22 +145,10 @@ class AuthService {
   }
 
   Future<void> _saveSession(Map<String, dynamic> data) async {
-    final prefs = await SharedPreferences.getInstance();
-    final accessToken = data['accessToken'] as String?;
-    final refreshToken = data['refreshToken'] as String?;
-    if (accessToken != null) await prefs.setString('access_token', accessToken);
-    if (refreshToken != null) {
-      await prefs.setString('refresh_token', refreshToken);
-    }
-    if (data['user'] != null) {
-      await prefs.setString('auth_user', jsonEncode(data['user']));
-    }
+    await SessionStore.save(data);
   }
 
   Future<void> _clearSession() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('access_token');
-    await prefs.remove('refresh_token');
-    await prefs.remove('auth_user');
+    await SessionStore.clear();
   }
 }

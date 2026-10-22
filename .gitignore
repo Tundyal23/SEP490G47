@@ -39,3 +39,5 @@ Mobile/android/.gradle/
 Mobile/android/local.properties
 Mobile/ios/Pods/
 Mobile/ios/.symlinks/
+# Runtime avatar uploads contain user data
+Backend/CareNest_API/wwwroot/uploads/

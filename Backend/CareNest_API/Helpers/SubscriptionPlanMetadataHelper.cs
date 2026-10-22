@@ -1,4 +1,4 @@
-﻿using CareNest_API.DTOs.Subcription;
+using CareNest_API.DTOs.Subcription;
 using System.Text;
 using System.Text.Json;
 
@@ -13,6 +13,19 @@ public class SubscriptionPlanMetadata
 }
 public class SubscriptionPlanMetadataHelper
 {
+    public static (bool Priority, bool Featured) GetCaregiverDiscoveryFlags(Models.SubscriptionPlan plan)
+    {
+        if (plan.Features?.TrimStart().StartsWith("{", StringComparison.Ordinal) == true)
+        {
+            var metadata = TryParse(plan.Features);
+            if (NormalizeTargetRole(metadata?.TargetRole) != "Caregiver") return (false, false);
+            return (metadata?.Benefits?.SearchPriority == true, metadata?.Benefits?.FeaturedBadge == true);
+        }
+        // Preserve legacy ordering only for plans that predate structured configuration.
+        var pro = plan.Name.Equals("Pro", StringComparison.OrdinalIgnoreCase);
+        return (pro, pro || plan.Name.Equals("Plus", StringComparison.OrdinalIgnoreCase));
+    }
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         PropertyNameCaseInsensitive = true

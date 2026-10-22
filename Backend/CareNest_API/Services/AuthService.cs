@@ -1,4 +1,4 @@
-﻿using CareNest_API.DTOs.Auth;
+using CareNest_API.DTOs.Auth;
 using CareNest_API.Helpers;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
@@ -292,38 +292,44 @@ namespace CareNest_API.Services;
 
         public async Task<LoginResponse> SetRoleAsync(Guid userId, string role)
         {
+            role = SystemRoles.Normalize(role) ?? string.Empty;
             if (!SystemRoles.Public.Contains(role, StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Vai trò không hợp lệ. Chỉ chấp nhận Family hoặc Caregiver.");
 
-            var user = await _userRepo.FindByIdAsync(userId)
-                ?? throw new InvalidOperationException("Người dùng không tồn tại.");
-
-            var existingRoles = (await _userRepo.GetRolesAsync(userId))
-                .Where(static r => !string.IsNullOrWhiteSpace(r))
-                .ToList();
-
-            if (existingRoles.Any(existing => !SystemRoles.Public.Contains(existing, StringComparer.OrdinalIgnoreCase)))
-                throw new InvalidOperationException("Vai trò nội bộ không thể thay đổi qua bước chọn vai trò.");
-
-            var existingOnboardingRole = existingRoles.FirstOrDefault(r =>
-                string.Equals(r, "Family", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(r, "Caregiver", StringComparison.OrdinalIgnoreCase));
-
-            if (!string.IsNullOrWhiteSpace(existingOnboardingRole))
+            return await _userRepo.WithRoleSelectionLockAsync(userId, async user =>
             {
-                // Idempotent: đã có sẵn role này thì chỉ trả token mới.
-                if (string.Equals(existingOnboardingRole, role, StringComparison.OrdinalIgnoreCase))
-                    return await BuildLoginResponseAsync(user);
+                if (!user.EmailConfirmed || user.Status != (int)UserStatus.Active)
+                    throw new InvalidOperationException("Vui lòng xác thực email và sử dụng tài khoản đang hoạt động.");
 
-                throw new InvalidOperationException(
-                    $"Tài khoản đã được gán vai trò {existingOnboardingRole}, không thể chọn lại vai trò khác.");
-            }
+                var existingRoles = (await _userRepo.GetRolesAsync(userId))
+                    .Where(static r => !string.IsNullOrWhiteSpace(r))
+                    .ToList();
 
-            await _userRepo.AssignRoleAsync(userId, role);
-            await _userRepo.SaveChangesAsync();
+                if (existingRoles.Any(existing => !SystemRoles.Public.Contains(existing, StringComparer.OrdinalIgnoreCase)))
+                    throw new InvalidOperationException("Vai trò nội bộ không thể thay đổi qua bước chọn vai trò.");
+                if (existingRoles.Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1)
+                    throw new InvalidOperationException("Tài khoản có nhiều vai trò công khai. Vui lòng liên hệ quản trị viên.");
 
-            // Trả về token mới chứa role đã cập nhật
-            return await BuildLoginResponseAsync(user);
+                var existingOnboardingRole = existingRoles.FirstOrDefault(r =>
+                    string.Equals(r, "Family", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(r, "Caregiver", StringComparison.OrdinalIgnoreCase));
+
+                if (!string.IsNullOrWhiteSpace(existingOnboardingRole))
+                {
+                    // Idempotent: đã có sẵn role này thì chỉ trả token mới.
+                    if (string.Equals(existingOnboardingRole, role, StringComparison.OrdinalIgnoreCase))
+                        return await BuildLoginResponseAsync(user);
+
+                    throw new InvalidOperationException(
+                        $"Tài khoản đã được gán vai trò {existingOnboardingRole}, không thể chọn lại vai trò khác.");
+                }
+
+                await _userRepo.AssignRoleAsync(userId, role);
+                await _userRepo.SaveChangesAsync();
+
+                // Trả về token mới chứa role đã cập nhật
+                return await BuildLoginResponseAsync(user);
+            });
         }
 
         private async Task ReRegisterPendingUserAsync(User existing)
@@ -461,7 +467,7 @@ namespace CareNest_API.Services;
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to send {Purpose} OTP email to {Email}", purpose, email);
-                throw new InvalidOperationException("Không thể gửi mã OTP. Vui lòng kiểm tra cấu hình EmailSettings và thử lại.", ex);
+                throw new EmailDeliveryException(ex);
             }
         }
     }

@@ -1,4 +1,4 @@
-﻿using CareNest_API.DTOs.Profile;
+using CareNest_API.DTOs.Profile;
 using CareNest_API.Enums;
 using CareNest_API.Helpers;
 using CareNest_API.Models;
@@ -56,7 +56,10 @@ namespace CareNest_API.Services;
         var hasBasicInfo =
             !string.IsNullOrWhiteSpace(user.FirstName) &&
             !string.IsNullOrWhiteSpace(user.LastName) &&
-            !string.IsNullOrWhiteSpace(user.Address) &&
+            ((role.Equals(SystemRoles.Family, StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(user.PhoneNumber)) || Regex.IsMatch(user.PhoneNumber ?? "", @"^0[35789][0-9]{8}$")) &&
+            user.DateOfBirth.HasValue && user.DateOfBirth.Value <= DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-18) &&
+            user.Gender is 0 or 1 or 2 &&
+            (role.Equals(SystemRoles.Family, StringComparison.OrdinalIgnoreCase) || !string.IsNullOrWhiteSpace(user.Address)) &&
             !string.IsNullOrWhiteSpace(user.City) &&
             !string.IsNullOrWhiteSpace(user.District);
 
@@ -114,7 +117,7 @@ namespace CareNest_API.Services;
                 return finalStatus;
             }
 
-            if (string.IsNullOrWhiteSpace(familyProfile.FamilyDescription) || familyProfile.NumberOfElders == null)
+            if (string.IsNullOrWhiteSpace(familyProfile.FamilyDescription) || familyProfile.NumberOfElders is not (>= 1 and <= 20))
             {
                 finalStatus.RequiresOnboarding = true;
                 finalStatus.NextStep = "FamilyProfile";
@@ -132,11 +135,13 @@ namespace CareNest_API.Services;
             var caregiverProfile = await _caregiverProfileRepo.FindByUserIdAsync(userId);
             if (caregiverProfile == null ||
                 string.IsNullOrWhiteSpace(caregiverProfile.Bio) ||
-                caregiverProfile.YearsOfExperience == null ||
-                caregiverProfile.EducationLevel == null ||
+                caregiverProfile.YearsOfExperience is not (>= 0 and <= 80) ||
+                caregiverProfile.YearsOfExperience > Math.Max(0, CalculateAge(user.DateOfBirth!.Value, DateOnly.FromDateTime(DateTime.UtcNow)) - 18) ||
+                caregiverProfile.EducationLevel is not (>= 0 and <= 4) ||
                 caregiverProfile.ExpectedRateMin == null ||
                 caregiverProfile.ExpectedRateMax == null ||
-                caregiverProfile.MaxTravelDistance == null)
+                RateValidationRules.GetFirstError(caregiverProfile.ExpectedRateMin, caregiverProfile.ExpectedRateMax, "Lương từ", "Đến") != null ||
+                caregiverProfile.MaxTravelDistance is not (>= 0 and <= 1000))
             {
                 finalStatus.RequiresOnboarding = true;
                 finalStatus.NextStep = "CaregiverProfile";
@@ -152,7 +157,7 @@ namespace CareNest_API.Services;
             }
 
             var availabilities = await _caregiverAvailabilityRepo.GetByCaregiverProfileIdAsync(caregiverProfile.Id);
-            if (availabilities.Count == 0)
+            if (!availabilities.Any(a => a.IsAvailable))
             {
                 finalStatus.RequiresOnboarding = true;
                 finalStatus.NextStep = "CaregiverAvailability";
@@ -180,6 +185,7 @@ namespace CareNest_API.Services;
 
     public async Task<CaregiverProfile> UpdateCaregiverProfileAsync(Guid userId, UpdateCaregiverProfileRequest request)
     {
+        await EnsureCaregiverAsync(userId);
         var normalizedBio = NormalizeOptionalText(request.Bio, 2000, "Giới thiệu bản thân");
         if (request.YearsOfExperience is < 0 or > 80)
             throw new InvalidOperationException("Số năm kinh nghiệm phải trong khoảng 0-80.");
@@ -244,8 +250,6 @@ namespace CareNest_API.Services;
         profile.ExpectedRateMin = request.ExpectedRateMin;
         profile.ExpectedRateMax = request.ExpectedRateMax;
         profile.MaxTravelDistance = request.MaxTravelDistance;
-        profile.Embedding = null;
-        profile.EmbeddingUpdatedAt = null;
         profile.UpdatedAt = DateTime.UtcNow;
         profile.UpdatedBy = userId;
 
@@ -264,10 +268,17 @@ namespace CareNest_API.Services;
 
     public async Task UpdateCaregiverSkillsAsync(Guid userId, UpdateCaregiverSkillsRequest request)
     {
+        await EnsureCaregiverAsync(userId);
+        if (request.Skills == null || request.Skills.Any(s => s == null || s.SkillId == Guid.Empty ||
+                (s.ProficiencyLevel.HasValue && !Enum.IsDefined(typeof(ProficiencyLevel), s.ProficiencyLevel.Value))))
+            throw new InvalidOperationException("Kỹ năng hoặc trình độ kỹ năng không hợp lệ.");
+        var skillIds = request.Skills.Select(s => s.SkillId).ToList();
+        if (skillIds.Distinct().Count() != skillIds.Count)
+            throw new InvalidOperationException("Danh sách kỹ năng không được trùng lặp.");
+        if (skillIds.Count > 0 && (await _careRepo.GetActiveSkillsByIdsAsync(skillIds)).Count != skillIds.Count)
+            throw new InvalidOperationException("Một số kỹ năng không tồn tại hoặc đã ngừng hoạt động. Vui lòng tải lại danh sách.");
         var profile = await _caregiverProfileRepo.FindByUserIdAsync(userId)
             ?? throw new InvalidOperationException("Chưa có hồ sơ caregiver.");
-        profile.Embedding = null;
-        profile.EmbeddingUpdatedAt = null;
 
         var existing = await _caregiverSkillRepo.GetByCaregiverProfileIdAsync(profile.Id);
         if (existing.Any())
@@ -297,10 +308,13 @@ namespace CareNest_API.Services;
 
     public async Task UpdateCaregiverAvailabilityAsync(Guid userId, UpdateCaregiverAvailabilityRequest request)
     {
+        await EnsureCaregiverAsync(userId);
+        if (request.Availability == null || request.Availability.Count > 7 ||
+            request.Availability.Any(day => day == null || day.DayOfWeek is < 0 or > 6) ||
+            request.Availability.Select(day => day.DayOfWeek).Distinct().Count() != request.Availability.Count)
+            throw new InvalidOperationException("Lịch làm việc phải có ngày hợp lệ từ 0 đến 6 và không được trùng ngày.");
         var profile = await _caregiverProfileRepo.FindByUserIdAsync(userId)
             ?? throw new InvalidOperationException("Chưa có hồ sơ caregiver.");
-        profile.Embedding = null;
-        profile.EmbeddingUpdatedAt = null;
 
         var existing = await _caregiverAvailabilityRepo.GetByCaregiverProfileIdAsync(profile.Id);
         if (existing.Any())
@@ -358,6 +372,12 @@ namespace CareNest_API.Services;
             throw new InvalidOperationException($"{fieldName} không được vượt quá {maxLength} ký tự.");
 
         return normalized;
+    }
+
+    private async Task EnsureCaregiverAsync(Guid userId)
+    {
+        if (!(await _userRepo.GetRolesAsync(userId)).Contains(SystemRoles.Caregiver, StringComparer.OrdinalIgnoreCase))
+            throw new UnauthorizedAccessException("Bạn không có quyền cập nhật hồ sơ người chăm sóc.");
     }
 
     private static int CalculateAge(DateOnly dateOfBirth, DateOnly today)
