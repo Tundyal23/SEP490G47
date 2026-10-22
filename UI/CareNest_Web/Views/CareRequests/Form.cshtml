@@ -3,7 +3,7 @@
     var requestId = ViewData["CareRequestId"] as Guid?;
     ViewData["Title"] = requestId.HasValue ? "Sửa yêu cầu chăm sóc" : "Tạo yêu cầu chăm sóc";
 }
-@section Styles { <link rel="stylesheet" href="~/css/address-picker.css" asp-append-version="true" /> }
+@section Styles { <link rel="stylesheet" href="~/css/address-picker.css" asp-append-version="true" /><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" /> }
 <div class="page-heading"><p class="eyebrow">DÀNH CHO GIA ĐÌNH</p><h1>@ViewData["Title"]</h1><p>Sau khi lưu, yêu cầu sẽ chờ Moderator duyệt.</p></div>
 @if (Model.Elders.Count == 0)
 {
@@ -27,7 +27,7 @@
             <div class="col-md-4 address-field" data-address-field><label asp-for="City" class="form-label">Tỉnh/thành phố</label><div class="address-entry"><input asp-for="City" class="form-control" placeholder="Nhập hoặc chọn tỉnh/thành" autocomplete="off" data-address-city /><button type="button" class="btn btn-outline-secondary" aria-label="Mở danh sách tỉnh/thành" data-address-open>⌄</button></div><div class="address-options" data-address-options hidden></div><span asp-validation-for="City" class="text-danger small"></span></div>
             <div class="col-md-4 address-field" data-address-field><label asp-for="District" class="form-label">Phường/xã</label><div class="address-entry"><input asp-for="District" class="form-control" placeholder="Chọn tỉnh/thành trước" autocomplete="off" data-address-district /><button type="button" class="btn btn-outline-secondary" aria-label="Mở danh sách phường/xã" data-address-open>⌄</button></div><div class="address-options" data-address-options hidden></div><span asp-validation-for="District" class="text-danger small"></span></div>
             <div class="col-md-4"><label asp-for="Location" class="form-label">Địa chỉ cụ thể (có thể bỏ trống)</label><input asp-for="Location" class="form-control" placeholder="Số nhà, tên đường..." data-address-street /></div>
-            <div class="col-12"><p class="small text-muted mb-0" data-address-summary></p><p class="small text-danger" data-address-error hidden></p></div>
+            <div class="col-12"><p class="small text-muted mb-1" data-address-summary></p><p class="small text-danger" data-address-error hidden></p><div class="address-map" data-address-map></div><input asp-for="Latitude" type="hidden" data-address-latitude /><input asp-for="Longitude" type="hidden" data-address-longitude /><p class="small text-muted mt-2">Tọa độ: <span data-address-coordinates>@(Model.Latitude.HasValue && Model.Longitude.HasValue ? $"{Model.Latitude}, {Model.Longitude}" : "Chưa có")</span>. Chọn khu vực hoặc bấm/kéo ghim trên bản đồ để cập nhật.</p><span asp-validation-for="Latitude" class="text-danger small"></span><span asp-validation-for="Longitude" class="text-danger small"></span></div>
             <div class="col-md-4"><label asp-for="MinCaregiverAge" class="form-label">Tuổi Caregiver tối thiểu</label><input asp-for="MinCaregiverAge" type="number" min="18" max="80" class="form-control" /></div>
             <div class="col-md-4"><label asp-for="MaxCaregiverAge" class="form-label">Tuổi Caregiver tối đa</label><input asp-for="MaxCaregiverAge" type="number" min="18" max="80" class="form-control" /></div>
             <div class="col-md-4"><label asp-for="Status" class="form-label">Hiển thị sau khi duyệt</label><select asp-for="Status" class="form-select"><option value="1">Hiển thị</option><option value="2">Ẩn</option></select></div>
@@ -77,4 +77,4 @@
         <div class="d-flex gap-2 mt-4"><button type="submit" class="btn btn-primary" disabled="@(Model.Elders.Count == 0)">Lưu yêu cầu</button><a asp-action="Index" class="btn btn-outline-secondary">Hủy</a></div>
     </div>
 </form>
-@section Scripts { <partial name="_ValidationScriptsPartial" /><script src="~/js/address-picker.js" asp-append-version="true"></script> }
+@section Scripts { <partial name="_ValidationScriptsPartial" /><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="~/js/address-picker.js" asp-append-version="true"></script> }

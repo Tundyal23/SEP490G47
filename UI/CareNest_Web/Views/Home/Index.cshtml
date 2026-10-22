@@ -15,7 +15,7 @@
         <p>CareNest kết nối gia đình với người chăm sóc phù hợp, giúp việc chăm sóc người cao tuổi trở nên rõ ràng và đáng tin cậy hơn.</p>
         <form asp-controller="Caregivers" asp-action="Index" method="get" class="cn-home-search"><label for="homeCity">Tìm Caregiver theo khu vực</label><div><input id="homeCity" name="city" type="search" placeholder="Nhập tỉnh hoặc thành phố..." /><button type="submit" class="btn btn-primary">Tìm Caregiver →</button></div></form>
         <div class="cn-hero-actions">
-            @if (isFamily) { <a asp-controller="CareRequests" asp-action="Index" class="btn btn-outline-primary">Lịch sử yêu cầu</a><a asp-controller="CareRequests" asp-action="Create" class="btn btn-outline-primary">Đăng yêu cầu</a> }
+            @if (isFamily) { <a asp-controller="CareRequests" asp-action="Index" class="btn btn-outline-primary">Lịch sử bài đăng</a><a asp-controller="CareRequests" asp-action="Create" class="btn btn-outline-primary">Đăng yêu cầu</a> }
             else if (isCaregiver) { <a asp-controller="Caregiver" asp-action="Discover" class="btn btn-outline-primary">Tìm công việc →</a><a asp-controller="Caregiver" asp-action="Index" class="btn btn-outline-primary">Tổng quan</a> }
             else if (isModerator) { <a asp-controller="Moderator" asp-action="Index" class="btn btn-outline-primary">Vào trang kiểm duyệt →</a> }
             else { <a asp-controller="Auth" asp-action="Register" class="btn btn-outline-primary">Tạo tài khoản</a> }

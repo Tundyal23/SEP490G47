@@ -9,6 +9,7 @@ public interface IManagerAccountService
     Task<ManagerAccountResponse> CreateAsync(Guid actorId, ManagerCreateAccountRequest request);
     Task<ManagerAccountResponse> UpdateAsync(Guid actorId, Guid userId, ManagerUpdateAccountRequest request);
     Task<ManagerAccountResponse> ChangeRoleAsync(Guid actorId, Guid userId, ManagerChangeRoleRequest request);
+    Task<ManagerAccountResponse> ChangeStatusAsync(Guid actorId, Guid userId, ManagerUpdateAccountStatusRequest request);
     Task DeactivateAsync(Guid actorId, Guid userId);
     Task<ManagerAccountResponse> RestoreAsync(Guid actorId, Guid userId);
 }

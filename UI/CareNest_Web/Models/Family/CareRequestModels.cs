@@ -97,6 +97,8 @@ public sealed class CareRequestForm : IValidatableObject
     [StringLength(300)] public string? Location { get; set; }
     [StringLength(100)] public string? City { get; set; }
     [StringLength(100)] public string? District { get; set; }
+    [Range(7, 24)] public decimal? Latitude { get; set; }
+    [Range(101, 111)] public decimal? Longitude { get; set; }
     [Range(18, 80)] public int? MinCaregiverAge { get; set; }
     [Range(18, 80)] public int? MaxCaregiverAge { get; set; }
     [Range(1, 2)] public int Status { get; set; } = 1;
@@ -114,6 +116,8 @@ public sealed class CareRequestForm : IValidatableObject
             yield return new ValidationResult("Giá thấp nhất không được lớn hơn giá cao nhất.", [nameof(RateMax)]);
         if (MinCaregiverAge > MaxCaregiverAge)
             yield return new ValidationResult("Tuổi tối thiểu không được lớn hơn tuổi tối đa.", [nameof(MaxCaregiverAge)]);
+        if (Latitude.HasValue != Longitude.HasValue)
+            yield return new ValidationResult("Vui lòng chọn đầy đủ kinh độ và vĩ độ.", [nameof(Latitude), nameof(Longitude)]);
         if (Skills.Count(skill => skill.Selected) > 20)
             yield return new ValidationResult("Chọn tối đa 20 kỹ năng.", [nameof(Skills)]);
     }
@@ -124,6 +128,7 @@ public sealed class CareRequestForm : IValidatableObject
         RateMin = RateMin, RateMax = RateMax, RateType = RateType,
         RateNegotiable = RateNegotiable, NumberOfElders = NumberOfElders,
         ElderProfileId = ElderProfileId, Location = Location, City = City, District = District,
+        Latitude = Latitude, Longitude = Longitude,
         MinCaregiverAge = MinCaregiverAge, MaxCaregiverAge = MaxCaregiverAge, Status = Status,
         Requirements = Skills.Where(skill => skill.Selected).Select(skill => new CareRequirementPayload
         {
@@ -169,6 +174,8 @@ public sealed class CareRequestPayload
     public string? Location { get; set; }
     public string? City { get; set; }
     public string? District { get; set; }
+    public decimal? Latitude { get; set; }
+    public decimal? Longitude { get; set; }
     public int? MinCaregiverAge { get; set; }
     public int? MaxCaregiverAge { get; set; }
     public int Status { get; set; }

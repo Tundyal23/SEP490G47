@@ -4,6 +4,20 @@ namespace CareNest_Web.Services;
 
 public sealed class FamilyApiService(CareNestApiClient api, AuthSessionService auth)
 {
+    public async Task<(byte[]? Content, string? FileName, string? ContentType, string Message)> DownloadAsync(
+        string path, CancellationToken cancellationToken)
+    {
+        var session = await auth.GetValidAsync(cancellationToken);
+        if (session is null) return (null, null, null, "Phiên đăng nhập đã hết hạn.");
+        var result = await api.DownloadAsync(session, path, cancellationToken);
+        if (result.StatusCode == 401)
+        {
+            var refreshed = await auth.RefreshAsync(session, cancellationToken);
+            if (refreshed is not null) result = await api.DownloadAsync(refreshed, path, cancellationToken);
+        }
+        return (result.Content, result.FileName, result.ContentType,
+            result.Content is null ? $"Không tải được báo cáo (HTTP {result.StatusCode})." : "");
+    }
     public async Task<ApiResult<object>> ReportWithMediaAsync(string path, string reason, string? evidence,
         IReadOnlyList<IFormFile> files, CancellationToken cancellationToken)
     {

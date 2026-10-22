@@ -1,0 +1,48 @@
+@model CareNest_Web.Models.Staff.StaffPage
+@using CareNest_Web.Models.Staff
+@{
+    var id = StaffPage.Display(Model.Item, "Id");
+    var editing = Model.Item is not null;
+    ViewData["Title"] = (editing ? "Sửa " : "Tạo ") + Model.Title;
+    var benefits = StaffPage.Property(Model.Item, "Benefits");
+}
+<section class="cn-hero cn-hero-compact"><div><span class="cn-kicker">@Model.Role.ToUpperInvariant() / @Model.Title.ToUpperInvariant()</span><h1>@ViewData["Title"]</h1></div><a class="btn btn-outline-secondary" asp-action="List" asp-route-role="@Model.Role" asp-route-module="@Model.Module">← Danh sách</a></section>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-warning mt-4">@Model.Error</div> }
+<form asp-action="Save" method="post" class="cn-staff-card cn-staff-form mt-4">@Html.AntiForgeryToken()
+    <input type="hidden" name="role" value="@Model.Role" /><input type="hidden" name="module" value="@Model.Module" />
+    @if (editing) { <input type="hidden" name="id" value="@id" /> }
+    @foreach (var field in Model.Fields)
+    {
+        if (editing && (field.Name is "Password" or "Role" || Model.Module == "announcements" && field.Name is "TargetType" or "TargetRole")) continue;
+        var value = field.Name is "MonthlyCareRequestLimit" or "MonthlyApplicationLimit" or "ListingDurationDays" or "FeaturedBadge" or "SearchPriority"
+            ? StaffPage.Display(benefits, field.Name) : StaffPage.Display(Model.Item, field.Name);
+        var inputName = Model.Module == "accounts" && field.Name == "Role" ? "AccountRole" : field.Name;
+        if (field.Name != "Password" && Model.FormValues.TryGetValue(inputName, out var submittedValue)) value = submittedValue;
+        if (field.Name == "Features" && StaffPage.Property(Model.Item, "Features") is { ValueKind: System.Text.Json.JsonValueKind.Array } features)
+            value = string.Join("\n", features.EnumerateArray().Select(x => x.ToString()));
+        if (value == "—") value = field.Name == "TargetType" ? "All" : field.Name == "IsActive" ? "Có" : "";
+        <div class="mb-3"><label class="form-label" for="field-@field.Name">@field.Label</label>
+            @if (field.Kind == "textarea")
+            {
+                <textarea class="form-control" id="field-@field.Name" name="@field.Name" rows="@(field.Name == "Content" ? 9 : 4)" required="@field.Required">@value</textarea>
+            }
+            else if (field.Kind == "checkbox")
+            {
+                <input class="form-check-input ms-2" type="checkbox" id="field-@field.Name" name="@field.Name" checked="@(value == "Có")" />
+            }
+            else if (field.Kind == "role")
+            {
+                <select class="form-select" id="field-@field.Name" name="@inputName" required="@(field.Required && field.Name != "TargetRole")"><option value="">Chọn vai trò</option>@foreach (var choice in (Model.Module == "plans" ? new[] { "Family", "Caregiver" } : Model.Module == "announcements" ? Model.TargetRoles : new[] { "Family", "Caregiver", "Moderator", "Manager", "Admin", "FinanceStaff" })) { <option value="@choice" selected="@(value == choice)">@choice</option> }</select>
+            }
+            else if (field.Kind == "target")
+            {
+                <select class="form-select" id="field-@field.Name" name="@field.Name"><option value="All" selected="@(value == "All")">Tất cả</option><option value="Role" selected="@(value == "Role")">Theo vai trò</option></select>
+            }
+            else
+            {
+                <input class="form-control" type="@(field.Kind == "decimal" ? "number" : field.Kind)" step="@(field.Kind == "decimal" ? "0.01" : "1")" id="field-@field.Name" name="@field.Name" value="@value" required="@field.Required" />
+            }
+        </div>
+    }
+    <button type="submit" class="btn btn-primary">@(editing ? "Lưu thay đổi" : "Tạo mới")</button>
+</form>

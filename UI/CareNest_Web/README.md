@@ -60,5 +60,6 @@ API quyết định các điều kiện hiển thị nút theo trạng thái. Kh
 - Danh sách trang đã lên và gọi API thật; các POST có điều kiện nghiệp vụ vẫn cần kiểm thử với dữ liệu riêng ở từng trạng thái. Kiểm tra GET bằng tài khoản seed không xác nhận toàn bộ vòng đời thanh toán, ký, ứng tuyển hoặc kiểm duyệt.
 - Tin nhắn hiện tải lại trang sau khi gửi, chưa dùng SignalR để cập nhật tức thời.
 - Nội dung blog đang hiển thị dạng văn bản an toàn; chưa có trình soạn thảo văn bản phong phú.
-- Các phần Manager/Admin/FinanceStaff nằm ngoài phạm vi ba vai trò yêu cầu.
+- Admin, Manager và FinanceStaff có khu vực riêng tại `/Staff/Index?role=Admin`, `/Staff/Index?role=Manager` và `/Staff/Index?role=FinanceStaff`. Admin/Manager dùng chung các trang tài khoản, kỹ năng, mẫu hợp đồng, thông báo hệ thống và nhật ký hoạt động. Manager có thêm dashboard, gói dịch vụ và báo cáo kinh doanh/tài chính. FinanceStaff chỉ có tổng quan tài chính, gói dịch vụ và báo cáo tài chính theo quyền Backend.
+- Trong chi tiết tài khoản, Admin/Manager có thể chuyển giữa Đang hoạt động và Tạm ngừng khi nhập lý do. Với tài khoản nhân sự chưa xác thực, thao tác kích hoạt đồng thời xác nhận email; Family/Caregiver vẫn phải xác thực email bằng OTP. Nút xóa mềm/khôi phục là thao tác riêng với trạng thái tài khoản.
 - Bản đồ dùng Leaflet và tile OpenStreetMap; cần kết nối mạng để hiện nền bản đồ. Nếu dữ liệu chưa có tọa độ, danh sách vẫn hiển thị và bản đồ thông báo chưa có vị trí.
