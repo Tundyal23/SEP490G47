@@ -7,7 +7,7 @@ import '../data/auth_service.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 import 'verification_pending_screen.dart';
-import 'welcome_screen.dart';
+import 'session_gate.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.successMessage});
@@ -82,14 +82,9 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    final user = result.data?['user'];
-    final fullName = user is Map<String, dynamic>
-        ? (user['fullName'] as String? ?? user['email'] as String? ?? 'bạn')
-        : 'bạn';
-
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => WelcomeScreen(fullName: fullName)),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => const SessionGate()));
   }
 
   void _showComingSoon(String feature) {
@@ -190,8 +185,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: () => _showComingSoon('Đăng nhập Google'),
                 ),
                 const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       'Chưa có tài khoản?',

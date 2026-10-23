@@ -1,9 +1,13 @@
-﻿using CareNest_API.Models;
+using CareNest_API.Models;
 
 namespace CareNest_API.Repositories.Interfaces;
     public interface ISubscriptionRepository
     {
     Task<List<SubscriptionPlan>> getActivePlans();
+    Task<T> withUserLock<T>(Guid userId, Func<Task<T>> operation);
+    Task<Guid?> findTransactionOwner(string gatewayCode);
+    Task reserveGatewayCode();
+    Task<List<Transaction>> getTransactionPage(Guid userId, int skip, int take);
     Task<List<SubscriptionPlan>> getAllPlansIncludingInactive();
     Task<SubscriptionPlan?> findPlanByIdIncludingInactive(Guid planId);
     Task<List<SubscriptionPlan>> getPlansByNames(IEnumerable<string> names);
@@ -52,4 +56,3 @@ namespace CareNest_API.Repositories.Interfaces;
     Task saveChanges();
 
 }
-

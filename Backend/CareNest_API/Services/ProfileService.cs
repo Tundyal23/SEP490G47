@@ -1,6 +1,7 @@
 using CareNest_API.DTOs.Profile;
 using CareNest_API.Enums;
 using CareNest_API.Models;
+using CareNest_API.Helpers;
 using CareNest_API.Repositories.Interfaces;
 using CareNest_API.Services.Interfaces;
 
@@ -74,6 +75,10 @@ public class ProfileService : IProfileService
 
         if (request.DateOfBirth.HasValue && request.DateOfBirth.Value > DateOnly.FromDateTime(DateTime.UtcNow))
             throw new InvalidOperationException("Ngày sinh không được lớn hơn ngày hiện tại.");
+        if (request.DateOfBirth.HasValue && request.DateOfBirth.Value > DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-18))
+            throw new InvalidOperationException("Người dùng phải từ 18 tuổi trở lên.");
+        if (request.Gender.HasValue && request.Gender is not (0 or 1 or 2))
+            throw new InvalidOperationException("Giới tính không hợp lệ.");
 
         var phoneNumber = NormalizePhone(request.PhoneNumber);
         if (!string.IsNullOrWhiteSpace(phoneNumber) &&
@@ -315,6 +320,7 @@ public class ProfileService : IProfileService
             dto.ExpectedSalaryMin = caregiver.ExpectedRateMin;
             dto.ExpectedSalaryMax = caregiver.ExpectedRateMax;
             dto.MaxTravelDistance = caregiver.MaxTravelDistance;
+            dto.RateType = caregiver.RateType;
             dto.VerificationStatusCode = caregiver.VerificationStatus;
             dto.VerificationStatus = Enum.IsDefined(typeof(VerificationStatus), caregiver.VerificationStatus)
                 ? ((VerificationStatus)caregiver.VerificationStatus).ToString()
@@ -350,6 +356,13 @@ public class ProfileService : IProfileService
 
     private async Task UpdateCaregiverFieldsAsync(User user, Guid userId, UpdatePersonalInfoRequest request)
     {
+        var rateError = RateValidationRules.GetFirstError(request.ExpectedSalaryMin, request.ExpectedSalaryMax, "Lương từ", "Đến");
+        if (rateError != null) throw new InvalidOperationException(rateError);
+        if (request.EducationLevel.HasValue && request.EducationLevel is not (>= 0 and <= 4))
+            throw new InvalidOperationException("Trình độ học vấn không hợp lệ.");
+        if (request.YearsOfExperience.HasValue && user.DateOfBirth.HasValue &&
+            request.YearsOfExperience.Value > Math.Max(0, CalculateAge(user.DateOfBirth)!.Value - 18))
+            throw new InvalidOperationException("Số năm kinh nghiệm không hợp lý với ngày sinh đã chọn.");
         if (request.YearsOfExperience is < 0 or > 80 || request.MaxTravelDistance is < 0 or > 1000)
             throw new InvalidOperationException("Kinh nghiệm hoặc khoảng cách di chuyển không hợp lệ.");
         if (request.ExpectedSalaryMin.HasValue && request.ExpectedSalaryMax.HasValue &&
@@ -438,8 +451,8 @@ public class ProfileService : IProfileService
         if (string.IsNullOrWhiteSpace(value))
             return null;
         var phone = value.Trim();
-        if (phone.Length > 20 || !phone.All(character => char.IsDigit(character) || character == '+'))
-            throw new InvalidOperationException("Số điện thoại không hợp lệ.");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(phone, @"^0[35789][0-9]{8}$"))
+            throw new InvalidOperationException("Nhập 10 chữ số, bắt đầu bằng 03, 05, 07, 08 hoặc 09.");
         return phone;
     }
 

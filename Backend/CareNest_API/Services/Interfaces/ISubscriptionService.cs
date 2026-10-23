@@ -1,9 +1,11 @@
-﻿using CareNest_API.DTOs.Subcription;
+using CareNest_API.DTOs.Subcription;
 
 namespace CareNest_API.Services.Interfaces;
     public interface ISubscriptionService
     {
     Task<List<SubscriptionPlanResponse>> getPlans();
+    Task<SubscriptionContextResponse> getContext(Guid userId);
+    Task<SubscriptionTransactionPageResponse> getTransactionPage(Guid userId, int page, int pageSize);
     Task<SubscriptionPlanResponse?> getPlanByCode(string code);
     Task<UserSubscriptionResponse?> getCurrentSubscription(Guid userId);
     Task<List<UserSubscriptionResponse>> getHistory(Guid userId);
@@ -32,4 +34,3 @@ namespace CareNest_API.Services.Interfaces;
 
 
 }
-

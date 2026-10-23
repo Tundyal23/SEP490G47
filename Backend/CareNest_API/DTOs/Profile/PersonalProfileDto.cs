@@ -1,4 +1,4 @@
-﻿namespace CareNest_API.DTOs.Profile;
+namespace CareNest_API.DTOs.Profile;
     public class PersonalProfileDto
     {
     public Guid UserId { get; set; }
@@ -35,6 +35,7 @@
     public decimal? ExpectedSalaryMin { get; set; }
     public decimal? ExpectedSalaryMax { get; set; }
     public int? MaxTravelDistance { get; set; }
+    public int? RateType { get; set; }
     public string? VerificationStatus { get; set; }
     public int? VerificationStatusCode { get; set; }
     public decimal? AverageRating { get; set; }
