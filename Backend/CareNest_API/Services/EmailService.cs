@@ -1,4 +1,4 @@
-﻿using CareNest_API.Services.Interfaces;
+using CareNest_API.Services.Interfaces;
 using MailKit.Net.Smtp;
 using MimeKit;
 
@@ -57,6 +57,11 @@ namespace CareNest_API.Services;
             var message = new MimeMessage();
             var fromName = _configurationProvider.GetString("Email.FromName", _fromName);
             var fromEmail = _configurationProvider.GetString("Email.FromEmail", _fromEmail);
+            if (string.IsNullOrWhiteSpace(_smtpHost) ||
+                string.IsNullOrWhiteSpace(_smtpUser) ||
+                string.IsNullOrWhiteSpace(_smtpPassword) ||
+                string.IsNullOrWhiteSpace(fromEmail))
+                throw new InvalidOperationException("EmailSettings SMTP configuration is incomplete.");
             message.From.Add(new MailboxAddress(fromName, fromEmail));
             message.To.Add(MailboxAddress.Parse(toEmail));
             message.Subject = subject;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:carenestapp/core/theme/app_theme.dart';
 import 'package:carenestapp/features/auth/presentation/caregiver_experience_register_screen.dart';
@@ -110,6 +111,7 @@ class _MockProfileService extends ProfileService {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   testWidgets('CareNest login screen renders', (tester) async {
     await tester.pumpWidget(const CareNestApp());
     await tester.pumpAndSettle();

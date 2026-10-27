@@ -1,4 +1,4 @@
-﻿using CareNest_API.Data;
+using CareNest_API.Data;
 using CareNest_API.Repositories;
 using CareNest_API.Repositories.Interfaces;
 using CareNest_API.Services;
@@ -26,9 +26,12 @@ builder.Services.AddSingleton<ISystemConfigurationProvider, SystemConfigurationP
 builder.Services.Configure<AzureBlobOptions>(builder.Configuration.GetSection(AzureBlobOptions.SectionName));
 builder.Services.Configure<AzureOpenAIOptions>(builder.Configuration.GetSection(AzureOpenAIOptions.SectionName));
 var azureBlobConnectionString = builder.Configuration["AzureBlob:ConnectionString"];
-if (string.IsNullOrWhiteSpace(azureBlobConnectionString))
+var useLocalAvatarStorage = builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(azureBlobConnectionString);
+if (string.IsNullOrWhiteSpace(azureBlobConnectionString) && !builder.Environment.IsDevelopment())
     throw new InvalidOperationException("AzureBlob:ConnectionString is not configured.");
-builder.Services.AddSingleton(new BlobServiceClient(azureBlobConnectionString));
+builder.Services.AddSingleton(_ => string.IsNullOrWhiteSpace(azureBlobConnectionString)
+    ? throw new InvalidOperationException("AzureBlob:ConnectionString is not configured.")
+    : new BlobServiceClient(azureBlobConnectionString));
 builder.Services.AddHttpClient("Nominatim", client =>
 {
     client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
@@ -198,7 +201,11 @@ builder.Services.AddScoped<ICareRequestService, CareRequestService>();
 builder.Services.AddScoped<ICaregiverCareRequestDiscoveryService, CaregiverCareRequestDiscoveryService>();
 builder.Services.AddScoped<ICaregiverFavoriteCareRequestService, CaregiverFavoriteCareRequestService>();
 builder.Services.AddScoped<IExportService, ExportService>();
-builder.Services.AddScoped<IAzureBlobStorageService, AzureBlobStorageService>();
+builder.Services.AddHttpContextAccessor();
+if (useLocalAvatarStorage)
+    builder.Services.AddScoped<IAzureBlobStorageService, DevelopmentAvatarStorageService>();
+else
+    builder.Services.AddScoped<IAzureBlobStorageService, AzureBlobStorageService>();
 builder.Services.AddScoped<IAvatarUrlResolver, AvatarUrlResolver>();
 builder.Services.AddScoped<IVerificationDocumentStorageService, VerificationDocumentStorageService>();
 builder.Services.AddScoped<ICaregiverVerificationService, CaregiverVerificationService>();
@@ -309,6 +316,14 @@ builder.Services.AddCors(options =>
         .AllowAnyHeader()
         .AllowCredentials());
 });
+
+if (useLocalAvatarStorage)
+{
+    var localWebRoot = builder.Environment.WebRootPath
+        ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+    Directory.CreateDirectory(localWebRoot);
+    builder.Environment.WebRootFileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(localWebRoot);
+}
 
 var app = builder.Build();
 await app.Services.GetRequiredService<ISystemConfigurationProvider>().RefreshAsync();

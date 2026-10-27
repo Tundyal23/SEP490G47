@@ -9,6 +9,7 @@ import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 import 'verification_pending_screen.dart';
 import '../../home/presentation/home_screen.dart';
+import 'session_gate.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.successMessage});
@@ -128,6 +129,9 @@ class _LoginScreenState extends State<LoginScreen> {
         (route) => false,
       );
     }
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => const SessionGate()));
   }
 
   void _showComingSoon(String feature) {
