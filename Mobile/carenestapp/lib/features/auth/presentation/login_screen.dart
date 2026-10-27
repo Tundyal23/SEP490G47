@@ -4,10 +4,11 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/auth_shell.dart';
 import '../data/auth_service.dart';
+import 'choose_role_screen.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 import 'verification_pending_screen.dart';
-import 'welcome_screen.dart';
+import '../../home/presentation/home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.successMessage});
@@ -82,14 +83,51 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    // Lấy Tên và Email thực tế từ dữ liệu trả về của API
     final user = result.data?['user'];
     final fullName = user is Map<String, dynamic>
-        ? (user['fullName'] as String? ?? user['email'] as String? ?? 'bạn')
-        : 'bạn';
+        ? (user['fullName'] as String? ?? user['email'] as String? ?? 'Người dùng')
+        : 'Người dùng';
+    final userEmail = user is Map<String, dynamic>
+        ? (user['email'] as String? ?? _emailController.text.trim())
+        : _emailController.text.trim();
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => WelcomeScreen(fullName: fullName)),
-    );
+    // Kiểm tra danh sách vai trò của người dùng
+    final roles = user is Map<String, dynamic> && user['roles'] is List
+        ? (user['roles'] as List).map((e) => e.toString()).toList()
+        : <String>[];
+
+    final hasRole = roles.any((r) =>
+        r.toLowerCase() == 'family' || r.toLowerCase() == 'caregiver');
+
+    if (!hasRole) {
+      // Người dùng mới hoặc chưa chọn vai trò -> Điều hướng tới màn hình Chọn vai trò
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => ChooseRoleScreen(
+            fullName: fullName,
+            email: userEmail,
+          ),
+        ),
+        (route) => false,
+      );
+    } else {
+      // Đã có vai trò -> Điều hướng vào HomeScreen với vai trò tương ứng
+      final role = roles.firstWhere(
+        (r) => r.toLowerCase() == 'family' || r.toLowerCase() == 'caregiver',
+        orElse: () => 'Family',
+      );
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => HomeScreen(
+            fullName: fullName,
+            email: userEmail,
+            role: role,
+          ),
+        ),
+        (route) => false,
+      );
+    }
   }
 
   void _showComingSoon(String feature) {
@@ -190,11 +228,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: () => _showComingSoon('Đăng nhập Google'),
                 ),
                 const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      'Chưa có tài khoản?',
+                      'Chưa có tài khoản? ',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     TextButton(

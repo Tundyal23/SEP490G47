@@ -79,18 +79,63 @@ class AuthService {
     );
   }
 
-  Future<AuthResult> _post(
-    String path, {
-    required Map<String, dynamic> body,
-    bool persistSession = false,
+  // Bổ sung hàm Đổi mật khẩu
+  Future<AuthResult> changePassword({
+    required String currentPassword,
+    required String newPassword,
   }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
+
+    if (token == null || token.isEmpty) {
+      return const AuthResult(
+        success: false,
+        message: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      );
+    }
+
+    return _postWithToken(
+      '/Auth/change-password',
+      token: token,
+      body: {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      },
+    );
+  }
+
+  // Bổ sung hàm Chọn vai trò (Gia đình hoặc Hộ lý chăm sóc)
+  Future<AuthResult> setRole({required String role}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
+
+    if (token == null || token.isEmpty) {
+      return const AuthResult(
+        success: false,
+        message: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      );
+    }
+
+    return _postWithToken(
+      '/Auth/set-role',
+      token: token,
+      body: {'role': role},
+      persistSession: true,
+    );
+  }
+
+  Future<AuthResult> _post(
+      String path, {
+        required Map<String, dynamic> body,
+        bool persistSession = false,
+      }) async {
     try {
       final response = await _client
           .post(
-            Uri.parse('${ApiConfig.baseUrl}$path'),
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode(body),
-          )
+        Uri.parse('${ApiConfig.baseUrl}$path'),
+        headers: const {'Content-Type': 'application/json'},
+        body: jsonEncode(body),
+      )
           .timeout(const Duration(seconds: 15));
 
       final json = _decode(response.body);
@@ -109,7 +154,67 @@ class AuthService {
         success: success,
         needsVerification: json['needsVerification'] == true,
         message:
-            (json['message'] as String?) ??
+        (json['message'] as String?) ??
+            (success ? 'Thao tác thành công.' : 'Không thể hoàn tất yêu cầu.'),
+        data: data,
+      );
+    } on TimeoutException {
+      return const AuthResult(
+        success: false,
+        message: 'Máy chủ phản hồi quá lâu. Vui lòng thử lại.',
+      );
+    } on http.ClientException {
+      return const AuthResult(
+        success: false,
+        message: 'Không thể kết nối tới máy chủ CareNest.',
+      );
+    } on FormatException {
+      return const AuthResult(
+        success: false,
+        message: 'Dữ liệu phản hồi từ máy chủ không hợp lệ.',
+      );
+    } catch (_) {
+      return const AuthResult(
+        success: false,
+        message: 'Đã xảy ra lỗi. Vui lòng thử lại.',
+      );
+    }
+  }
+
+  // Bổ sung hàm gửi Request kèm Authorization Bearer Token
+  Future<AuthResult> _postWithToken(
+      String path, {
+        required String token,
+        required Map<String, dynamic> body,
+        bool persistSession = false,
+      }) async {
+    try {
+      final response = await _client
+          .post(
+        Uri.parse('${ApiConfig.baseUrl}$path'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(body),
+      )
+          .timeout(const Duration(seconds: 15));
+
+      final json = _decode(response.body);
+      final success = json['success'] == true && response.statusCode < 400;
+      final data = json['data'] is Map<String, dynamic>
+          ? json['data'] as Map<String, dynamic>
+          : null;
+
+      if (success && persistSession && data != null) {
+        await _saveSession(data);
+      }
+
+      return AuthResult(
+        success: success,
+        needsVerification: json['needsVerification'] == true,
+        message:
+        (json['message'] as String?) ??
             (success ? 'Thao tác thành công.' : 'Không thể hoàn tất yêu cầu.'),
         data: data,
       );

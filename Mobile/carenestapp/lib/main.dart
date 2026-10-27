@@ -17,6 +17,9 @@ class CareNestApp extends StatelessWidget {
       title: 'CareNest',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      routes: {
+        '/login': (_) => const LoginScreen(),
+      },
       home: const LoginScreen(),
     );
   }
