@@ -8,6 +8,7 @@ class CareRequestItem {
     required this.numberOfElders,
     required this.requirements,
     required this.schedule,
+    this.elderProfileId,
     this.rateMin,
     this.rateMax,
     this.rateType,
@@ -27,6 +28,7 @@ class CareRequestItem {
     this.isOwner = false,
     this.status,
     this.moderationStatus,
+    this.moderationNote,
     this.applicationCount = 0,
     this.posterUserId,
     this.posterName,
@@ -48,6 +50,7 @@ class CareRequestItem {
       rateType: _nullableInteger(json['rateType']),
       rateNegotiable: json['rateNegotiable'] == true,
       numberOfElders: _integer(json['numberOfElders'], fallback: 1),
+      elderProfileId: _optionalText(json['elderProfileId']),
       city: _optionalText(json['city']),
       district: _optionalText(json['district']),
       location: _optionalText(json['location']),
@@ -84,6 +87,7 @@ class CareRequestItem {
       isOwner: json['isOwner'] == true,
       status: _nullableInteger(json['status']),
       moderationStatus: _nullableInteger(json['moderationStatus']),
+      moderationNote: _optionalText(json['moderationNote']),
       applicationCount: _integer(json['applicationCount']),
       posterUserId: _optionalText(json['posterUserId']),
       posterName: _optionalText(json['posterName']),
@@ -102,6 +106,7 @@ class CareRequestItem {
   final int? rateType;
   final bool rateNegotiable;
   final int numberOfElders;
+  final String? elderProfileId;
   final String? city;
   final String? district;
   final String? location;
@@ -120,6 +125,7 @@ class CareRequestItem {
   final bool isOwner;
   final int? status;
   final int? moderationStatus;
+  final String? moderationNote;
   final int applicationCount;
   final String? posterUserId;
   final String? posterName;
@@ -145,6 +151,7 @@ class CareRequestItem {
       rateType: rateType,
       rateNegotiable: rateNegotiable,
       numberOfElders: numberOfElders,
+      elderProfileId: elderProfileId,
       city: city,
       district: district,
       location: location,
@@ -164,6 +171,7 @@ class CareRequestItem {
       isOwner: isOwner ?? this.isOwner,
       status: status,
       moderationStatus: moderationStatus,
+      moderationNote: moderationNote,
       applicationCount: applicationCount,
       posterUserId: posterUserId,
       posterName: posterName,

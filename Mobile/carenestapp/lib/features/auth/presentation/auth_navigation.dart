@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../home/presentation/home_page.dart';
-import '../../moderator/presentation/moderator_shell.dart';
 import '../models/authenticated_user.dart';
 import '../models/auth_result.dart';
 
@@ -12,18 +10,14 @@ void navigateAfterAuthentication(BuildContext context, AuthResult result) {
   final authenticatedUser = AuthenticatedUser.fromJson(userData);
 
   if (authenticatedUser.hasRole('moderator')) {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (_) =>
-            ModeratorShell(moderatorName: authenticatedUser.displayName),
-      ),
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      '/moderator',
       (_) => false,
+      arguments: authenticatedUser,
     );
     return;
   }
 
-  Navigator.of(context).pushAndRemoveUntil(
-    MaterialPageRoute(builder: (_) => HomePage(user: authenticatedUser)),
-    (_) => false,
-  );
+  Navigator.of(context)
+      .pushNamedAndRemoveUntil('/', (_) => false, arguments: authenticatedUser);
 }

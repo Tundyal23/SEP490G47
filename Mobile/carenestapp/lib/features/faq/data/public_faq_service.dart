@@ -29,14 +29,19 @@ class PublicFaqService {
       final decoded = jsonDecode(response.body);
       if (decoded is! Map) throw const FormatException();
       final root = Map<String, dynamic>.from(decoded);
-      final data = root['data'];
-      if (root['success'] != true || data is! Map) {
+      final data = root['data'] ?? root['Data'];
+      if ((root['success'] ?? root['Success']) != true) {
         throw PublicFaqException(
-          root['message']?.toString() ?? 'Máy chủ trả về dữ liệu không hợp lệ.',
+          (root['message'] ?? root['Message'])?.toString() ??
+              'Máy chủ trả về dữ liệu không hợp lệ.',
         );
       }
 
-      final items = data['items'];
+      final items = data is List
+          ? data
+          : data is Map
+          ? (data['items'] ?? data['Items'])
+          : null;
       if (items is! List) return const <PublicFaq>[];
       return items
           .whereType<Map>()

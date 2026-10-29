@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/carenest_brand.dart';
+import '../../auth/data/auth_service.dart';
+import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../auth/presentation/register_screen.dart';
 import '../data/public_faq_service.dart';
 import '../models/public_faq.dart';
 
 class FaqPage extends StatefulWidget {
-  const FaqPage({super.key});
+  const FaqPage({super.key, this.user});
+
+  final AuthenticatedUser? user;
 
   @override
   State<FaqPage> createState() => _FaqPageState();
@@ -18,6 +22,7 @@ class _FaqPageState extends State<FaqPage> {
   final _service = PublicFaqService();
   final _searchController = TextEditingController();
   late Future<List<PublicFaq>> _faqs;
+  AuthenticatedUser? _user;
   String _selectedCategory = 'all';
   String? _expandedId;
 
@@ -62,8 +67,15 @@ class _FaqPageState extends State<FaqPage> {
   @override
   void initState() {
     super.initState();
+    _user = widget.user;
     _faqs = _service.getFaqs();
     _searchController.addListener(_refreshSearch);
+    if (_user == null) _restoreUser();
+  }
+
+  Future<void> _restoreUser() async {
+    final user = await AuthService().restoreUser();
+    if (mounted && user != null) setState(() => _user = user);
   }
 
   @override
@@ -94,12 +106,26 @@ class _FaqPageState extends State<FaqPage> {
         .push(MaterialPageRoute<void>(builder: (_) => const RegisterScreen()));
   }
 
-  void _goHome() {
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    } else {
-      Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
+  void _openBlog() {
+    Navigator.of(context).pushReplacementNamed('/blog', arguments: _user);
+  }
+
+  void _openJobs() {
+    final user = _user;
+    if (user == null) {
+      _openLogin();
+      return;
     }
+    Navigator.of(context).pushReplacementNamed('/jobs', arguments: user);
+  }
+
+  void _openCaregivers() {
+    Navigator.of(context).pushReplacementNamed('/caregivers', arguments: _user);
+  }
+
+  void _goHome() {
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil('/', (_) => false, arguments: _user);
   }
 
   @override
@@ -110,9 +136,13 @@ class _FaqPageState extends State<FaqPage> {
         child: Column(
           children: [
             _FaqHeader(
+              user: _user,
               onHome: _goHome,
               onLogin: _openLogin,
               onRegister: _openRegister,
+              onJobs: _openJobs,
+              onCaregivers: _openCaregivers,
+              onBlog: _openBlog,
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -256,14 +286,22 @@ class _FaqPageState extends State<FaqPage> {
 
 class _FaqHeader extends StatelessWidget {
   const _FaqHeader({
+    required this.user,
     required this.onHome,
     required this.onLogin,
     required this.onRegister,
+    required this.onJobs,
+    required this.onCaregivers,
+    required this.onBlog,
   });
 
+  final AuthenticatedUser? user;
   final VoidCallback onHome;
   final VoidCallback onLogin;
   final VoidCallback onRegister;
+  final VoidCallback onJobs;
+  final VoidCallback onCaregivers;
+  final VoidCallback onBlog;
 
   @override
   Widget build(BuildContext context) {
@@ -294,6 +332,25 @@ class _FaqHeader extends StatelessWidget {
                   child: const CareNestBrand(compact: true),
                 ),
                 const Spacer(),
+                if (user != null) ...[
+                  CircleAvatar(
+                    radius: 17,
+                    backgroundColor: CareNestColors.mist,
+                    backgroundImage: user!.avatarUrl == null
+                        ? null
+                        : NetworkImage(user!.avatarUrl!),
+                    child: user!.avatarUrl == null
+                        ? Text(
+                            user!.initial,
+                            style: const TextStyle(
+                              color: CareNestColors.forest,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 6),
+                ],
                 PopupMenuButton<String>(
                   icon: const Icon(Icons.menu_rounded),
                   onSelected: (value) {
@@ -305,20 +362,37 @@ class _FaqHeader extends StatelessWidget {
                       onRegister();
                       return;
                     }
-                    if (value != 'faq') onHome();
+                    switch (value) {
+                      case 'home':
+                        onHome();
+                      case 'jobs':
+                        onJobs();
+                      case 'caregiver':
+                        onCaregivers();
+                      case 'blog':
+                        onBlog();
+                    }
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'home', child: Text('Trang chủ')),
-                    PopupMenuItem(value: 'jobs', child: Text('Tìm công việc')),
-                    PopupMenuItem(
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
+                      value: 'home',
+                      child: Text('Trang chủ'),
+                    ),
+                    const PopupMenuItem(
+                      value: 'jobs',
+                      child: Text('Tìm công việc'),
+                    ),
+                    const PopupMenuItem(
                       value: 'caregiver',
                       child: Text('Tìm người chăm sóc'),
                     ),
-                    PopupMenuItem(value: 'blog', child: Text('Blog')),
-                    PopupMenuItem(value: 'faq', child: Text('Hỏi đáp')),
-                    PopupMenuDivider(),
-                    PopupMenuItem(value: 'login', child: Text('Đăng nhập')),
-                    PopupMenuItem(value: 'register', child: Text('Đăng ký')),
+                    const PopupMenuItem(value: 'blog', child: Text('Blog')),
+                    const PopupMenuItem(value: 'faq', child: Text('Hỏi đáp')),
+                    if (user == null) ...const [
+                      PopupMenuDivider(),
+                      PopupMenuItem(value: 'login', child: Text('Đăng nhập')),
+                      PopupMenuItem(value: 'register', child: Text('Đăng ký')),
+                    ],
                   ],
                 ),
               ],
@@ -356,9 +430,12 @@ class _FaqHeader extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _FaqNavItem(label: 'Trang chủ', onTap: onHome),
-                      _FaqNavItem(label: 'Tìm công việc', onTap: onHome),
-                      _FaqNavItem(label: 'Tìm người chăm sóc', onTap: onHome),
-                      _FaqNavItem(label: 'Blog', onTap: onHome),
+                      _FaqNavItem(label: 'Tìm công việc', onTap: onJobs),
+                      _FaqNavItem(
+                        label: 'Tìm người chăm sóc',
+                        onTap: onCaregivers,
+                      ),
+                      _FaqNavItem(label: 'Blog', onTap: onBlog),
                       _FaqNavItem(label: 'Hỏi đáp', active: true, onTap: () {}),
                     ],
                   ),
@@ -366,34 +443,68 @@ class _FaqHeader extends StatelessWidget {
               ),
               Align(
                 alignment: Alignment.centerRight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextButton(
-                      onPressed: onLogin,
-                      child: const Text(
-                        'Đăng nhập',
-                        style: TextStyle(
-                          color: CareNestColors.ink,
-                          fontWeight: FontWeight.w700,
-                        ),
+                child: user == null
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextButton(
+                            onPressed: onLogin,
+                            child: const Text(
+                              'Đăng nhập',
+                              style: TextStyle(
+                                color: CareNestColors.ink,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          FilledButton(
+                            onPressed: onRegister,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: CareNestColors.forest,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 21,
+                                vertical: 15,
+                              ),
+                            ),
+                            child: const Text('Đăng ký'),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircleAvatar(
+                            radius: 18,
+                            backgroundColor: CareNestColors.mist,
+                            backgroundImage: user!.avatarUrl == null
+                                ? null
+                                : NetworkImage(user!.avatarUrl!),
+                            child: user!.avatarUrl == null
+                                ? Text(
+                                    user!.initial,
+                                    style: const TextStyle(
+                                      color: CareNestColors.forest,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: 8),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 150),
+                            child: Text(
+                              user!.displayName,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: CareNestColors.ink,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    FilledButton(
-                      onPressed: onRegister,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: CareNestColors.forest,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 21,
-                          vertical: 15,
-                        ),
-                      ),
-                      child: const Text('Đăng ký'),
-                    ),
-                  ],
-                ),
               ),
             ],
           );
@@ -426,10 +537,7 @@ class _FaqNavItem extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: active ? FontWeight.w800 : FontWeight.w700,
-        ),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -769,14 +877,9 @@ class _FaqAccordionItem extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border(
-          left: BorderSide(
-            color: expanded ? CareNestColors.forest : Colors.transparent,
-            width: 3,
-          ),
-          top: const BorderSide(color: Color(0xFFE8EEEB)),
-          right: const BorderSide(color: Color(0xFFE8EEEB)),
-          bottom: const BorderSide(color: Color(0xFFE8EEEB)),
+        border: Border.all(
+          color: expanded ? CareNestColors.forest : const Color(0xFFE8EEEB),
+          width: expanded ? 1.5 : 1,
         ),
         boxShadow: expanded
             ? [

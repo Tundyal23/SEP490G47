@@ -7,10 +7,11 @@ class PublicFaq {
   });
 
   factory PublicFaq.fromJson(Map<String, dynamic> json) => PublicFaq(
-    id: json['id']?.toString() ?? '',
-    question: json['question']?.toString().trim() ?? '',
-    answer: json['answer']?.toString().trim() ?? '',
-    category: json['category']?.toString().trim() ?? 'General',
+    id: (json['id'] ?? json['Id'])?.toString() ?? '',
+    question: (json['question'] ?? json['Question'])?.toString().trim() ?? '',
+    answer: (json['answer'] ?? json['Answer'])?.toString().trim() ?? '',
+    category:
+        (json['category'] ?? json['Category'])?.toString().trim() ?? 'General',
   );
 
   final String id;

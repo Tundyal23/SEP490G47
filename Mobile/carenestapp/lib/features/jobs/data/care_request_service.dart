@@ -105,6 +105,11 @@ class CareRequestService {
   Future<CareRequestActionResult> createRequest(Map<String, dynamic> payload) =>
       _requestAction('POST', '/care-requests', body: payload);
 
+  Future<CareRequestActionResult> updateRequest(
+    String id,
+    Map<String, dynamic> payload,
+  ) => _requestAction('PUT', '/care-requests/$id', body: payload);
+
   Future<Map<String, dynamic>> familyApplications(String careRequestId) async {
     final data = await _requestData(
       'GET',

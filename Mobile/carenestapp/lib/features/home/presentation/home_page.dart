@@ -6,6 +6,8 @@ import '../../auth/data/auth_service.dart';
 import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../auth/presentation/register_screen.dart';
+import '../../blog/presentation/blog_page.dart';
+import '../../caregivers/presentation/caregiver_discovery_page.dart';
 import '../../faq/presentation/faq_page.dart';
 import '../../jobs/presentation/jobs_page.dart';
 import '../data/home_caregiver_service.dart';
@@ -64,8 +66,19 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _openFaq() {
+    Navigator.of(context).pushNamed('/faq', arguments: widget.user);
+  }
+
+  void _openBlog() {
+    Navigator.of(context).pushNamed('/blog', arguments: widget.user);
+  }
+
+  void _openCaregivers({String? keyword}) {
+    final query = keyword == null || keyword.isEmpty
+        ? ''
+        : '?q=${Uri.encodeQueryComponent(keyword)}';
     Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const FaqPage()));
+        .pushNamed('/caregivers$query', arguments: widget.user);
   }
 
   void _openJobs() {
@@ -84,8 +97,7 @@ class _HomePageState extends State<HomePage> {
       );
       return;
     }
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => JobsPage(user: user)));
+    Navigator.of(context).pushNamed('/jobs', arguments: user);
   }
 
   void _showComingSoon(String feature) {
@@ -97,10 +109,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _logout() async {
     await _authService.logout();
     if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const HomePage()),
-      (_) => false,
-    );
+    Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
   }
 
   Future<void> _scrollTo(GlobalKey key) async {
@@ -116,16 +125,7 @@ class _HomePageState extends State<HomePage> {
 
   void _searchCaregivers() {
     final location = _locationController.text.trim();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          location.isEmpty
-              ? 'Nhập khu vực bạn muốn tìm người chăm sóc.'
-              : 'Đang chuẩn bị danh sách người chăm sóc tại $location.',
-        ),
-        action: SnackBarAction(label: 'Đăng ký', onPressed: _openRegister),
-      ),
-    );
+    _openCaregivers(keyword: location.isEmpty ? null : location);
   }
 
   @override
@@ -145,10 +145,18 @@ class _HomePageState extends State<HomePage> {
               onLogout: _logout,
               onAccountAction: _showComingSoon,
               onNavigate: (section) {
+                if (section == _HomeSection.caregivers) {
+                  _openCaregivers();
+                  return;
+                }
+                if (section == _HomeSection.blog) {
+                  _openBlog();
+                  return;
+                }
                 setState(() => _activeSection = section);
                 final key = switch (section) {
                   _HomeSection.home => _heroKey,
-                  _HomeSection.caregivers => _caregiverKey,
+                  _HomeSection.caregivers => _heroKey,
                   _HomeSection.process => _processKey,
                   _HomeSection.blog => _blogKey,
                   _HomeSection.faq => _faqKey,
@@ -173,11 +181,11 @@ class _HomePageState extends State<HomePage> {
                       key: _caregiverKey,
                       caregivers: _featuredCaregivers,
                       onRetry: _reloadCaregivers,
-                      onViewAll: _openRegister,
+                      onViewAll: _openCaregivers,
                     ),
                     _ProcessSection(key: _processKey),
                     const _SafetySection(),
-                    _BlogSection(key: _blogKey),
+                    _BlogSection(key: _blogKey, onOpen: _openBlog),
                     const _TestimonialsSection(),
                     _FaqSection(key: _faqKey, onViewAll: _openFaq),
                     _ClosingCta(onRegister: _openRegister),
@@ -766,10 +774,7 @@ class _HeaderLink extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: active ? FontWeight.w800 : FontWeight.w700,
-        ),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -2112,7 +2117,9 @@ class _SafetyCopy extends StatelessWidget {
 }
 
 class _BlogSection extends StatelessWidget {
-  const _BlogSection({super.key});
+  const _BlogSection({super.key, required this.onOpen});
+
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -2163,12 +2170,15 @@ class _BlogSection extends StatelessWidget {
                   for (final post in posts)
                     SizedBox(
                       width: width,
-                      child: _BlogCard(
-                        category: post.$1,
-                        title: post.$2,
-                        description: post.$3,
-                        icon: post.$4,
-                        color: post.$5,
+                      child: GestureDetector(
+                        onTap: onOpen,
+                        child: _BlogCard(
+                          category: post.$1,
+                          title: post.$2,
+                          description: post.$3,
+                          icon: post.$4,
+                          color: post.$5,
+                        ),
                       ),
                     ),
                 ],
