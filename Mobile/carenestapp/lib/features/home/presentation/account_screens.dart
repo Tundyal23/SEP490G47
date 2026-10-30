@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../auth/data/auth_service.dart';
 import '../../auth/models/authenticated_user.dart';
+import '../../subscription/presentation/subscription_screen.dart';
 import 'screen/change_password_screen.dart';
 import 'screen/favorite_caregivers_screen.dart';
-import 'screen/my_packages_screen.dart';
 import 'screen/profile_screen.dart';
 
 class ProfileDetailScreen extends StatelessWidget {
@@ -180,7 +180,7 @@ class AccountMenuDropdown extends StatelessWidget {
         email: email,
         role: role,
       ),
-      'Gói của tôi' => const MyPackagesScreen(),
+      'Gói của tôi' => const SubscriptionScreen(),
       'Người chăm sóc yêu thích' => const FavoriteCaregiversScreen(),
       _ => ProfileDetailScreen(
         title: title,

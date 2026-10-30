@@ -11,6 +11,7 @@ import '../../../shared/widgets/carenest_brand.dart';
 import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../home/presentation/screen/profile_screen.dart';
+import '../../subscription/presentation/subscription_screen.dart';
 import '../data/caregiver_discovery_service.dart';
 import '../models/caregiver_discovery_models.dart';
 
@@ -298,6 +299,12 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
     );
   }
 
+  void _openSubscriptions() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const SubscriptionScreen()));
+  }
+
   Future<void> _toggleFavorite(CaregiverDiscoveryItem item) async {
     if (!_requireFamily()) return;
     final index = _items.indexWhere((candidate) => candidate.id == item.id);
@@ -484,8 +491,7 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
                 ),
               ),
               FilledButton.icon(
-                onPressed: () =>
-                    _notify('Trang gói đăng ký đang được hoàn thiện.'),
+                onPressed: _openSubscriptions,
                 style: FilledButton.styleFrom(
                   backgroundColor: CareNestColors.peach,
                   foregroundColor: Colors.white,

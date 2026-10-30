@@ -10,6 +10,7 @@ import '../../../shared/widgets/carenest_account_trigger.dart';
 import '../../../shared/widgets/carenest_brand.dart';
 import '../../auth/models/authenticated_user.dart';
 import '../../home/presentation/screen/profile_screen.dart';
+import '../../subscription/presentation/subscription_screen.dart';
 import '../data/care_request_service.dart';
 import '../models/care_request_models.dart';
 
@@ -380,6 +381,12 @@ class _JobsPageState extends State<JobsPage> {
         ),
       ),
     );
+  }
+
+  void _openSubscriptions() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const SubscriptionScreen()));
   }
 
   Future<void> _openDetail(CareRequestItem item) async {
@@ -892,8 +899,7 @@ class _JobsPageState extends State<JobsPage> {
                 });
                 _fitMapSoon();
               },
-              onSubscription: () =>
-                  _notify('Trang gói đăng ký đang được hoàn thiện.'),
+              onSubscription: _openSubscriptions,
               onSmartSuggestion: () => _notify(
                 'Gợi ý thông minh sẽ dựa trên hồ sơ và kỹ năng của bạn.',
               ),
