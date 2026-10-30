@@ -1,5 +1,6 @@
-﻿using CareNest_API.DTOs.Profile;
+using CareNest_API.DTOs.Profile;
 using CareNest_API.Services.Interfaces;
+using CareNest_API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -33,6 +34,18 @@ public class ProfileController : ControllerBase
         {
             return BadRequest(Fail(ex.Message));
         }
+    }
+
+    [HttpGet("completeness")]
+    public async Task<IActionResult> GetCompleteness()
+    {
+        try
+        {
+            var profile = await _profileService.GetPersonalProfileAsync(GetCurrentUserId());
+            return Ok(new { success = true, data = ProfileCompletenessPolicy.Calculate(profile, DateOnly.FromDateTime(DateTime.UtcNow)) });
+        }
+        catch (UnauthorizedAccessException) { return Unauthorized(Fail("Phiên đăng nhập không hợp lệ.")); }
+        catch (InvalidOperationException ex) { return BadRequest(Fail(ex.Message)); }
     }
 
     [AllowAnonymous]

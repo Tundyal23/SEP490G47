@@ -1,4 +1,4 @@
-﻿using CareNest_API.DTOs.Auth;
+using CareNest_API.DTOs.Auth;
 using CareNest_API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -48,6 +48,10 @@ public class AuthController : ControllerBase
             return Ok(new { success = true, data = response });
         }
         catch (UnauthorizedAccessException ex) { return Unauthorized(Fail(ex.Message)); }
+        catch (CareNest_API.Services.EmailDeliveryException ex)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, Fail(ex.Message));
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unexpected login error for email {Email}", request.Email);
@@ -76,11 +80,7 @@ public class AuthController : ControllerBase
             return Ok(new { success = true, data = result });
         }
         catch (InvalidOperationException ex) { return BadRequest(Fail(ex.Message)); }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Google login failed.");
-            return Unauthorized(Fail("Đăng nhập bằng Google thất bại. Vui lòng thử lại."));
-        }
+        catch (Exception) { return Unauthorized(Fail("Đăng nhập bằng Google thất bại. Vui lòng thử lại.")); }
     }
 
     [Authorize]
@@ -169,4 +169,3 @@ public class AuthController : ControllerBase
 
     private static object Fail(string message) => new { success = false, message };
 }
-//Hhahahaaaaaaaaaaaaa

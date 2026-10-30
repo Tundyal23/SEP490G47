@@ -3,7 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/network/session_store.dart';
 
 import '../../../core/network/api_config.dart';
 import '../models/authenticated_user.dart';
@@ -17,17 +18,21 @@ class AuthService {
   Future<void> logout() => _clearSession();
 
   Future<AuthenticatedUser?> restoreUser() async {
-    final prefs = await SharedPreferences.getInstance();
-    final accessToken = prefs.getString('access_token');
-    final rawUser = prefs.getString('auth_user');
+    final session = await SessionStore.read();
+    final accessToken = session?['accessToken'] as String?;
+    final rawUser = session?['user'];
     if (accessToken == null || accessToken.isEmpty || rawUser == null) {
       return null;
     }
 
     try {
-      final decoded = jsonDecode(rawUser);
-      if (decoded is! Map<String, dynamic>) return null;
-      return AuthenticatedUser.fromJson(decoded);
+      if (rawUser is Map<String, dynamic>) {
+        return AuthenticatedUser.fromJson(rawUser);
+      }
+      if (rawUser is Map) {
+        return AuthenticatedUser.fromJson(Map<String, dynamic>.from(rawUser));
+      }
+      return null;
     } on FormatException {
       await _clearSession();
       return null;
@@ -109,6 +114,48 @@ class AuthService {
     );
   }
 
+  // Bổ sung hàm Đổi mật khẩu
+  Future<AuthResult> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final session = await SessionStore.read();
+    final token = session?['accessToken'] as String?;
+
+    if (token == null || token.isEmpty) {
+      return const AuthResult(
+        success: false,
+        message: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      );
+    }
+
+    return _postWithToken(
+      '/Auth/change-password',
+      token: token,
+      body: {'currentPassword': currentPassword, 'newPassword': newPassword},
+    );
+  }
+
+  // Bổ sung hàm Chọn vai trò (Gia đình hoặc Hộ lý chăm sóc)
+  Future<AuthResult> setRole({required String role}) async {
+    final session = await SessionStore.read();
+    final token = session?['accessToken'] as String?;
+
+    if (token == null || token.isEmpty) {
+      return const AuthResult(
+        success: false,
+        message: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      );
+    }
+
+    return _postWithToken(
+      '/Auth/set-role',
+      token: token,
+      body: {'role': role},
+      persistSession: true,
+    );
+  }
+
   Future<AuthResult> _post(
     String path, {
     required Map<String, dynamic> body,
@@ -131,7 +178,7 @@ class AuthService {
 
       if (success && persistSession && data != null) {
         await _saveSession(data);
-      } else if (success && !persistSession) {
+      } else if (success && path == '/Auth/login' && !persistSession) {
         await _clearSession();
       }
 
@@ -180,6 +227,72 @@ class AuthService {
     }
   }
 
+  Future<AuthResult> _postWithToken(
+    String path, {
+    required String token,
+    required Map<String, dynamic> body,
+    bool persistSession = false,
+  }) async {
+    try {
+      final response = await _client
+          .post(
+            Uri.parse('${ApiConfig.baseUrl}$path'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      final json = _decode(response.body);
+      final success = json['success'] == true && response.statusCode < 400;
+      final data = json['data'] is Map<String, dynamic>
+          ? json['data'] as Map<String, dynamic>
+          : null;
+
+      if (success && persistSession && data != null) {
+        await _saveSession(data);
+      }
+
+      return AuthResult(
+        success: success,
+        needsVerification: json['needsVerification'] == true,
+        message:
+            (json['message'] as String?) ??
+            (success
+                ? 'Thao tác thành công.'
+                : 'Máy chủ từ chối yêu cầu (HTTP ${response.statusCode}).'),
+        data: data,
+      );
+    } on TimeoutException {
+      return const AuthResult(
+        success: false,
+        message: 'Máy chủ phản hồi quá lâu. Vui lòng thử lại.',
+      );
+    } on http.ClientException catch (error) {
+      if (kDebugMode) debugPrint('Auth API connection failed: $error');
+      return const AuthResult(
+        success: false,
+        message: 'Không thể kết nối tới máy chủ CareNest.',
+      );
+    } on FormatException catch (error) {
+      if (kDebugMode) debugPrint('Auth API returned invalid JSON: $error');
+      return const AuthResult(
+        success: false,
+        message: 'Dữ liệu phản hồi từ máy chủ không hợp lệ.',
+      );
+    } catch (error, stackTrace) {
+      if (kDebugMode) {
+        debugPrint('Auth API unexpected error: $error\n$stackTrace');
+      }
+      return const AuthResult(
+        success: false,
+        message: 'Đã xảy ra lỗi. Vui lòng thử lại.',
+      );
+    }
+  }
+
   Map<String, dynamic> _decode(String source) {
     if (source.trim().isEmpty) return <String, dynamic>{};
     final decoded = jsonDecode(source);
@@ -188,22 +301,10 @@ class AuthService {
   }
 
   Future<void> _saveSession(Map<String, dynamic> data) async {
-    final prefs = await SharedPreferences.getInstance();
-    final accessToken = data['accessToken'] as String?;
-    final refreshToken = data['refreshToken'] as String?;
-    if (accessToken != null) await prefs.setString('access_token', accessToken);
-    if (refreshToken != null) {
-      await prefs.setString('refresh_token', refreshToken);
-    }
-    if (data['user'] != null) {
-      await prefs.setString('auth_user', jsonEncode(data['user']));
-    }
+    await SessionStore.save(data);
   }
 
   Future<void> _clearSession() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('access_token');
-    await prefs.remove('refresh_token');
-    await prefs.remove('auth_user');
+    await SessionStore.clear();
   }
 }

@@ -1,4 +1,4 @@
-﻿using CareNest_API.DTOs.Subcription;
+using CareNest_API.DTOs.Subcription;
 using CareNest_API.Enums;
 using CareNest_API.Helpers;
 using CareNest_API.Models;
@@ -40,6 +40,69 @@ namespace CareNest_API.Services;
         _logger = logger;
     }
 
+    private async Task<string> requirePublicRole(Guid userId)
+    {
+        var roles = await _userRepo.GetRolesAsync(userId);
+        if (roles.Count != 1 || (roles[0] != "Family" && roles[0] != "Caregiver"))
+            throw new UnauthorizedAccessException("Chỉ Gia đình và Người chăm sóc được sử dụng chức năng này.");
+        return roles[0];
+    }
+
+    public async Task<SubscriptionContextResponse> getContext(Guid userId)
+    {
+        var role = await requirePublicRole(userId);
+        var current = await getCurrentSubscription(userId);
+        var plans = await getPlans();
+        var hasProfile = role == "Family" ? await _subscriptionRepo.hasFamilyProfile(userId) : await _subscriptionRepo.hasCaregiverProfile(userId);
+        var canPurchase = hasProfile && current == null;
+        return new SubscriptionContextResponse
+        {
+            Role = role, CurrentSubscription = current, HasRequiredProfile = hasProfile,
+            PaymentAvailable = _payOsService.isConfigured() && hasPaymentReturnUrls(), CanPurchase = canPurchase,
+            PurchaseBlockedReason = !hasProfile ? "Vui lòng hoàn thiện hồ sơ trước khi mua gói." : current != null ? "Bạn đang có gói còn hiệu lực. Vui lòng chờ hết hạn hoặc hủy gói hiện tại trước khi mua gói khác." : null,
+            DefaultBenefits = role == "Family" ? SubscriptionBenefitResponse.FreeFamily : SubscriptionBenefitResponse.FreeCaregiver,
+            Plans = plans.Where(p => p.TargetRole == role).ToList(),
+            HasUnmappedPlans = plans.Any(p => p.TargetRole != "Family" && p.TargetRole != "Caregiver")
+        };
+    }
+
+    public async Task<SubscriptionTransactionPageResponse> getTransactionPage(Guid userId, int page, int pageSize)
+    {
+        await requirePublicRole(userId);
+        page = Math.Clamp(page, 1, 100000); pageSize = Math.Clamp(pageSize, 1, 50);
+        await expirePendingTransactions(userId);
+        var rows = await _subscriptionRepo.getTransactionPage(userId, (page - 1) * pageSize, pageSize + 1);
+        var plans = await getPlans();
+        var items = rows.Take(pageSize).Select(t => {
+            var result = mapTransaction(t);
+            var linked = t.UserSubscriptions.FirstOrDefault(s => !s.IsDeleted);
+            result.PlanName = linked?.SubscriptionPlan?.Name ?? plans.FirstOrDefault(p => p.Code == tryExtractPlanCode(t.Description))?.Name;
+            result.SubscriptionStartDate = linked?.StartDate; result.SubscriptionEndDate = linked?.EndDate;
+            // Internal provider metadata and payment payloads are not user-facing descriptions.
+            result.Description = null;
+            return result;
+        }).ToList();
+        return new() { Items = items, Page = page, PageSize = pageSize, HasMore = rows.Count > pageSize };
+    }
+
+    public Task<UserSubscriptionResponse> subscribe(Guid userId, SubscribeRequest request) =>
+        _subscriptionRepo.withUserLock(userId, () => subscribeCore(userId, request));
+
+    public async Task<SubscriptionPaymentSessionResponse> createPayment(Guid userId, CreateSubscriptionPaymentRequest request)
+    {
+        Exception? failure = null;
+        var result = await _subscriptionRepo.withUserLock<SubscriptionPaymentSessionResponse?>(userId, async () => {
+            try { return await createPaymentCore(userId, request); }
+            catch (InvalidOperationException ex) { failure = ex; return null; }
+            catch (HttpRequestException ex) { failure = new InvalidOperationException("Cổng thanh toán chưa phản hồi. Phiên đang được giữ để kiểm tra lại, không cần tạo giao dịch khác.", ex); return null; }
+            catch (TaskCanceledException ex) { failure = new InvalidOperationException("Cổng thanh toán phản hồi quá lâu. Vui lòng kiểm tra lại giao dịch trong lịch sử.", ex); return null; }
+        });
+        if (failure != null) throw failure;
+        return result!;
+    }
+
+    public Task<UserSubscriptionResponse> cancelCurrentSubscription(Guid userId) =>
+        _subscriptionRepo.withUserLock(userId, () => cancelCurrentCore(userId));
     public async Task<List<SubscriptionPlanResponse>> getPlans()
     {
         var plans = await _subscriptionRepo.getActivePlans();
@@ -53,7 +116,7 @@ namespace CareNest_API.Services;
         var normalizedCode = normalizeCode(code);
         var plans = await _subscriptionRepo.getActivePlans();
         var plan = plans.FirstOrDefault(p =>
-            string.Equals(buildPlanCode(p), normalizedCode, StringComparison.OrdinalIgnoreCase));
+            string.Equals(mapPlan(p).Code, normalizedCode, StringComparison.OrdinalIgnoreCase));
         if (plan == null)
             return null;
         return mapPlan(plan);
@@ -82,7 +145,7 @@ namespace CareNest_API.Services;
         return transactions.Select(mapTransaction).ToList();
     }
 
-    public async Task<UserSubscriptionResponse> subscribe(Guid userId, SubscribeRequest request)
+    private async Task<UserSubscriptionResponse> subscribeCore(Guid userId, SubscribeRequest request)
     {
         await expireOldSubscriptions(userId);
 
@@ -92,6 +155,7 @@ namespace CareNest_API.Services;
         var planResponse = mapPlan(plan);
         await validatePlanOwnership(userId, planResponse.TargetRole);
 
+        if (plan.Price != 0) throw new InvalidOperationException("Gói trả phí cần được xác nhận qua cổng thanh toán. Vui lòng tạo phiên thanh toán.");
         var currentSubscription = await _subscriptionRepo.findCurrentSubscription(userId, DateTime.UtcNow);
         if (currentSubscription != null)
             throw new InvalidOperationException("Bạn đang có gói subscription còn hiệu lực. Vui lòng hủy hoặc chờ gói hiện tại hết hạn.");
@@ -104,7 +168,6 @@ namespace CareNest_API.Services;
             Amount = plan.Price,
             PaymentGatewayTransactionId = request.PaymentGatewayTransactionId?.Trim(),
             Status = 2,
-            PaymentProvider = 0,
             Description = $"Thanh toan goi {plan.Name}",
             Type = 1,
             CreatedAt = nowUtc,
@@ -134,7 +197,7 @@ namespace CareNest_API.Services;
         return mapSubscription(subscription);
     }
 
-    public async Task<SubscriptionPaymentSessionResponse> createPayment(Guid userId, CreateSubscriptionPaymentRequest request)
+    private async Task<SubscriptionPaymentSessionResponse> createPaymentCore(Guid userId, CreateSubscriptionPaymentRequest request)
     {
         await expireOldSubscriptions(userId);
         await expirePendingTransactions(userId);
@@ -149,6 +212,9 @@ namespace CareNest_API.Services;
         if (currentSubscription != null)
             throw new InvalidOperationException("Bạn đang có gói subscription còn hiệu lực. Vui lòng hủy hoặc chờ gói hiện tại hết hạn.");
 
+        if (plan.Price <= 0) throw new InvalidOperationException("Gói miễn phí không cần thanh toán qua PayOS.");
+        if (!_payOsService.isConfigured() || !hasPaymentReturnUrls()) throw new InvalidOperationException("Cổng thanh toán chưa được cấu hình. Vui lòng thử lại sau.");
+        if (plan.Price > int.MaxValue || decimal.Truncate(plan.Price) != plan.Price) throw new InvalidOperationException("Giá gói chưa hợp lệ để thanh toán bằng VNĐ.");
         var existingPendingTransaction = await findReusablePendingTransaction(userId, planResponse.Code);
         if (existingPendingTransaction != null)
         {
@@ -157,6 +223,8 @@ namespace CareNest_API.Services;
                 return reusableSession;
         }
 
+        if ((await _subscriptionRepo.getPendingSubscriptionTransactions(userId)).Count > 0)
+            throw new InvalidOperationException("Bạn đang có giao dịch chờ xử lý cho gói khác. Vui lòng kiểm tra trong lịch sử thanh toán.");
         var nowUtc = DateTime.UtcNow;
         var orderCode = await generateUniqueOrderCode();
         var paymentContent = buildPaymentContent(planResponse.Code, orderCode);
@@ -181,6 +249,11 @@ namespace CareNest_API.Services;
         {
             return await buildPaymentSessionResponse(plan, transaction);
         }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            // The gateway may have accepted the order before a network timeout. Keep its ID for reconciliation.
+            throw;
+        }
         catch
         {
             transaction.Status = 3;
@@ -196,86 +269,57 @@ namespace CareNest_API.Services;
         var transaction = await _subscriptionRepo.findTransactionById(transactionId, userId)
             ?? throw new KeyNotFoundException("Không tìm thấy giao dịch thanh toán.");
 
+        await requirePublicRole(userId);
+        if (transaction.Type != 1) throw new KeyNotFoundException("Không tìm thấy giao dịch gói dịch vụ.");
         await reconcilePendingTransaction(transaction);
 
-        if (transaction.Status == 1 && isPendingTransactionExpired(transaction, DateTime.UtcNow))
-        {
-            markTransactionFailed(transaction, DateTime.UtcNow);
-            await _subscriptionRepo.saveChanges();
-        }
-
+        transaction = await _subscriptionRepo.withUserLock(userId, async () => {
+            var fresh = await _subscriptionRepo.findTransactionById(transactionId, userId)
+                ?? throw new KeyNotFoundException("Không tìm thấy giao dịch thanh toán.");
+            if (fresh.Status == 1 && isPendingTransactionExpired(fresh, DateTime.UtcNow)) {
+                markTransactionFailed(fresh, DateTime.UtcNow); await _subscriptionRepo.saveChanges();
+            }
+            return fresh;
+        });
         var planCode = tryExtractPlanCode(transaction.Description);
         var planName = planCode == null
             ? "Subscription"
             : (await getPlanByCode(planCode))?.Name ?? "Subscription";
 
+        var linkedSubscription = (await _subscriptionRepo.getSubscriptionHistory(userId)).FirstOrDefault(sub => sub.PaymentTransactionId == transaction.Id);
         return new SubscriptionPaymentStatusResponse
         {
             TransactionId = transaction.Id,
+            Amount = transaction.Amount, CreatedAt = transaction.CreatedAt, CompletedAt = transaction.CompletedAt,
+            Subscription = linkedSubscription == null ? null : mapSubscription(linkedSubscription),
             TransactionStatus = transaction.Status,
             TransactionStatusLabel = getTransactionStatusLabel(transaction.Status),
-            PlanName = planName,
+            PlanName = linkedSubscription?.SubscriptionPlan?.Name ?? planName,
+            CheckoutUrl = transaction.Status is 1 or 5 ? extractMetadataValue(transaction.Description, "PAYOS_CHECKOUT") : null,
             SubscriptionActivated = await _subscriptionRepo.hasAnySubscriptionLinkedToTransaction(transaction.Id)
         };
     }
 
     public async Task<MarkSubscriptionTransferredResponse> markTransferred(Guid userId, Guid transactionId)
     {
-        var transaction = await _subscriptionRepo.findTransactionById(transactionId, userId)
-            ?? throw new KeyNotFoundException("Không tìm thấy giao dịch thanh toán.");
-
-        if (transaction.Type != 1)
-            throw new InvalidOperationException("Chỉ hỗ trợ xác nhận giao dịch subscription.");
-
-        if (await _subscriptionRepo.hasAnySubscriptionLinkedToTransaction(transaction.Id) || transaction.Status == 2)
-        {
-            return new MarkSubscriptionTransferredResponse
-            {
-                TransactionId = transaction.Id,
-                TransactionStatus = 2,
-                TransactionStatusLabel = getTransactionStatusLabel(2),
-                Message = "Giao dịch đã thành công trước đó."
+        await requirePublicRole(userId);
+        return await _subscriptionRepo.withUserLock(userId, async () => {
+            var transaction = await _subscriptionRepo.findTransactionById(transactionId, userId)
+                ?? throw new KeyNotFoundException("Không tìm thấy giao dịch thanh toán.");
+            if (transaction.Type != 1) throw new InvalidOperationException("Chỉ hỗ trợ giao dịch gói dịch vụ.");
+            if (transaction.Status == 3 || transaction.Status == 4 || isPendingTransactionExpired(transaction, DateTime.UtcNow))
+                throw new InvalidOperationException("Giao dịch đã kết thúc hoặc hết hạn. Vui lòng tạo phiên mới.");
+            if (transaction.Status != 2) {
+                transaction.Status = 5; transaction.UpdatedAt = DateTime.UtcNow; transaction.UpdatedBy = userId;
+                await _subscriptionRepo.saveChanges();
+            }
+            return new MarkSubscriptionTransferredResponse {
+                TransactionId = transaction.Id, TransactionStatus = transaction.Status,
+                TransactionStatusLabel = getTransactionStatusLabel(transaction.Status),
+                Message = transaction.Status == 2 ? "Giao dịch đã được xác nhận thành công." : "Đã ghi nhận chuyển khoản, đang chờ đối soát từ cổng thanh toán."
             };
-        }
-
-        if (transaction.Status == 3)
-            throw new InvalidOperationException("Giao dịch đã thất bại hoặc hết hạn. Vui lòng tạo giao dịch mới.");
-
-        if (transaction.Status == 1 && isPendingTransactionExpired(transaction, DateTime.UtcNow))
-        {
-            markTransactionFailed(transaction, DateTime.UtcNow);
-            await _subscriptionRepo.saveChanges();
-            throw new InvalidOperationException("Giao dịch đã hết hạn. Vui lòng tạo QR mới.");
-        }
-
-        var nowUtc = DateTime.UtcNow;
-        transaction.Status = 5;
-        transaction.UpdatedAt = nowUtc;
-        transaction.UpdatedBy = userId;
-        await _subscriptionRepo.saveChanges();
-
-        try
-        {
-            await reconcilePendingTransaction(transaction);
-            if (transaction.Status is not 2 and not 3)
-                await _cassoService.syncTransactions();
-        }
-        catch
-        {
-            // Keep the transaction in waiting-review state; webhook may still arrive later.
-        }
-
-        return new MarkSubscriptionTransferredResponse
-        {
-            TransactionId = transaction.Id,
-            TransactionStatus = transaction.Status,
-            TransactionStatusLabel = getTransactionStatusLabel(transaction.Status),
-            Message = transaction.Status == 2
-                ? "Hệ thống đã đối soát và kích hoạt gói subscription."
-                : "Đã ghi nhận bạn xác nhận chuyển khoản và đang đợi đối soát."
-        };
+        });
     }
-
     public async Task<int> handleCassoWebhook(CassoWebhookRequest request)
     {
         if (request.Error != 0 || request.Data.Count == 0)
@@ -305,7 +349,7 @@ namespace CareNest_API.Services;
 
     public async Task<int> handlePayOsWebhook(PayOsWebhookRequest request)
     {
-        if (!request.Success || request.Data.OrderCode <= 0)
+        if (!request.Success || request.Data.OrderCode <= 0 || (!string.IsNullOrWhiteSpace(request.Data.Currency) && !request.Data.Currency.Equals("VND", StringComparison.OrdinalIgnoreCase)))
             return 0;
 
         var result = await confirmTransfer(
@@ -353,8 +397,9 @@ namespace CareNest_API.Services;
         return string.Equals(targetRole, "Family", StringComparison.OrdinalIgnoreCase);
     }
 
-    public async Task<UserSubscriptionResponse> cancelCurrentSubscription(Guid userId)
+    private async Task<UserSubscriptionResponse> cancelCurrentCore(Guid userId)
     {
+        await requirePublicRole(userId);
         await expireOldSubscriptions(userId);
 
         var subscription = await _subscriptionRepo.findCurrentSubscription(userId, DateTime.UtcNow)
@@ -542,7 +587,7 @@ namespace CareNest_API.Services;
         var normalizedCode = normalizeCode(code);
         var plans = await _subscriptionRepo.getActivePlans();
         return plans.FirstOrDefault(p =>
-            string.Equals(buildPlanCode(p), normalizedCode, StringComparison.OrdinalIgnoreCase));
+            string.Equals(mapPlan(p).Code, normalizedCode, StringComparison.OrdinalIgnoreCase));
     }
 
     private async Task<Transaction?> findReusablePendingTransaction(Guid userId, string planCode)
@@ -564,13 +609,6 @@ namespace CareNest_API.Services;
                 continue;
             }
 
-            if (!hasPayOsDisplayMetadata(transaction))
-            {
-                markTransactionFailed(transaction, nowUtc);
-                hasChanges = true;
-                continue;
-            }
-
             if (reusable == null &&
                 string.Equals(tryExtractPlanCode(transaction.Description), planCode, StringComparison.OrdinalIgnoreCase))
             {
@@ -584,35 +622,13 @@ namespace CareNest_API.Services;
         return reusable;
     }
 
-    private async Task<SubscriptionPaymentSessionResponse?> tryBuildReusablePaymentSession(
-        SubscriptionPlan plan,
-        Transaction transaction,
-        Guid userId)
+    private async Task<SubscriptionPaymentSessionResponse?> tryBuildReusablePaymentSession(SubscriptionPlan plan, Transaction transaction, Guid userId)
     {
-        try
-        {
-            var session = await buildPaymentSessionResponse(plan, transaction);
-            if (!string.IsNullOrWhiteSpace(session.QrPayload))
-                return session;
-
-            _logger.LogWarning(
-                "Pending transaction {TransactionId} could not recover valid PayOS QR payload. Marking as failed and creating a new session.",
-                transaction.Id);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(
-                ex,
-                "Failed to rebuild pending payment session for transaction {TransactionId}. Marking as failed and creating a new session.",
-                transaction.Id);
-        }
-
-        markTransactionFailed(transaction, DateTime.UtcNow);
-        transaction.UpdatedBy = userId;
-        await _subscriptionRepo.saveChanges();
-        return null;
+        // A temporary gateway failure must not create a second payable order.
+        var session = await buildPaymentSessionResponse(plan, transaction);
+        if (!string.IsNullOrWhiteSpace(session.QrPayload) || !string.IsNullOrWhiteSpace(session.CheckoutUrl)) return session;
+        throw new InvalidOperationException("Phiên thanh toán đang chờ xác nhận. Vui lòng mở lịch sử và kiểm tra lại thay vì tạo giao dịch mới.");
     }
-
     private async Task<SubscriptionPaymentSessionResponse> buildPaymentSessionResponse(SubscriptionPlan plan, Transaction transaction)
     {
         var orderCode = int.TryParse(transaction.PaymentGatewayTransactionId, out var parsedOrderCode)
@@ -641,7 +657,9 @@ namespace CareNest_API.Services;
         };
     }
 
-    private async Task expirePendingTransactions(Guid userId)
+    private Task expirePendingTransactions(Guid userId) => _subscriptionRepo.withUserLock(userId, async () => { await expirePendingTransactionsCore(userId); return true; });
+    private Task expireOldSubscriptions(Guid userId) => _subscriptionRepo.withUserLock(userId, async () => { await expireOldSubscriptionsCore(userId); return true; });
+    private async Task expirePendingTransactionsCore(Guid userId)
     {
         var nowUtc = DateTime.UtcNow;
         var pendingTransactions = await _subscriptionRepo.getPendingSubscriptionTransactions(userId);
@@ -688,7 +706,7 @@ namespace CareNest_API.Services;
 
     private async Task reconcilePendingTransaction(Transaction transaction)
     {
-        if (transaction.Status is 2 or 3)
+        if (transaction.Status is 2 or 3 or 4)
             return;
 
         if (!int.TryParse(transaction.PaymentGatewayTransactionId, out var orderCode) || orderCode <= 0)
@@ -714,8 +732,11 @@ namespace CareNest_API.Services;
 
             if (paymentStatus.IsCancelled)
             {
-                markTransactionFailed(transaction, DateTime.UtcNow);
-                await _subscriptionRepo.saveChanges();
+                await _subscriptionRepo.withUserLock(transaction.UserId, async () => {
+                    var fresh = await _subscriptionRepo.findTransactionById(transaction.Id, transaction.UserId);
+                    if (fresh?.Status is 1 or 5) { markTransactionFailed(fresh, DateTime.UtcNow); await _subscriptionRepo.saveChanges(); }
+                    return true;
+                });
             }
         }
         catch
@@ -741,7 +762,14 @@ namespace CareNest_API.Services;
         return "PENDING";
     }
 
-    private async Task<TransferConfirmationResult> confirmTransfer(
+    private async Task<TransferConfirmationResult> confirmTransfer(string gatewayCode, decimal amount, bool isSuccess,
+        string? providerTransactionId = null, string? transferContent = null, int paymentProvider = 0)
+    {
+        var owner = await _subscriptionRepo.findTransactionOwner(gatewayCode);
+        if (!owner.HasValue) return new() { Status = "NOT_FOUND", Message = "Không tìm thấy giao dịch thanh toán." };
+        return await _subscriptionRepo.withUserLock(owner.Value, () => confirmTransferCore(gatewayCode, amount, isSuccess, providerTransactionId, transferContent, paymentProvider));
+    }
+    private async Task<TransferConfirmationResult> confirmTransferCore(
         string gatewayCode,
         decimal amount,
         bool isSuccess,
@@ -773,7 +801,7 @@ namespace CareNest_API.Services;
             return result;
         }
 
-        if (transaction.Status == 3)
+        if (transaction.Status is 3 or 4)
         {
             result.Status = "FAILED";
             result.Message = "Giao dịch đã ở trạng thái thất bại.";
@@ -871,6 +899,7 @@ namespace CareNest_API.Services;
         if (plan == null)
             return null;
 
+        await validatePlanOwnership(transaction.UserId, planDto.TargetRole);
         var currentSubscription = await _subscriptionRepo.findCurrentSubscription(transaction.UserId, nowUtc);
         if (currentSubscription != null)
             return null;
@@ -1027,7 +1056,7 @@ namespace CareNest_API.Services;
     private static string firstNonEmpty(string? preferred, string? fallback) =>
         !string.IsNullOrWhiteSpace(preferred) ? preferred : fallback ?? "";
 
-    private async Task expireOldSubscriptions(Guid userId)
+    private async Task expireOldSubscriptionsCore(Guid userId)
     {
         var nowUtc = DateTime.UtcNow;
         var expiredSubscriptions = await _subscriptionRepo.getExpiredActiveSubscriptions(userId, nowUtc);
@@ -1044,7 +1073,27 @@ namespace CareNest_API.Services;
         await _subscriptionRepo.saveChanges();
     }
 
-    private static SubscriptionPlanResponse mapPlan(SubscriptionPlan plan)
+    private bool hasPaymentReturnUrls() => validReturnUrl(_payOsOptions.SuccessUrl) && validReturnUrl(_payOsOptions.CancelUrl);
+    private static bool validReturnUrl(string value) => Uri.TryCreate(value.Replace("{transactionId}", Guid.Empty.ToString()), UriKind.Absolute, out var uri) && (uri.Scheme == "http" || uri.Scheme == "https");
+
+    private static bool hasUnknownMetadata(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw) || !raw.TrimStart().StartsWith("{")) return false;
+        try {
+            using var doc = JsonDocument.Parse(raw);
+            var rootKeys = new HashSet<string>(["code", "targetRole", "features", "benefits"], StringComparer.OrdinalIgnoreCase);
+            var benefitKeys = new HashSet<string>(["monthlyCareRequestLimit", "monthlyApplicationLimit", "featuredBadge", "searchPriority", "listingDurationDays", "canUseRecommendation"], StringComparer.OrdinalIgnoreCase);
+            foreach (var property in doc.RootElement.EnumerateObject()) {
+                if (!rootKeys.Contains(property.Name)) return true;
+                if (property.Name.Equals("benefits", StringComparison.OrdinalIgnoreCase)) {
+                    if (property.Value.ValueKind != JsonValueKind.Object) return true;
+                    if (property.Value.EnumerateObject().Any(p => !benefitKeys.Contains(p.Name))) return true;
+                }
+            }
+            return false;
+        } catch { return true; }
+    }
+    internal static SubscriptionPlanResponse mapPlan(SubscriptionPlan plan)
     {
         var metadata = SubscriptionPlanMetadataHelper.TryParse(plan.Features);
         var hasStructuredMetadata = !string.IsNullOrWhiteSpace(plan.Features) &&
@@ -1068,9 +1117,11 @@ namespace CareNest_API.Services;
             ? metadata.Benefits
             : inferBenefits(plan, targetRole, features);
 
+        benefits.CanUseRecommendation = plan.CanUseRecommendation;
         return new SubscriptionPlanResponse
         {
             Id = plan.Id,
+            HasUnmappedConfiguration = hasUnknownMetadata(plan.Features),
             Code = code,
             TargetRole = targetRole,
             Name = plan.Name,
@@ -1155,6 +1206,7 @@ namespace CareNest_API.Services;
 
     private async Task<int> generateUniqueOrderCode()
     {
+        await _subscriptionRepo.reserveGatewayCode();
         const int maxAttempts = 8;
 
         for (var attempt = 0; attempt < maxAttempts; attempt++)
@@ -1242,26 +1294,11 @@ namespace CareNest_API.Services;
 
     private async Task validatePlanOwnership(Guid userId, string targetRole)
     {
-        if (string.Equals(targetRole, "Family", StringComparison.OrdinalIgnoreCase))
-        {
-            if (!await _subscriptionRepo.hasFamilyProfile(userId))
-                throw new InvalidOperationException("Tài khoản hiện tại không phải Family nên không thể mua gói này.");
-
-            return;
-        }
-
-        if (string.Equals(targetRole, "Caregiver", StringComparison.OrdinalIgnoreCase))
-        {
-            if (!await _subscriptionRepo.hasCaregiverProfile(userId))
-                throw new InvalidOperationException("Tài khoản hiện tại không phải Caregiver nên không thể mua gói này.");
-
-            return;
-        }
-
-        if (!await _subscriptionRepo.hasFamilyProfile(userId) && !await _subscriptionRepo.hasCaregiverProfile(userId))
-            throw new InvalidOperationException("Tài khoản hiện tại không hợp lệ để mua gói subscription.");
+        var role = await requirePublicRole(userId);
+        if (targetRole != role) throw new InvalidOperationException("Gói dịch vụ không dành cho vai trò của tài khoản này.");
+        var hasProfile = role == "Family" ? await _subscriptionRepo.hasFamilyProfile(userId) : await _subscriptionRepo.hasCaregiverProfile(userId);
+        if (!hasProfile) throw new InvalidOperationException("Vui lòng hoàn thiện hồ sơ trước khi mua gói.");
     }
-
     private static SubscriptionBenefitResponse inferBenefits(
         SubscriptionPlan plan,
         string targetRole,
@@ -1413,4 +1450,3 @@ namespace CareNest_API.Services;
 
     private sealed record SubscriptionActivation(UserSubscription Subscription, string PlanName);
 }
-

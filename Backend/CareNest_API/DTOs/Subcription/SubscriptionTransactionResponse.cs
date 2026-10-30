@@ -1,7 +1,10 @@
-﻿namespace CareNest_API.DTOs.Subcription;
+namespace CareNest_API.DTOs.Subcription;
     public class SubscriptionTransactionResponse
     {
         public Guid Id { get; set; }
+        public string? PlanName { get; set; }
+        public DateTime? SubscriptionStartDate { get; set; }
+        public DateTime? SubscriptionEndDate { get; set; }
         public decimal Amount { get; set; }
         public int Status { get; set; }
         public string StatusLabel { get; set; } = "";
@@ -12,4 +15,3 @@
         public DateTime CreatedAt { get; set; }
         public DateTime? CompletedAt { get; set; }
     }
-
