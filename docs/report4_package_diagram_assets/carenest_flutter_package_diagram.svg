@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+  <title id="title">CareNest Flutter Frontend Package Diagram</title>
+  <desc id="desc">Package diagram of the CareNest Flutter frontend.</desc>
+  <defs>
+    <marker id="dependency" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#334155" />
+    </marker>
+    <style>
+      .canvas { fill: #ffffff; }
+      .title { font-family: Arial, sans-serif; font-size: 30px; font-weight: 700; fill: #172033; }
+      .subtitle { font-family: Arial, sans-serif; font-size: 16px; fill: #516072; }
+      .package { stroke: #334155; stroke-width: 2; rx: 8; }
+      .package-title { font-family: Arial, sans-serif; font-size: 19px; font-weight: 700; fill: #172033; }
+      .item { fill: #ffffff; stroke: #64748b; stroke-width: 1.5; rx: 5; }
+      .item-text { font-family: Arial, sans-serif; font-size: 16px; fill: #172033; }
+      .minor-text { font-family: Arial, sans-serif; font-size: 14px; fill: #516072; }
+      .dependency { fill: none; stroke: #334155; stroke-width: 2; stroke-dasharray: 8 5; marker-end: url(#dependency); }
+      .label { font-family: Arial, sans-serif; font-size: 14px; font-weight: 600; fill: #334155; }
+    </style>
+  </defs>
+
+  <rect class="canvas" width="1600" height="1000" />
+  <text class="title" x="800" y="52" text-anchor="middle">CareNest Flutter Frontend Package Diagram</text>
+  <text class="subtitle" x="800" y="80" text-anchor="middle">Mobile/carenestapp/lib - Flutter Web, Android and iOS shared codebase</text>
+
+  <!-- Application entry point -->
+  <rect class="package" x="600" y="112" width="400" height="92" fill="#e0f2fe" />
+  <text class="package-title" x="628" y="145">Application Entry</text>
+  <rect class="item" x="628" y="158" width="344" height="28" />
+  <text class="item-text" x="800" y="179" text-anchor="middle">main.dart (CareNestApp and routes)</text>
+
+  <!-- Feature packages -->
+  <rect class="package" x="72" y="290" width="860" height="588" fill="#f8fafc" />
+  <text class="package-title" x="102" y="324">features</text>
+  <text class="minor-text" x="102" y="348">Feature-oriented modules</text>
+
+  <rect class="package" x="102" y="374" width="248" height="462" fill="#fef3c7" />
+  <text class="package-title" x="126" y="407">auth</text>
+  <rect class="item" x="126" y="430" width="200" height="96" />
+  <text class="item-text" x="226" y="458" text-anchor="middle">presentation</text>
+  <text class="minor-text" x="226" y="483" text-anchor="middle">Login, Register, OTP,</text>
+  <text class="minor-text" x="226" y="504" text-anchor="middle">Role Selection, Session Gate</text>
+  <rect class="item" x="126" y="548" width="200" height="62" />
+  <text class="item-text" x="226" y="575" text-anchor="middle">data</text>
+  <text class="minor-text" x="226" y="596" text-anchor="middle">AuthService</text>
+  <rect class="item" x="126" y="632" width="200" height="62" />
+  <text class="item-text" x="226" y="659" text-anchor="middle">models</text>
+  <text class="minor-text" x="226" y="680" text-anchor="middle">AuthResult</text>
+
+  <rect class="package" x="378" y="374" width="248" height="462" fill="#dcfce7" />
+  <text class="package-title" x="402" y="407">profile</text>
+  <rect class="item" x="402" y="430" width="200" height="96" />
+  <text class="item-text" x="502" y="458" text-anchor="middle">presentation</text>
+  <text class="minor-text" x="502" y="483" text-anchor="middle">Family and Caregiver</text>
+  <text class="minor-text" x="502" y="504" text-anchor="middle">onboarding/profile forms</text>
+  <rect class="item" x="402" y="548" width="200" height="62" />
+  <text class="item-text" x="502" y="575" text-anchor="middle">data</text>
+  <text class="minor-text" x="502" y="596" text-anchor="middle">ProfileService</text>
+  <rect class="item" x="402" y="632" width="200" height="82" />
+  <text class="item-text" x="502" y="659" text-anchor="middle">models</text>
+  <text class="minor-text" x="502" y="680" text-anchor="middle">CaregiverOnboarding,</text>
+  <text class="minor-text" x="502" y="701" text-anchor="middle">ProfileCompleteness</text>
+
+  <rect class="package" x="654" y="374" width="248" height="462" fill="#f3e8ff" />
+  <text class="package-title" x="678" y="407">subscription</text>
+  <rect class="item" x="678" y="430" width="200" height="96" />
+  <text class="item-text" x="778" y="458" text-anchor="middle">presentation</text>
+  <text class="minor-text" x="778" y="483" text-anchor="middle">Subscription and</text>
+  <text class="minor-text" x="778" y="504" text-anchor="middle">Payment Result screens</text>
+  <rect class="item" x="678" y="548" width="200" height="62" />
+  <text class="item-text" x="778" y="575" text-anchor="middle">data</text>
+  <text class="minor-text" x="778" y="596" text-anchor="middle">SubscriptionService</text>
+  <rect class="item" x="678" y="632" width="200" height="82" />
+  <text class="item-text" x="778" y="659" text-anchor="middle">models and widgets</text>
+  <text class="minor-text" x="778" y="680" text-anchor="middle">SubscriptionModels,</text>
+  <text class="minor-text" x="778" y="701" text-anchor="middle">SubscriptionComponents</text>
+
+  <!-- Core package -->
+  <rect class="package" x="1045" y="290" width="470" height="278" fill="#e0e7ff" />
+  <text class="package-title" x="1075" y="324">core</text>
+  <text class="minor-text" x="1075" y="348">Cross-cutting application configuration</text>
+  <rect class="item" x="1075" y="376" width="410" height="104" />
+  <text class="item-text" x="1280" y="405" text-anchor="middle">network</text>
+  <text class="minor-text" x="1280" y="430" text-anchor="middle">ApiConfig, ApiClient, SessionStore</text>
+  <text class="minor-text" x="1280" y="453" text-anchor="middle">HTTP, tokens and API communication</text>
+  <rect class="item" x="1075" y="498" width="410" height="42" />
+  <text class="item-text" x="1280" y="525" text-anchor="middle">theme / AppTheme</text>
+
+  <!-- Shared package -->
+  <rect class="package" x="1045" y="638" width="470" height="240" fill="#f1f5f9" />
+  <text class="package-title" x="1075" y="672">shared</text>
+  <text class="minor-text" x="1075" y="696">Reusable visual components</text>
+  <rect class="item" x="1075" y="724" width="410" height="118" />
+  <text class="item-text" x="1280" y="754" text-anchor="middle">widgets</text>
+  <text class="minor-text" x="1280" y="780" text-anchor="middle">AppTextField, AuthShell,</text>
+  <text class="minor-text" x="1280" y="803" text-anchor="middle">CareNestBrand</text>
+
+  <!-- Dependencies -->
+  <path class="dependency" d="M800 204 V255 H226 V374" />
+  <text class="label" x="490" y="244" text-anchor="middle">starts session flow</text>
+  <path class="dependency" d="M800 204 V255 H778 V374" />
+  <text class="label" x="816" y="244">registers routes</text>
+
+  <path class="dependency" d="M350 598 H1000 V428 H1075" />
+  <text class="label" x="646" y="586" text-anchor="middle">uses API and session</text>
+  <path class="dependency" d="M626 598 H1000 V440 H1075" />
+  <path class="dependency" d="M902 598 H1000 V452 H1075" />
+
+  <path class="dependency" d="M350 748 H990 V782 H1075" />
+  <text class="label" x="700" y="771" text-anchor="middle">uses shared widgets</text>
+  <path class="dependency" d="M626 748 H990 V794 H1075" />
+  <path class="dependency" d="M902 748 H990 V806 H1075" />
+
+  <text class="minor-text" x="800" y="934" text-anchor="middle">Dashed arrows indicate package dependencies. Feature modules use core infrastructure and shared UI components.</text>
+</svg>
