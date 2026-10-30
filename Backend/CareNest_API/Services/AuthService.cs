@@ -192,10 +192,19 @@ namespace CareNest_API.Services;
 
         protected virtual async Task<GoogleJsonWebSignature.Payload> ValidateGoogleTokenAsync(string idToken)
         {
-            return await GoogleJsonWebSignature.ValidateAsync(idToken, new GoogleJsonWebSignature.ValidationSettings
+            var clientId = _config["Google:ClientId"]?.Trim();
+            if (string.IsNullOrWhiteSpace(clientId) || clientId == "your-google-client-id")
+                throw new InvalidOperationException("Google Login chưa được cấu hình trên máy chủ.");
+
+            var payload = await GoogleJsonWebSignature.ValidateAsync(idToken, new GoogleJsonWebSignature.ValidationSettings
             {
-                Audience = new[] { _config["Google:ClientId"] }
+                Audience = new[] { clientId }
             });
+
+            if (!payload.EmailVerified || string.IsNullOrWhiteSpace(payload.Email) || string.IsNullOrWhiteSpace(payload.Subject))
+                throw new InvalidOperationException("Tài khoản Google chưa xác thực email hoặc token không hợp lệ.");
+
+            return payload;
         }
 
         public async Task ChangePasswordAsync(Guid userId, ChangePasswordRequest request)
@@ -346,6 +355,11 @@ namespace CareNest_API.Services;
             if (user?.AuthProvider == (int)AuthProvider.Email)
                 throw new InvalidOperationException("Email này đã đăng ký bằng mật khẩu. Vui lòng đăng nhập bằng email.");
 
+            if (user?.AuthProvider == (int)AuthProvider.Google &&
+                !string.IsNullOrWhiteSpace(user.GoogleId) &&
+                user.GoogleId != payload.Subject)
+                throw new InvalidOperationException("Tài khoản Google không khớp với tài khoản đã đăng ký.");
+
             if (user == null)
             {
                 user = new User
@@ -362,6 +376,10 @@ namespace CareNest_API.Services;
                     CreatedAt = DateTime.UtcNow
                 };
                 _userRepo.Add(user);
+            }
+            else if (string.IsNullOrWhiteSpace(user.GoogleId))
+            {
+                user.GoogleId = payload.Subject;
             }
 
             user.LastLoginAt = DateTime.UtcNow;

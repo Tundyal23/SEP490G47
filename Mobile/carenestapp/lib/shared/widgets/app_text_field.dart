@@ -15,6 +15,9 @@ class AppTextField extends StatelessWidget {
     this.onToggleObscure,
     this.inputFormatters,
     this.onFieldSubmitted,
+    this.focusNode,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
   });
 
   final TextEditingController controller;
@@ -28,6 +31,9 @@ class AppTextField extends StatelessWidget {
   final VoidCallback? onToggleObscure;
   final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String>? onFieldSubmitted;
+  final FocusNode? focusNode;
+  final bool autocorrect;
+  final bool enableSuggestions;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +51,7 @@ class AppTextField extends StatelessWidget {
         const SizedBox(height: 7),
         TextFormField(
           controller: controller,
+          focusNode: focusNode,
           validator: validator,
           keyboardType: keyboardType,
           textInputAction: textInputAction,
@@ -52,6 +59,8 @@ class AppTextField extends StatelessWidget {
           obscureText: obscureText,
           inputFormatters: inputFormatters,
           onFieldSubmitted: onFieldSubmitted,
+          autocorrect: autocorrect,
+          enableSuggestions: enableSuggestions,
           autovalidateMode: AutovalidateMode.onUserInteraction,
           decoration: InputDecoration(
             hintText: hint,

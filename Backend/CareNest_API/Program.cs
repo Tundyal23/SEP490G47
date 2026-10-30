@@ -341,7 +341,12 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+// Keep HTTPS enforced outside Development. Android emulators access the host
+// through 10.0.2.2 and cannot trust the localhost development certificate.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseStaticFiles();
 app.UseCors("RestApi");
 app.UseAuthentication();

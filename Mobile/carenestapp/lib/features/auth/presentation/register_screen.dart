@@ -5,7 +5,12 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/auth_shell.dart';
 import '../data/auth_service.dart';
+import '../data/google_auth_service.dart';
+import '../models/auth_result.dart';
+import 'auth_navigation.dart';
+import 'login_screen.dart';
 import 'verification_pending_screen.dart';
+import 'widgets/google_login_control.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -22,7 +27,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _passwordFocusNode = FocusNode();
+  final _confirmPasswordFocusNode = FocusNode();
   final _authService = AuthService();
+  final _googleAuthService = GoogleAuthService();
 
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
@@ -41,6 +49,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     ]) {
       controller.dispose();
     }
+    _passwordFocusNode.dispose();
+    _confirmPasswordFocusNode.dispose();
     super.dispose();
   }
 
@@ -79,14 +89,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  void _showGoogleSetup() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Đăng ký Google đang được cấu hình cho ứng dụng CareNest.',
-        ),
-      ),
-    );
+  void _handleGoogleResult(AuthResult result) {
+    if (!result.success) {
+      setState(() => _errorMessage = result.message);
+      return;
+    }
+
+    setState(() => _errorMessage = null);
+    navigateAfterAuthentication(context, result);
+  }
+
+  void _openLogin() {
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
   }
 
   @override
@@ -94,7 +110,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return AuthShell(
       contentMaxWidth: 820,
       activePage: 'register',
-      onLoginTap: () => Navigator.of(context).pop(),
+      onLoginTap: _openLogin,
       child: AuthCard(
         child: AutofillGroup(
           child: Form(
@@ -143,7 +159,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   builder: (context, constraints) {
                     final stack = constraints.maxWidth < 480;
                     final loginButton = OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: _openLogin,
                       child: const Text('Đã Có Tài Khoản'),
                     );
                     final registerButton = ElevatedButton(
@@ -186,9 +202,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 320),
-                    child: GoogleAuthButton(
+                    child: GoogleLoginControl(
+                      service: _googleAuthService,
                       label: 'Đăng ký bằng Google',
-                      onPressed: _showGoogleSetup,
+                      disabled: _isLoading,
+                      onResult: _handleGoogleResult,
                     ),
                   ),
                 ),
@@ -294,23 +312,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _passwordField() => AppTextField(
+    key: const ValueKey('register-password'),
     controller: _passwordController,
+    focusNode: _passwordFocusNode,
     label: 'Mật khẩu',
     hint: 'Tối thiểu 8 ký tự',
     obscureText: _obscurePassword,
     textInputAction: TextInputAction.next,
     autofillHints: const [AutofillHints.newPassword],
+    autocorrect: false,
+    enableSuggestions: false,
     onToggleObscure: () => setState(() => _obscurePassword = !_obscurePassword),
+    onFieldSubmitted: (_) => _confirmPasswordFocusNode.requestFocus(),
     validator: _validatePassword,
   );
 
   Widget _confirmPasswordField() => AppTextField(
+    key: const ValueKey('register-confirm-password'),
     controller: _confirmPasswordController,
+    focusNode: _confirmPasswordFocusNode,
     label: 'Xác nhận mật khẩu',
     hint: 'Nhập lại mật khẩu',
     obscureText: _obscureConfirm,
     textInputAction: TextInputAction.done,
-    autofillHints: const [AutofillHints.newPassword],
+    autocorrect: false,
+    enableSuggestions: false,
     onToggleObscure: () => setState(() => _obscureConfirm = !_obscureConfirm),
     onFieldSubmitted: (_) => _submit(),
     validator: (value) {

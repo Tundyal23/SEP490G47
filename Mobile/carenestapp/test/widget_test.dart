@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:carenestapp/core/theme/app_theme.dart';
 import 'package:carenestapp/features/auth/presentation/verification_pending_screen.dart';
+import 'package:carenestapp/features/moderator/presentation/moderator_shell.dart';
 import 'package:carenestapp/main.dart';
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
   testWidgets('CareNest login screen renders', (tester) async {
     await tester.pumpWidget(const CareNestApp());
     await tester.pumpAndSettle();
@@ -33,6 +32,26 @@ void main() {
     expect(find.text('Xác nhận mã OTP'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('moderator desktop shell exposes Blog and FAQ navigation', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const CareNestAppForTest(
+        child: ModeratorShell(moderatorName: 'Moderator CareNest'),
+      ),
+    );
+
+    expect(find.text('Bảng điều khiển'), findsWidgets);
+    expect(find.text('Quản lý bài viết'), findsOneWidget);
+    expect(find.text('Quản lý hỏi đáp'), findsOneWidget);
+    expect(find.text('Moderator CareNest'), findsWidgets);
   });
 }
 
