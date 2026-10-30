@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_config.dart';
+import '../../../core/network/session_store.dart';
 
 class ProfileService {
   ProfileService({http.Client? client}) : _client = client ?? http.Client();
@@ -13,8 +14,8 @@ class ProfileService {
   final http.Client _client;
 
   Future<String?> _getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('access_token');
+    final session = await SessionStore.read();
+    return session?['accessToken'] as String?;
   }
 
   String _formatNetworkErrorMessage(Object e) {

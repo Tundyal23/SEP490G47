@@ -85,8 +85,8 @@ class AuthService {
     required String currentPassword,
     required String newPassword,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('access_token');
+    final session = await SessionStore.read();
+    final token = session?['accessToken'] as String?;
 
     if (token == null || token.isEmpty) {
       return const AuthResult(
@@ -107,8 +107,8 @@ class AuthService {
 
   // Bổ sung hàm Chọn vai trò (Gia đình hoặc Hộ lý chăm sóc)
   Future<AuthResult> setRole({required String role}) async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('access_token');
+    final session = await SessionStore.read();
+    final token = session?['accessToken'] as String?;
 
     if (token == null || token.isEmpty) {
       return const AuthResult(
