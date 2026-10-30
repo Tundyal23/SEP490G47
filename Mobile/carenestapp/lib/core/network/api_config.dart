@@ -6,9 +6,9 @@ abstract final class ApiConfig {
     if (configured.isNotEmpty) return configured;
 
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:5005/api';
+      return 'http://10.0.2.2:5006/api';
     }
 
-    return 'http://localhost:5005/api';
+    return 'http://localhost:5006/api';
   }
 }

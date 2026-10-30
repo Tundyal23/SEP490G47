@@ -1,0 +1,7172 @@
+[
+  {
+    "Name": "AuditLogs",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "Action",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "EntityId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "EntityType",
+        "StoreType": "nvarchar(50)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IpAddress",
+        "StoreType": "nvarchar(45)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "NewValue",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "OldValue",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UserAgent",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_AuditLogs",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_AuditLogs_Action_CreatedAt",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Action",
+          "CreatedAt"
+        ],
+        "IsDescending": [
+          false,
+          true
+        ]
+      },
+      {
+        "Name": "IX_AuditLogs_EntityType_EntityId_CreatedAt",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "EntityType",
+          "EntityId",
+          "CreatedAt"
+        ],
+        "IsDescending": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "Name": "IX_AuditLogs_UserId_CreatedAt",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "UserId",
+          "CreatedAt"
+        ],
+        "IsDescending": [
+          false,
+          true
+        ]
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_AuditLogs_Users",
+        "Columns": [
+          "UserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "BlogCategories",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Name",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Slug",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "SortOrder",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_BlogCategories",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "UQ_BlogCategories_Slug",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Slug"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": []
+  },
+  {
+    "Name": "Blogs",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "AuthorUserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CategoryId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Content",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "PublishedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Slug",
+        "StoreType": "nvarchar(300)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Summary",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ThumbnailUrl",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Title",
+        "StoreType": "nvarchar(300)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ViewCount",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_Blogs",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_Blogs_AuthorUserId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "AuthorUserId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Blogs_CategoryId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "CategoryId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Blogs_Status_PublishedAt",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Status",
+          "PublishedAt"
+        ],
+        "IsDescending": [
+          false,
+          true
+        ]
+      },
+      {
+        "Name": "UQ_Blogs_Slug",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Slug"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_Blogs_BlogCategories",
+        "Columns": [
+          "CategoryId"
+        ],
+        "PrincipalTable": "BlogCategories",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_Blogs_Users",
+        "Columns": [
+          "AuthorUserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "BookingRecords",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "AgreedRate",
+        "StoreType": "decimal(18,2)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CareApplicationId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CaregiverConfirmedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CaregiverDeclineReason",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CaregiverDeclinedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CaregiverProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ContractDuration",
+        "StoreType": "int",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ContractTemplateId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "EndDate",
+        "StoreType": "date",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FamilyConfirmedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FamilyProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "StartDate",
+        "StoreType": "date",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_BookingRecords",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_BookingRecords_CareApplicationId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CareApplicationId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_BookingRecords_CaregiverProfileId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_BookingRecords_ContractTemplateId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "ContractTemplateId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_BookingRecords_FamilyProfileId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "FamilyProfileId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_BookingRecords_Status",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Status"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_BookingRecords_CareApplications",
+        "Columns": [
+          "CareApplicationId"
+        ],
+        "PrincipalTable": "CareApplications",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_BookingRecords_CaregiverProfiles",
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "PrincipalTable": "CaregiverProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_BookingRecords_ContractTemplates",
+        "Columns": [
+          "ContractTemplateId"
+        ],
+        "PrincipalTable": "ContractTemplates",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_BookingRecords_FamilyProfiles",
+        "Columns": [
+          "FamilyProfileId"
+        ],
+        "PrincipalTable": "FamilyProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "CareApplications",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CareRequestId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CaregiverProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RejectionReason",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ReviewedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "WithdrawnAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CareApplications",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CareApplications_CaregiverProfileId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareApplications_CareRequestId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CareRequestId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareApplications_Status",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Status"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_CareApplications_CareRequestId_CaregiverProfileId",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CareRequestId",
+          "CaregiverProfileId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CareApplications_CareRequests",
+        "Columns": [
+          "CareRequestId"
+        ],
+        "PrincipalTable": "CareRequests",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_CareApplications_CaregiverProfiles",
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "PrincipalTable": "CaregiverProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "CaregiverAvailabilities",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CaregiverProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "DayOfWeek",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsAvailable",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "True"
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "TimeSlot",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CaregiverAvailabilities",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CaregiverAvailabilities_Lookup",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0) AND [IsAvailable]=(1))",
+        "Columns": [
+          "CaregiverProfileId",
+          "DayOfWeek",
+          "TimeSlot"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_CaregiverAvailabilities_CaregiverProfileId_DayOfWeek_TimeSlot",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CaregiverProfileId",
+          "DayOfWeek",
+          "TimeSlot"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CaregiverAvailabilities_CaregiverProfiles",
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "PrincipalTable": "CaregiverProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      }
+    ]
+  },
+  {
+    "Name": "CaregiverCertificates",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CaregiverProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CertificateUrl",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ExpiryDate",
+        "StoreType": "date",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IssueDate",
+        "StoreType": "date",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IssuingOrganization",
+        "StoreType": "nvarchar(200)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Name",
+        "StoreType": "nvarchar(200)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "VerificationStatus",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CaregiverCertificates",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CaregiverCertificates_CaregiverProfileId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CaregiverCertificates_CaregiverProfiles",
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "PrincipalTable": "CaregiverProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      }
+    ]
+  },
+  {
+    "Name": "CaregiverProfiles",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "AverageRating",
+        "StoreType": "decimal(3,2)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Bio",
+        "StoreType": "nvarchar(2000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "EducationLevel",
+        "StoreType": "int",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Embedding",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "EmbeddingUpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ExpectedRateMax",
+        "StoreType": "decimal(18,2)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ExpectedRateMin",
+        "StoreType": "decimal(18,2)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "MaxTravelDistance",
+        "StoreType": "int",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ProfileCompleteness",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RateType",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "TotalReviews",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "VerificationStatus",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "VerifiedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "VerifiedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "YearsOfExperience",
+        "StoreType": "int",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CaregiverProfiles",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CaregiverProfiles_AverageRating",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "AverageRating"
+        ],
+        "IsDescending": []
+      },
+      {
+        "Name": "IX_CaregiverProfiles_ExpectedRate",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "ExpectedRateMin",
+          "ExpectedRateMax"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CaregiverProfiles_Rate",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "ExpectedRateMin",
+          "ExpectedRateMax"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CaregiverProfiles_UserId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "UserId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CaregiverProfiles_VerificationFilter",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "VerificationStatus",
+          "IsDeleted"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CaregiverProfiles_VerificationStatus",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "VerificationStatus"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CaregiverProfiles_VerifiedBy",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "VerifiedBy"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_CaregiverProfiles_UserId",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "UserId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CaregiverProfiles_Users",
+        "Columns": [
+          "UserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      },
+      {
+        "Name": "FK_CaregiverProfiles_VerifiedBy",
+        "Columns": [
+          "VerifiedBy"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "CaregiverSkills",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CaregiverProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ProficiencyLevel",
+        "StoreType": "int",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "SkillId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CaregiverSkills",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CaregiverSkills_Profile",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CaregiverProfileId",
+          "IsDeleted"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CaregiverSkills_SkillId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "SkillId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_CaregiverSkills_CaregiverProfileId_SkillId",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CaregiverProfileId",
+          "SkillId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CaregiverSkills_CaregiverProfiles",
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "PrincipalTable": "CaregiverProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      },
+      {
+        "Name": "FK_CaregiverSkills_Skills",
+        "Columns": [
+          "SkillId"
+        ],
+        "PrincipalTable": "Skills",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "CareRequests",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CareType",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "City",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ClosedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Description",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "District",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ElderProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Embedding",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "EmbeddingUpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ExpiresAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FamilyProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Latitude",
+        "StoreType": "decimal(9,6)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Location",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Longitude",
+        "StoreType": "decimal(9,6)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "MaxCaregiverAge",
+        "StoreType": "int",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "MinCaregiverAge",
+        "StoreType": "int",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ModeratedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ModeratedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ModerationNote",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ModerationStatus",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "NumberOfElders",
+        "StoreType": "int",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "PublishedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RateMax",
+        "StoreType": "decimal(18,2)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RateMin",
+        "StoreType": "decimal(18,2)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RateNegotiable",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RateType",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Title",
+        "StoreType": "nvarchar(200)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CareRequests",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CareRequests_Coordinates",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0) AND [Status]=(1))",
+        "Columns": [
+          "Latitude",
+          "Longitude"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareRequests_ElderProfileId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "ElderProfileId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareRequests_FamilyProfileId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "FamilyProfileId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareRequests_Location",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "City",
+          "District"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareRequests_ModeratedBy",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "ModeratedBy"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareRequests_Rate",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "RateMin",
+          "RateMax"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareRequests_Search",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "City",
+          "District",
+          "CreatedAt"
+        ],
+        "IsDescending": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "Name": "IX_CareRequests_Status",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Status",
+          "ModerationStatus"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareRequests_StatusFilter",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0) AND [Status]=(1))",
+        "Columns": [
+          "Status",
+          "ModerationStatus",
+          "IsDeleted"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CareRequests_ElderProfiles",
+        "Columns": [
+          "ElderProfileId"
+        ],
+        "PrincipalTable": "ElderProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_CareRequests_FamilyProfiles",
+        "Columns": [
+          "FamilyProfileId"
+        ],
+        "PrincipalTable": "FamilyProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      },
+      {
+        "Name": "FK_CareRequests_ModeratedBy",
+        "Columns": [
+          "ModeratedBy"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "CareRequirements",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CareRequestId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsRequired",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "True"
+      },
+      {
+        "Name": "MinProficiencyLevel",
+        "StoreType": "int",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "SkillId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CareRequirements",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CareRequirements_CareRequest",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CareRequestId",
+          "IsDeleted"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareRequirements_SkillId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "SkillId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_CareRequirements_CareRequestId_SkillId",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CareRequestId",
+          "SkillId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CareRequirements_CareRequests",
+        "Columns": [
+          "CareRequestId"
+        ],
+        "PrincipalTable": "CareRequests",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      },
+      {
+        "Name": "FK_CareRequirements_Skills",
+        "Columns": [
+          "SkillId"
+        ],
+        "PrincipalTable": "Skills",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "CareScheduleRequirements",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CareRequestId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "DayOfWeek",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsRequired",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "True"
+      },
+      {
+        "Name": "TimeSlot",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CareScheduleRequirements",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CareScheduleRequirements_Lookup",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CareRequestId",
+          "DayOfWeek",
+          "TimeSlot"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_CareScheduleRequirements",
+        "IsUnique": true,
+        "Filter": null,
+        "Columns": [
+          "CareRequestId",
+          "DayOfWeek",
+          "TimeSlot"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CareScheduleRequirements_CareRequests",
+        "Columns": [
+          "CareRequestId"
+        ],
+        "PrincipalTable": "CareRequests",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      }
+    ]
+  },
+  {
+    "Name": "CareTaskEvidences",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CareTaskOccurrenceId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "DurationSeconds",
+        "StoreType": "int",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FileName",
+        "StoreType": "nvarchar(510)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FileSizeBytes",
+        "StoreType": "bigint",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "MediaType",
+        "StoreType": "tinyint",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "MimeType",
+        "StoreType": "nvarchar(200)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "StorageKey",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "StorageProvider",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "AzureBlob"
+      },
+      {
+        "Name": "UploadedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "UploadedByUserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CareTaskEvidences",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CareTaskEvidences_OccurrenceId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CareTaskOccurrenceId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareTaskEvidences_UploadedByUserId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "UploadedByUserId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CareTaskEvidences_CareTaskOccurrences",
+        "Columns": [
+          "CareTaskOccurrenceId"
+        ],
+        "PrincipalTable": "CareTaskOccurrences",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_CareTaskEvidences_UploadedBy",
+        "Columns": [
+          "UploadedByUserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "CareTaskOccurrences",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CareTaskTemplateId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CompletedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CompletedByUserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CompletionNote",
+        "StoreType": "nvarchar(2000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ReminderSentAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ScheduledEndAtUtc",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ScheduledStartAtUtc",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "tinyint",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CareTaskOccurrences",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CareTaskOccurrences_CompletedByUserId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "CompletedByUserId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareTaskOccurrences_CreatedBy",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "CreatedBy"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareTaskOccurrences_Status_ScheduledStart",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Status",
+          "ScheduledStartAtUtc"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareTaskOccurrences_UpdatedBy",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "UpdatedBy"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_CareTaskOccurrences_Template_ScheduledStart",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CareTaskTemplateId",
+          "ScheduledStartAtUtc"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CareTaskOccurrences_CareTaskTemplates",
+        "Columns": [
+          "CareTaskTemplateId"
+        ],
+        "PrincipalTable": "CareTaskTemplates",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_CareTaskOccurrences_CompletedBy",
+        "Columns": [
+          "CompletedByUserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_CareTaskOccurrences_CreatedBy",
+        "Columns": [
+          "CreatedBy"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_CareTaskOccurrences_UpdatedBy",
+        "Columns": [
+          "UpdatedBy"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "CareTaskStatusHistories",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "ActionType",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CareTaskOccurrenceId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "NewStatus",
+        "StoreType": "tinyint",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Note",
+        "StoreType": "nvarchar(2000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "PerformedByUserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "PreviousStatus",
+        "StoreType": "tinyint",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CareTaskStatusHistories",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CareTaskStatusHistories_Occurrence_CreatedAt",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "CareTaskOccurrenceId",
+          "CreatedAt"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareTaskStatusHistories_PerformedByUserId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "PerformedByUserId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CareTaskStatusHistories_CareTaskOccurrences",
+        "Columns": [
+          "CareTaskOccurrenceId"
+        ],
+        "PrincipalTable": "CareTaskOccurrences",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_CareTaskStatusHistories_PerformedBy",
+        "Columns": [
+          "PerformedByUserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "CareTaskTemplates",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "ContractId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "DaysOfWeekMask",
+        "StoreType": "tinyint",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Description",
+        "StoreType": "nvarchar(2000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ElderProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "EndDate",
+        "StoreType": "date",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsActive",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "True"
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ReminderOffsetMinutes",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RepeatPattern",
+        "StoreType": "tinyint",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ScheduledEndTime",
+        "StoreType": "time",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ScheduledStartTime",
+        "StoreType": "time",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "StartDate",
+        "StoreType": "date",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "TimeZoneId",
+        "StoreType": "nvarchar(200)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "SE Asia Standard Time"
+      },
+      {
+        "Name": "Title",
+        "StoreType": "nvarchar(400)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CareTaskTemplates",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CareTaskTemplates_ContractId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "ContractId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareTaskTemplates_ContractId_IsActive",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "ContractId",
+          "IsActive"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareTaskTemplates_CreatedBy",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "CreatedBy"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareTaskTemplates_ElderProfileId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "ElderProfileId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CareTaskTemplates_UpdatedBy",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "UpdatedBy"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CareTaskTemplates_Contracts",
+        "Columns": [
+          "ContractId"
+        ],
+        "PrincipalTable": "Contracts",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_CareTaskTemplates_CreatedBy",
+        "Columns": [
+          "CreatedBy"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_CareTaskTemplates_ElderProfiles",
+        "Columns": [
+          "ElderProfileId"
+        ],
+        "PrincipalTable": "ElderProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_CareTaskTemplates_UpdatedBy",
+        "Columns": [
+          "UpdatedBy"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "Consultations",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CareApplicationId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CaregiverProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FamilyProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "MeetingLink",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Notes",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ScheduledAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_Consultations",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_Consultations_CareApplicationId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CareApplicationId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Consultations_CaregiverProfileId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Consultations_FamilyProfileId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "FamilyProfileId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_Consultations_CareApplications",
+        "Columns": [
+          "CareApplicationId"
+        ],
+        "PrincipalTable": "CareApplications",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      },
+      {
+        "Name": "FK_Consultations_CaregiverProfiles",
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "PrincipalTable": "CaregiverProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_Consultations_FamilyProfiles",
+        "Columns": [
+          "FamilyProfileId"
+        ],
+        "PrincipalTable": "FamilyProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "ContactRequests",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CaregiverProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FamilyProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Message",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RespondedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ResponseMessage",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_ContactRequests",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_ContactRequests_CaregiverProfileId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_ContactRequests_FamilyProfileId_CaregiverProfileId",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "FamilyProfileId",
+          "CaregiverProfileId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_ContactRequests_CaregiverProfiles",
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "PrincipalTable": "CaregiverProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_ContactRequests_FamilyProfiles",
+        "Columns": [
+          "FamilyProfileId"
+        ],
+        "PrincipalTable": "FamilyProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      }
+    ]
+  },
+  {
+    "Name": "Contracts",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "BookingRecordId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CaregiverSignedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ContractContent",
+        "StoreType": "nvarchar(4000)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ContractTemplateId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FamilySignedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "PdfUrl",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "SignedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "SignedByCaregiver",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "SignedByFamily",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_Contracts",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_Contracts_BookingRecordId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "BookingRecordId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Contracts_ContractTemplateId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "ContractTemplateId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_Contracts_BookingRecords",
+        "Columns": [
+          "BookingRecordId"
+        ],
+        "PrincipalTable": "BookingRecords",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_Contracts_ContractTemplates",
+        "Columns": [
+          "ContractTemplateId"
+        ],
+        "PrincipalTable": "ContractTemplates",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "ContractScheduleSlots",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "ContractId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "DayOfWeek",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "False"
+      },
+      {
+        "Name": "TimeSlot",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_ContractScheduleSlots",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_ContractScheduleSlots_ContractId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "ContractId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_ContractScheduleSlots_CreatedBy",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "CreatedBy"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_ContractScheduleSlots_UpdatedBy",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "UpdatedBy"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_ContractScheduleSlots",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "ContractId",
+          "DayOfWeek",
+          "TimeSlot"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_ContractScheduleSlots_Contracts",
+        "Columns": [
+          "ContractId"
+        ],
+        "PrincipalTable": "Contracts",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_ContractScheduleSlots_CreatedBy",
+        "Columns": [
+          "CreatedBy"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_ContractScheduleSlots_UpdatedBy",
+        "Columns": [
+          "UpdatedBy"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "ContractTemplates",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "Content",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsActive",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "True"
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Name",
+        "StoreType": "nvarchar(200)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Version",
+        "StoreType": "nvarchar(50)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_ContractTemplates",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [],
+    "ForeignKeys": []
+  },
+  {
+    "Name": "ConversationParticipants",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "ConversationId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsBlocked",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsHidden",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "JoinedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_ConversationParticipants",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_ConversationParticipants_UserId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "UserId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_ConversationParticipants_ConversationId_UserId",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "ConversationId",
+          "UserId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_ConversationParticipants_Conversations",
+        "Columns": [
+          "ConversationId"
+        ],
+        "PrincipalTable": "Conversations",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      },
+      {
+        "Name": "FK_ConversationParticipants_Users",
+        "Columns": [
+          "UserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "Conversations",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "LastMessageAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Title",
+        "StoreType": "nvarchar(200)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Type",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_Conversations",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_Conversations_LastMessageAt",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "LastMessageAt"
+        ],
+        "IsDescending": []
+      }
+    ],
+    "ForeignKeys": []
+  },
+  {
+    "Name": "CustomerSupportRequestNotes",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "AuthorUserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Content",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(sysutcdatetime())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CustomerSupportRequestId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsInternal",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "True"
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CustomerSupportRequestNotes",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CustomerSupportRequestNotes_AuthorUserId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "AuthorUserId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CustomerSupportRequestNotes_RequestId_CreatedAt",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CustomerSupportRequestId",
+          "CreatedAt"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CustomerSupportRequestNotes_Author",
+        "Columns": [
+          "AuthorUserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_CustomerSupportRequestNotes_Request",
+        "Columns": [
+          "CustomerSupportRequestId"
+        ],
+        "PrincipalTable": "CustomerSupportRequests",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "CustomerSupportRequests",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "AssignedSupportUserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Category",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ClosedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(sysutcdatetime())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Description",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RelatedEntityId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RelatedEntityType",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RequesterUserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Resolution",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ResolvedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "0"
+      },
+      {
+        "Name": "Subject",
+        "StoreType": "nvarchar(400)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_CustomerSupportRequests",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_CustomerSupportRequests_AssignedSupportUserId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "AssignedSupportUserId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CustomerSupportRequests_RequesterUserId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "RequesterUserId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_CustomerSupportRequests_Status_CreatedAt",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Status",
+          "CreatedAt"
+        ],
+        "IsDescending": [
+          false,
+          true
+        ]
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_CustomerSupportRequests_AssignedSupport",
+        "Columns": [
+          "AssignedSupportUserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_CustomerSupportRequests_Requester",
+        "Columns": [
+          "RequesterUserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "ElderProfiles",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "Characteristic",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ElderCareLevel",
+        "StoreType": "tinyint",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FamilyProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Notes",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "SpecialNeeds",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_ElderProfiles",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_ElderProfiles_FamilyProfileId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "FamilyProfileId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_ElderProfiles_FamilyProfiles",
+        "Columns": [
+          "FamilyProfileId"
+        ],
+        "PrincipalTable": "FamilyProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      }
+    ]
+  },
+  {
+    "Name": "FamilyProfiles",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FamilyDescription",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "NumberOfElders",
+        "StoreType": "int",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_FamilyProfiles",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "UQ_FamilyProfiles_UserId",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "UserId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_FamilyProfiles_Users",
+        "Columns": [
+          "UserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      }
+    ]
+  },
+  {
+    "Name": "FAQs",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "Answer",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Category",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsActive",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "True"
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Question",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "SortOrder",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ViewCount",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_FAQs",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_FAQs_Category_IsActive",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Category",
+          "IsActive"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": []
+  },
+  {
+    "Name": "FavoriteCaregivers",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CaregiverProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FamilyProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Note",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_FavoriteCaregivers",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_FavoriteCaregivers_CaregiverProfileId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_FavoriteCaregivers_FamilyProfileId_CaregiverProfileId",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "FamilyProfileId",
+          "CaregiverProfileId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_FavoriteCaregivers_CaregiverProfiles",
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "PrincipalTable": "CaregiverProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_FavoriteCaregivers_FamilyProfiles",
+        "Columns": [
+          "FamilyProfileId"
+        ],
+        "PrincipalTable": "FamilyProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      }
+    ]
+  },
+  {
+    "Name": "FavoriteCareRequests",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CareRequestId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CaregiverProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Note",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_FavoriteCareRequests",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_FavoriteCareRequests_CareRequestId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "CareRequestId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_FavoriteCareRequests_CaregiverProfileId_CareRequestId",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CaregiverProfileId",
+          "CareRequestId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_FavoriteCareRequests_CareRequests",
+        "Columns": [
+          "CareRequestId"
+        ],
+        "PrincipalTable": "CareRequests",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_FavoriteCareRequests_CaregiverProfiles",
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "PrincipalTable": "CaregiverProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      }
+    ]
+  },
+  {
+    "Name": "Messages",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "AttachmentUrl",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Content",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ConversationId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "MessageType",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ReadAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "SenderUserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_Messages",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_Messages_ConversationId_CreatedAt",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "ConversationId",
+          "CreatedAt"
+        ],
+        "IsDescending": [
+          false,
+          true
+        ]
+      },
+      {
+        "Name": "IX_Messages_SenderUserId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "SenderUserId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_Messages_Conversations",
+        "Columns": [
+          "ConversationId"
+        ],
+        "PrincipalTable": "Conversations",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      },
+      {
+        "Name": "FK_Messages_Users",
+        "Columns": [
+          "SenderUserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "Notifications",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "Content",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsRead",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ReadAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RelatedEntityId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RelatedEntityType",
+        "StoreType": "nvarchar(50)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Title",
+        "StoreType": "nvarchar(200)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Type",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_Notifications",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_Notifications_UserId_IsRead",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "UserId",
+          "IsRead",
+          "CreatedAt"
+        ],
+        "IsDescending": [
+          false,
+          false,
+          true
+        ]
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_Notifications_Users",
+        "Columns": [
+          "UserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      }
+    ]
+  },
+  {
+    "Name": "OtpCodes",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "AttemptCount",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Code",
+        "StoreType": "nvarchar(10)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Email",
+        "StoreType": "nvarchar(256)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ExpiresAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsUsed",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "PhoneNumber",
+        "StoreType": "nvarchar(20)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Purpose",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UsedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_OtpCodes",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_OtpCodes_UserId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "UserId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_OtpCodes_Users",
+        "Columns": [
+          "UserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "RefreshTokens",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedByIp",
+        "StoreType": "nvarchar(45)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ExpiresAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsRevoked",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsUsed",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "JwtId",
+        "StoreType": "nvarchar(256)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ReplacedByToken",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RevokedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RevokedByIp",
+        "StoreType": "nvarchar(45)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Token",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_RefreshTokens",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_RefreshTokens_UserId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "UserId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_RefreshTokens_Token",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Token"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_RefreshTokens_Users",
+        "Columns": [
+          "UserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      }
+    ]
+  },
+  {
+    "Name": "Reports",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "ActionTaken",
+        "StoreType": "nvarchar(200)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "EscalatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "EscalatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "EscalationReason",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Evidence",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "HandledAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "HandledBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ManagerDecidedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ManagerDecidedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ManagerDecision",
+        "StoreType": "nvarchar(50)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ManagerDecisionNote",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ModeratorRecommendation",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Reason",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ReportedEntityId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ReportedEntityType",
+        "StoreType": "nvarchar(50)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ReporterUserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Resolution",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Severity",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_Reports",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_Reports_Entity",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "ReportedEntityType",
+          "ReportedEntityId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Reports_EscalatedBy",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "EscalatedBy"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Reports_HandledBy",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "HandledBy"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Reports_ManagerDecidedBy",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "ManagerDecidedBy"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Reports_ReporterUserId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "ReporterUserId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Reports_Status_CreatedAt",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Status",
+          "CreatedAt"
+        ],
+        "IsDescending": [
+          false,
+          true
+        ]
+      },
+      {
+        "Name": "IX_Reports_Status_Severity_CreatedAt",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Status",
+          "Severity",
+          "CreatedAt"
+        ],
+        "IsDescending": [
+          false,
+          false,
+          true
+        ]
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_Reports_EscalatedBy",
+        "Columns": [
+          "EscalatedBy"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_Reports_HandledBy",
+        "Columns": [
+          "HandledBy"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_Reports_ManagerDecidedBy",
+        "Columns": [
+          "ManagerDecidedBy"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_Reports_Reporter",
+        "Columns": [
+          "ReporterUserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "Reviews",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "BookingRecordId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Comment",
+        "StoreType": "nvarchar(2000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsVisible",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "True"
+      },
+      {
+        "Name": "Rating",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RevieweeUserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ReviewerUserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_Reviews",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_Reviews_BookingRecordId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "BookingRecordId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Reviews_RevieweeUserId",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0) AND [IsVisible]=(1))",
+        "Columns": [
+          "RevieweeUserId",
+          "Rating"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_Reviews_ReviewerUserId_BookingRecordId",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "ReviewerUserId",
+          "BookingRecordId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_Reviews_BookingRecords",
+        "Columns": [
+          "BookingRecordId"
+        ],
+        "PrincipalTable": "BookingRecords",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      },
+      {
+        "Name": "FK_Reviews_Reviewee",
+        "Columns": [
+          "RevieweeUserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_Reviews_Reviewer",
+        "Columns": [
+          "ReviewerUserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "Roles",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Description",
+        "StoreType": "nvarchar(256)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Name",
+        "StoreType": "nvarchar(50)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_Roles",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "UQ_Roles_Name",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Name"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": []
+  },
+  {
+    "Name": "Skills",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "Category",
+        "StoreType": "nvarchar(50)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Description",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsActive",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "True"
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Name",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "SortOrder",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_Skills",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "UQ_Skills_Name",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Name"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": []
+  },
+  {
+    "Name": "SubscriptionPlans",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CanUseRecommendation",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Description",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "DurationDays",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Features",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsActive",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "True"
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Name",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Price",
+        "StoreType": "decimal(18,2)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "SortOrder",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_SubscriptionPlans",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [],
+    "ForeignKeys": []
+  },
+  {
+    "Name": "SystemSettings",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "DataType",
+        "StoreType": "nvarchar(50)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Description",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Key",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Value",
+        "StoreType": "nvarchar(max)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_SystemSettings",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "UQ_SystemSettings_Key",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Key"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": []
+  },
+  {
+    "Name": "Transactions",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "Amount",
+        "StoreType": "decimal(18,2)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CompletedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Description",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "PaymentGatewayTransactionId",
+        "StoreType": "nvarchar(200)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "PaymentProvider",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "0"
+      },
+      {
+        "Name": "RowVersion",
+        "StoreType": "rowversion",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Type",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_Transactions",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_Transactions_FinanceReport",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "PaymentProvider",
+          "Status",
+          "CompletedAt"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Transactions_Status",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Status"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Transactions_UserId_CreatedAt",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "UserId",
+          "CreatedAt"
+        ],
+        "IsDescending": [
+          false,
+          true
+        ]
+      },
+      {
+        "Name": "UX_Transactions_PaymentGatewayTransactionId",
+        "IsUnique": true,
+        "Filter": "([PaymentGatewayTransactionId] IS NOT NULL AND [IsDeleted]=(0))",
+        "Columns": [
+          "PaymentGatewayTransactionId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_Transactions_Users",
+        "Columns": [
+          "UserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      }
+    ]
+  },
+  {
+    "Name": "UserRoles",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RoleId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_UserRoles",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_UserRoles_RoleId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "RoleId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_UserRoles_UserId_RoleId",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "UserId",
+          "RoleId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_UserRoles_Roles",
+        "Columns": [
+          "RoleId"
+        ],
+        "PrincipalTable": "Roles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_UserRoles_Users",
+        "Columns": [
+          "UserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  },
+  {
+    "Name": "Users",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "Address",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "AuthProvider",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "AvatarUrl",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "City",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "DateOfBirth",
+        "StoreType": "date",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "District",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Email",
+        "StoreType": "nvarchar(256)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "EmailConfirmed",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FailedLoginCount",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "0"
+      },
+      {
+        "Name": "FirstName",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Gender",
+        "StoreType": "int",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "GoogleId",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "LastLoginAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "LastName",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Latitude",
+        "StoreType": "decimal(9,6)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "LockedUntilUtc",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Longitude",
+        "StoreType": "decimal(9,6)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "PasswordHash",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "PhoneConfirmed",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "PhoneNumber",
+        "StoreType": "nvarchar(20)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "3"
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Ward",
+        "StoreType": "nvarchar(100)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_Users",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_Users_Coordinates",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Latitude",
+          "Longitude"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Users_Location",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "City",
+          "District"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_Users_Status",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Status"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_Users_Email",
+        "IsUnique": true,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "Email"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UQ_Users_PhoneNumber",
+        "IsUnique": true,
+        "Filter": "([PhoneNumber] IS NOT NULL AND [IsDeleted]=(0))",
+        "Columns": [
+          "PhoneNumber"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": []
+  },
+  {
+    "Name": "UserSubscriptions",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CancelledAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "EndDate",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "PaymentTransactionId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "StartDate",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "SubscriptionPlanId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UserId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_UserSubscriptions",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_UserSubscriptions_EndDate",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "EndDate"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_UserSubscriptions_SubscriptionPlanId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "SubscriptionPlanId"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_UserSubscriptions_UserId_Status",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "UserId",
+          "Status"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "UX_UserSubscriptions_PaymentTransactionId",
+        "IsUnique": true,
+        "Filter": "([PaymentTransactionId] IS NOT NULL AND [IsDeleted]=(0))",
+        "Columns": [
+          "PaymentTransactionId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_UserSubscriptions_SubscriptionPlans",
+        "Columns": [
+          "SubscriptionPlanId"
+        ],
+        "PrincipalTable": "SubscriptionPlans",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_UserSubscriptions_Transactions",
+        "Columns": [
+          "PaymentTransactionId"
+        ],
+        "PrincipalTable": "Transactions",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_UserSubscriptions_Users",
+        "Columns": [
+          "UserId"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      }
+    ]
+  },
+  {
+    "Name": "VerificationDocuments",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "DocumentType",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "DocumentUrl",
+        "StoreType": "nvarchar(500)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ExpiryDate",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FileName",
+        "StoreType": "nvarchar(200)",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "FileSize",
+        "StoreType": "int",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "VerificationRequestId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_VerificationDocuments",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_VerificationDocuments_VerificationRequestId",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "VerificationRequestId"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_VerificationDocuments_VerificationRequests",
+        "Columns": [
+          "VerificationRequestId"
+        ],
+        "PrincipalTable": "VerificationRequests",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      }
+    ]
+  },
+  {
+    "Name": "VerificationRequests",
+    "Schema": null,
+    "Columns": [
+      {
+        "Name": "Id",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": "(newid())",
+        "Default": null
+      },
+      {
+        "Name": "CaregiverCertificateId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CaregiverProfileId",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "CreatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": false,
+        "DefaultSql": "(getutcdate())",
+        "Default": null
+      },
+      {
+        "Name": "CreatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "IsDeleted",
+        "StoreType": "bit",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RejectionReason",
+        "StoreType": "nvarchar(1000)",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "RequestType",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": "1"
+      },
+      {
+        "Name": "ReviewedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "ReviewedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "Status",
+        "StoreType": "int",
+        "IsNullable": false,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedAt",
+        "StoreType": "datetime2",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      },
+      {
+        "Name": "UpdatedBy",
+        "StoreType": "uniqueidentifier",
+        "IsNullable": true,
+        "DefaultSql": null,
+        "Default": null
+      }
+    ],
+    "Keys": [
+      {
+        "Name": "PK_VerificationRequests",
+        "Columns": [
+          "Id"
+        ],
+        "Primary": true
+      }
+    ],
+    "Indexes": [
+      {
+        "Name": "IX_VerificationRequests_CaregiverCertificateId_Status",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CaregiverCertificateId",
+          "Status"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_VerificationRequests_CaregiverProfileId_Status",
+        "IsUnique": false,
+        "Filter": "([IsDeleted]=(0))",
+        "Columns": [
+          "CaregiverProfileId",
+          "Status"
+        ],
+        "IsDescending": null
+      },
+      {
+        "Name": "IX_VerificationRequests_ReviewedBy",
+        "IsUnique": false,
+        "Filter": null,
+        "Columns": [
+          "ReviewedBy"
+        ],
+        "IsDescending": null
+      }
+    ],
+    "ForeignKeys": [
+      {
+        "Name": "FK_VerificationRequests_CaregiverCertificates",
+        "Columns": [
+          "CaregiverCertificateId"
+        ],
+        "PrincipalTable": "CaregiverCertificates",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      },
+      {
+        "Name": "FK_VerificationRequests_CaregiverProfiles",
+        "Columns": [
+          "CaregiverProfileId"
+        ],
+        "PrincipalTable": "CaregiverProfiles",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "Cascade"
+      },
+      {
+        "Name": "FK_VerificationRequests_Users",
+        "Columns": [
+          "ReviewedBy"
+        ],
+        "PrincipalTable": "Users",
+        "PrincipalColumns": [
+          "Id"
+        ],
+        "DeleteAction": "NoAction"
+      }
+    ]
+  }
+]

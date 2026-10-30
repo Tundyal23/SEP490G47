@@ -90,7 +90,7 @@ public class AuthController : ControllerBase
         try
         {
             await _auth.ChangePasswordAsync(GetCurrentUserId(), request);
-            return Ok(new { success = true, message = "Đổi mật khẩu thành công." });
+            return Ok(new { success = true, message = "Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới." });
         }
         catch (UnauthorizedAccessException ex) { return Unauthorized(Fail(ex.Message)); }
         catch (InvalidOperationException ex) { return BadRequest(Fail(ex.Message)); }
@@ -109,7 +109,7 @@ public class AuthController : ControllerBase
         try
         {
             await _auth.ResetPasswordAsync(request);
-            return Ok(new { success = true, message = "Đặt lại mật khẩu thành công." });
+            return Ok(new { success = true, message = "Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới." });
         }
         catch (InvalidOperationException ex) { return BadRequest(Fail(ex.Message)); }
     }

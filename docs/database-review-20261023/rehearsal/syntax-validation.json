@@ -1,0 +1,38 @@
+[
+  {
+    "File": "01_Backup_Verify.sql",
+    "Errors": []
+  },
+  {
+    "File": "02_Restore_Rehearsal.sql",
+    "Errors": []
+  },
+  {
+    "File": "03_Payment_Migration_Rehearsal.sql",
+    "Errors": []
+  },
+  {
+    "File": "04_Compatibility_Migration_Rehearsal.sql",
+    "Errors": []
+  },
+  {
+    "File": "05_Combined_Migration_Rehearsal.sql",
+    "Errors": []
+  },
+  {
+    "File": "07_Restore_Proof.sql",
+    "Errors": []
+  },
+  {
+    "File": "guard.sql",
+    "Errors": []
+  },
+  {
+    "File": "Inspect_Test.sql",
+    "Errors": []
+  },
+  {
+    "File": "Profile_Test.sql",
+    "Errors": []
+  }
+]

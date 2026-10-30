@@ -1,0 +1,6 @@
+Transactions Transactions IsDeleted
+Transactions Transactions IsDeleted
+UserSubscriptions UserSubscriptions IsDeleted
+UserSubscriptions UserSubscriptions IsDeleted
+CK_CareTaskTemplates_TimeRange CareTaskTemplates ScheduledStartTime
+CK_CareTaskTemplates_TimeRange CareTaskTemplates ScheduledEndTime

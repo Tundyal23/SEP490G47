@@ -1,0 +1,77 @@
+[
+  {
+    "File": "DBSQL22102026.sql",
+    "Errors": [],
+    "BatchCount": 638,
+    "Inventory": {
+      "PrimaryKeys": 50,
+      "Columns": 646,
+      "UniqueConstraints": 2,
+      "ForeignKeys": 81,
+      "Indexes": 116,
+      "Defaults": 116,
+      "Tables": 50,
+      "Checks": 18
+    }
+  },
+  {
+    "File": "Database_Migration_Safe.sql",
+    "Errors": [],
+    "BatchCount": 1,
+    "Inventory": {
+      "PrimaryKeys": 0,
+      "Columns": 0,
+      "UniqueConstraints": 0,
+      "ForeignKeys": 0,
+      "Indexes": 0,
+      "Defaults": 0,
+      "Tables": 0,
+      "Checks": 0
+    }
+  },
+  {
+    "File": "Database_Verify.sql",
+    "Errors": [],
+    "BatchCount": 1,
+    "Inventory": {
+      "PrimaryKeys": 0,
+      "Columns": 0,
+      "UniqueConstraints": 0,
+      "ForeignKeys": 0,
+      "Indexes": 0,
+      "Defaults": 0,
+      "Tables": 0,
+      "Checks": 0
+    }
+  },
+  {
+    "File": "Live_Inspection_ReadOnly.sql",
+    "Errors": [],
+    "BatchCount": 1,
+    "Inventory": {
+      "PrimaryKeys": 0,
+      "Columns": 0,
+      "UniqueConstraints": 0,
+      "ForeignKeys": 0,
+      "Indexes": 0,
+      "Defaults": 0,
+      "Tables": 0,
+      "Checks": 0
+    }
+  },
+  {
+    "File": "Live_Data_Profile_ReadOnly.sql",
+    "Errors": [],
+    "BatchCount": 1,
+    "Inventory": {
+      "PrimaryKeys": 0,
+      "Columns": 0,
+      "UniqueConstraints": 0,
+      "ForeignKeys": 0,
+      "Indexes": 0,
+      "Defaults": 0,
+      "Tables": 0,
+      "Checks": 0
+    }
+  }
+]

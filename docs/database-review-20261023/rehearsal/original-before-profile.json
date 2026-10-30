@@ -1,0 +1,304 @@
+{
+  "ServerName": "Duxgn\\SQLEXPRESS",
+  "DatabaseName": "CareNestDB",
+  "CapturedAtUtc": "2026-10-23T13:27:19.9898200",
+  "ExactRowCounts": [
+    {
+      "TableName": "AuditLogs",
+      "RowCount": 0
+    },
+    {
+      "TableName": "BlogCategories",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Blogs",
+      "RowCount": 0
+    },
+    {
+      "TableName": "BookingRecords",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareApplications",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareRequests",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareRequirements",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareScheduleRequirements",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskEvidences",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskOccurrences",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskStatusHistories",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskTemplates",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CaregiverAvailabilities",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CaregiverCertificates",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CaregiverProfiles",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CaregiverSkills",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Consultations",
+      "RowCount": 0
+    },
+    {
+      "TableName": "ContactRequests",
+      "RowCount": 0
+    },
+    {
+      "TableName": "ContractScheduleSlots",
+      "RowCount": 0
+    },
+    {
+      "TableName": "ContractTemplates",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Contracts",
+      "RowCount": 0
+    },
+    {
+      "TableName": "ConversationParticipants",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Conversations",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CustomerSupportRequestNotes",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CustomerSupportRequests",
+      "RowCount": 0
+    },
+    {
+      "TableName": "ElderProfiles",
+      "RowCount": 0
+    },
+    {
+      "TableName": "FAQs",
+      "RowCount": 0
+    },
+    {
+      "TableName": "FamilyProfiles",
+      "RowCount": 0
+    },
+    {
+      "TableName": "FavoriteCareRequests",
+      "RowCount": 0
+    },
+    {
+      "TableName": "FavoriteCaregivers",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Messages",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Notifications",
+      "RowCount": 0
+    },
+    {
+      "TableName": "OtpCodes",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Permissions",
+      "RowCount": 0
+    },
+    {
+      "TableName": "RefreshTokens",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Reports",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Reviews",
+      "RowCount": 0
+    },
+    {
+      "TableName": "RoleConsolidationUserRoleBackup",
+      "RowCount": 0
+    },
+    {
+      "TableName": "RolePermissions",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Roles",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Skills",
+      "RowCount": 0
+    },
+    {
+      "TableName": "SubscriptionPlans",
+      "RowCount": 0
+    },
+    {
+      "TableName": "SystemSettings",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Transactions",
+      "RowCount": 0
+    },
+    {
+      "TableName": "UserAccountStatusHistories",
+      "RowCount": 0
+    },
+    {
+      "TableName": "UserRoles",
+      "RowCount": 0
+    },
+    {
+      "TableName": "UserSubscriptions",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Users",
+      "RowCount": 0
+    },
+    {
+      "TableName": "VerificationDocuments",
+      "RowCount": 0
+    },
+    {
+      "TableName": "VerificationRequests",
+      "RowCount": 0
+    }
+  ],
+  "ColumnProfiles": [
+    {
+      "TableName": "CareTaskEvidences",
+      "ColumnName": "FileName",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskEvidences",
+      "ColumnName": "MimeType",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskEvidences",
+      "ColumnName": "StorageKey",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskEvidences",
+      "ColumnName": "StorageProvider",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskOccurrences",
+      "ColumnName": "CompletionNote",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskStatusHistories",
+      "ColumnName": "ActionType",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskStatusHistories",
+      "ColumnName": "Note",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskTemplates",
+      "ColumnName": "Description",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskTemplates",
+      "ColumnName": "ScheduledEndTime",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskTemplates",
+      "ColumnName": "ScheduledStartTime",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskTemplates",
+      "ColumnName": "TimeZoneId",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CareTaskTemplates",
+      "ColumnName": "Title",
+      "RowCount": 0
+    },
+    {
+      "TableName": "Contracts",
+      "ColumnName": "ContractContent",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CustomerSupportRequests",
+      "ColumnName": "Category",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CustomerSupportRequests",
+      "ColumnName": "RelatedEntityType",
+      "RowCount": 0
+    },
+    {
+      "TableName": "CustomerSupportRequests",
+      "ColumnName": "Subject",
+      "RowCount": 0
+    }
+  ],
+  "DuplicateGatewayGroups": [
+    {
+      "DuplicateGroups": 0
+    }
+  ],
+  "DuplicateSubscriptionPaymentGroups": [
+    {
+      "DuplicateGroups": 0
+    }
+  ],
+  "PaymentLinkChecks": [
+    {
+      "OrphanActiveSubscriptions": 0
+    }
+  ]
+}

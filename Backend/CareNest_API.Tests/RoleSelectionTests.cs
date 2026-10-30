@@ -85,7 +85,7 @@ public class RoleSelectionTests
                 Stub<IRefreshTokenRepository>.Create((m, a) => m.Name == "SaveChangesAsync" ? Task.CompletedTask : null),
                 new JwtService(config, provider), Stub<IOtpService>.Create((m, a) => null), Stub<IEmailService>.Create((m, a) => null),
                 new PasswordValidator(provider), config, NullLogger<AuthService>.Instance,
-                Stub<IAvatarUrlResolver>.Create((m, a) => null), provider);
+                Stub<IAvatarUrlResolver>.Create((m, a) => null), provider, new SessionConnectionRegistry());
         }
         private Task Assign(Guid id, string role) { Assert.Equal(User.Id, id); Roles.Add(role); return Task.CompletedTask; }
     }

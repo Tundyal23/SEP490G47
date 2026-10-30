@@ -1,0 +1,8 @@
+{
+  "RunId": "20261023_202657",
+  "SourceDatabase": "CareNestDB",
+  "TestDatabase": "CareNestDB_Rehearsal_20261023_202657",
+  "RestoreProofDatabase": "CareNestDB_RestoreProof_20261023_202657",
+  "Server": "lpc:.\\SQLEXPRESS",
+  "BackupFile": "C:\\Program Files\\Microsoft SQL Server\\MSSQL16.SQLEXPRESS\\MSSQL\\Backup\\CareNestDB_COPYONLY_20261023_202657.bak"
+}
