@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_config.dart';
+import '../../../core/network/session_store.dart';
 import '../models/care_request_models.dart';
 
 class CareRequestService {
@@ -176,8 +176,8 @@ class CareRequestService {
     Map<String, dynamic>? query,
     Map<String, dynamic>? body,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('access_token');
+    final session = await SessionStore.read();
+    final token = session?['accessToken'] as String?;
     final uri = Uri.parse('${ApiConfig.baseUrl}$path')
         .replace(queryParameters: _cleanQuery(query));
     final headers = <String, String>{

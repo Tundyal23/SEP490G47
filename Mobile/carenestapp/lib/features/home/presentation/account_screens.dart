@@ -1,5 +1,11 @@
-import 'package:carenestapp/features/home/presentation/screen/change_password_screen.dart';
 import 'package:flutter/material.dart';
+
+import '../../auth/data/auth_service.dart';
+import '../../auth/models/authenticated_user.dart';
+import 'screen/change_password_screen.dart';
+import 'screen/favorite_caregivers_screen.dart';
+import 'screen/my_packages_screen.dart';
+import 'screen/profile_screen.dart';
 
 class ProfileDetailScreen extends StatelessWidget {
   const ProfileDetailScreen({
@@ -16,17 +22,14 @@ class ProfileDetailScreen extends StatelessWidget {
   final String role;
 
   String get roleDisplayName =>
-      role.toLowerCase() == 'caregiver' ? 'Hộ lý' : 'Gia đình';
+      role.toLowerCase() == 'caregiver' ? 'Người chăm sóc' : 'Gia đình';
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF9F6F0),
       appBar: AppBar(
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         elevation: 0,
         backgroundColor: Colors.white,
         foregroundColor: Colors.black87,
@@ -74,7 +77,10 @@ class ProfileDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF006A4E).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
@@ -97,13 +103,31 @@ class ProfileDetailScreen extends StatelessWidget {
 }
 
 // Hàm hỗ trợ mở Menu Popup Tài khoản từ bất kỳ màn hình nào
-void showAccountMenuModal(
-    BuildContext context, {
-      required String fullName,
-      required String email,
-      String role = 'Family',
-    }) {
-  showDialog(
+Future<void> showAccountMenuForUser(
+  BuildContext context,
+  AuthenticatedUser user, {
+  Future<void> Function()? onLogout,
+}) {
+  final role = user.hasRole('caregiver') ? 'Caregiver' : 'Family';
+  return showAccountMenuModal(
+    context,
+    fullName: user.displayName,
+    email: user.email,
+    role: role,
+    isGoogleAccount: user.isGoogleAccount,
+    onLogout: onLogout,
+  );
+}
+
+Future<void> showAccountMenuModal(
+  BuildContext context, {
+  required String fullName,
+  required String email,
+  String role = 'Family',
+  bool isGoogleAccount = false,
+  Future<void> Function()? onLogout,
+}) {
+  return showDialog<void>(
     context: context,
     barrierColor: Colors.black26,
     builder: (dialogContext) {
@@ -118,6 +142,8 @@ void showAccountMenuModal(
                 fullName: fullName,
                 email: email,
                 role: role,
+                isGoogleAccount: isGoogleAccount,
+                onLogout: onLogout,
               ),
             ),
           ),
@@ -132,46 +158,57 @@ class AccountMenuDropdown extends StatelessWidget {
   final String fullName;
   final String email;
   final String role;
+  final bool isGoogleAccount;
+  final Future<void> Function()? onLogout;
 
   const AccountMenuDropdown({
     super.key,
     required this.fullName,
     required this.email,
     this.role = 'Family',
+    this.isGoogleAccount = false,
+    this.onLogout,
   });
 
   String get roleDisplayName =>
-      role.toLowerCase() == 'caregiver' ? 'Hộ lý' : 'Gia đình';
+      role.toLowerCase() == 'caregiver' ? 'Người chăm sóc' : 'Gia đình';
 
   void _navigateTo(BuildContext context, String title) {
-    Navigator.of(context).pop();
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ProfileDetailScreen(
-          title: title,
-          fullName: fullName,
-          email: email,
-          role: role,
-        ),
+    final page = switch (title) {
+      'Xem hồ sơ' => ProfileScreen(
+        fullName: fullName,
+        email: email,
+        role: role,
       ),
-    );
+      'Gói của tôi' => const MyPackagesScreen(),
+      'Người chăm sóc yêu thích' => const FavoriteCaregiversScreen(),
+      _ => ProfileDetailScreen(
+        title: title,
+        fullName: fullName,
+        email: email,
+        role: role,
+      ),
+    };
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    navigator.push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   void _openChangePassword(BuildContext context) {
     Navigator.of(context).pop();
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const ChangePasswordScreen(),
-      ),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen()));
   }
 
-  void _logout(BuildContext context) {
-    Navigator.of(context).pop();
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      '/login',
-      (route) => false,
-    );
+  Future<void> _logout(BuildContext context) async {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    navigator.pop();
+    if (onLogout != null) {
+      await onLogout!();
+      return;
+    }
+    await AuthService().logout();
+    navigator.pushNamedAndRemoveUntil('/', (route) => false);
   }
 
   List<Widget> _buildMenuItems(BuildContext context) {
@@ -185,11 +222,12 @@ class AccountMenuDropdown extends StatelessWidget {
           title: 'Xem hồ sơ',
           onTap: () => _navigateTo(context, 'Xem hồ sơ'),
         ),
-        AccountMenuItem(
-          icon: Icons.password_rounded,
-          title: 'Đổi mật khẩu',
-          onTap: () => _openChangePassword(context),
-        ),
+        if (!isGoogleAccount)
+          AccountMenuItem(
+            icon: Icons.password_rounded,
+            title: 'Đổi mật khẩu',
+            onTap: () => _openChangePassword(context),
+          ),
         AccountMenuItem(
           icon: Icons.workspace_premium_outlined,
           title: 'Gói của tôi',
@@ -202,8 +240,8 @@ class AccountMenuDropdown extends StatelessWidget {
         ),
         AccountMenuItem(
           icon: Icons.schedule_rounded,
-          title: 'Lịch sử thuê hộ lý',
-          onTap: () => _navigateTo(context, 'Lịch sử thuê hộ lý'),
+          title: 'Lịch sử thuê người chăm sóc',
+          onTap: () => _navigateTo(context, 'Lịch sử thuê người chăm sóc'),
         ),
         AccountMenuItem(
           icon: Icons.folder_open_rounded,
@@ -217,8 +255,8 @@ class AccountMenuDropdown extends StatelessWidget {
         ),
         AccountMenuItem(
           icon: Icons.favorite_border_rounded,
-          title: 'Hộ lý yêu thích',
-          onTap: () => _navigateTo(context, 'Hộ lý yêu thích'),
+          title: 'Người chăm sóc yêu thích',
+          onTap: () => _navigateTo(context, 'Người chăm sóc yêu thích'),
         ),
         AccountMenuItem(
           icon: Icons.badge_outlined,
@@ -229,18 +267,19 @@ class AccountMenuDropdown extends StatelessWidget {
         _buildLogoutItem(context),
       ];
     } else {
-      // Menu cho vai trò "Hộ lý" (Ảnh 3)
+      // Menu cho vai trò "Người chăm sóc" (Ảnh 3)
       return [
         AccountMenuItem(
           icon: Icons.person_outline_rounded,
           title: 'Xem hồ sơ',
           onTap: () => _navigateTo(context, 'Xem hồ sơ'),
         ),
-        AccountMenuItem(
-          icon: Icons.password_rounded,
-          title: 'Đổi mật khẩu',
-          onTap: () => _openChangePassword(context),
-        ),
+        if (!isGoogleAccount)
+          AccountMenuItem(
+            icon: Icons.password_rounded,
+            title: 'Đổi mật khẩu',
+            onTap: () => _openChangePassword(context),
+          ),
         AccountMenuItem(
           icon: Icons.workspace_premium_outlined,
           title: 'Gói của tôi',
@@ -362,11 +401,7 @@ class AccountMenuDropdown extends StatelessWidget {
                   border: Border.all(color: Colors.black12),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.close,
-                  size: 18,
-                  color: Colors.black54,
-                ),
+                child: const Icon(Icons.close, size: 18, color: Colors.black54),
               ),
             ),
           ),
@@ -423,7 +458,8 @@ class AccountMenuDropdown extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF006A4E).withValues(alpha: 0.15),
+                          color: const Color(0xFF006A4E)
+                              .withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -459,9 +495,7 @@ class AccountMenuDropdown extends StatelessWidget {
           // Danh sách các mục theo vai trò
           Flexible(
             child: SingleChildScrollView(
-              child: Column(
-                children: _buildMenuItems(context),
-              ),
+              child: Column(children: _buildMenuItems(context)),
             ),
           ),
         ],

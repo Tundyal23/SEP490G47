@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/carenest_account_trigger.dart';
 import '../../../shared/widgets/carenest_brand.dart';
 import '../../auth/data/auth_service.dart';
 import '../../auth/models/authenticated_user.dart';
@@ -531,66 +532,10 @@ class _AuthenticatedHeaderActions extends StatelessWidget {
           ),
           const SizedBox(width: 9),
         ],
-        PopupMenuButton<_AccountAction>(
-          tooltip: 'Mở menu tài khoản',
-          onSelected: _handle,
-          offset: const Offset(0, 52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          itemBuilder: (_) => _accountMenuItems(user),
-          child: Container(
-            padding: EdgeInsets.fromLTRB(6, 6, compact ? 6 : 11, 6),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: CareNestColors.border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _UserAvatar(user: user, size: 34),
-                if (!compact) ...[
-                  const SizedBox(width: 9),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 128),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user.displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: CareNestColors.ink,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          user.roleLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: CareNestColors.muted,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.expand_more_rounded,
-                    size: 18,
-                    color: CareNestColors.muted,
-                  ),
-                ],
-              ],
-            ),
-          ),
+        CareNestAccountTrigger(
+          user: user,
+          compact: compact,
+          onLogout: onLogout,
         ),
       ],
     );

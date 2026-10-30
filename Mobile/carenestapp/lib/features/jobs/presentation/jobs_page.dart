@@ -6,8 +6,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/carenest_account_trigger.dart';
 import '../../../shared/widgets/carenest_brand.dart';
 import '../../auth/models/authenticated_user.dart';
+import '../../home/presentation/screen/profile_screen.dart';
 import '../data/care_request_service.dart';
 import '../models/care_request_models.dart';
 
@@ -352,10 +354,33 @@ class _JobsPageState extends State<JobsPage> {
     _notify(result.message, error: !result.success);
   }
 
-  Future<void> _showPoster(CareRequestItem item) => showDialog<void>(
-    context: context,
-    builder: (_) => _PosterProfileDialog(item: item),
-  );
+  Future<void> _showPoster(CareRequestItem item) {
+    final name = item.posterName?.trim().isNotEmpty == true
+        ? item.posterName!.trim()
+        : 'Gia đình CareNest';
+    final profile = <String, dynamic>{
+      'firstName': name,
+      'lastName': '',
+      'avatarUrl': item.posterAvatarUrl,
+      'familyDescription': item.posterDescription,
+      'numberOfElders': item.numberOfElders,
+      'address': item.posterAddress,
+      'district': item.district,
+      'city': item.city,
+    };
+
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProfileScreen(
+          fullName: name,
+          email: '',
+          role: 'Family',
+          initialProfileData: profile,
+          readOnly: true,
+        ),
+      ),
+    );
+  }
 
   Future<void> _openDetail(CareRequestItem item) async {
     CareRequestItem detail = item;
@@ -1343,47 +1368,9 @@ class _JobsUserBadge extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      CircleAvatar(
-        radius: 18,
-        backgroundColor: CareNestColors.mist,
-        backgroundImage: user.avatarUrl == null
-            ? null
-            : NetworkImage(user.avatarUrl!),
-        child: user.avatarUrl == null
-            ? Text(
-                user.initial,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: CareNestColors.forest,
-                ),
-              )
-            : null,
-      ),
-      if (!compact) ...[
-        const SizedBox(width: 10),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              user.displayName,
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                color: CareNestColors.ink,
-              ),
-            ),
-            Text(
-              user.roleLabel,
-              style: const TextStyle(fontSize: 12, color: CareNestColors.muted),
-            ),
-          ],
-        ),
-      ],
-    ],
-  );
+  Widget build(BuildContext context) {
+    return CareNestAccountTrigger(user: user, compact: compact);
+  }
 }
 
 class _NannyStyleToolbar extends StatelessWidget {

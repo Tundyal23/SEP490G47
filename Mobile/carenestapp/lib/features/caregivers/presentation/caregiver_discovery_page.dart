@@ -6,9 +6,11 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/carenest_account_trigger.dart';
 import '../../../shared/widgets/carenest_brand.dart';
 import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
+import '../../home/presentation/screen/profile_screen.dart';
 import '../data/caregiver_discovery_service.dart';
 import '../models/caregiver_discovery_models.dart';
 
@@ -214,7 +216,7 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
       },
       onViewProfile: () {
         Navigator.pop(context);
-        _notify('Trang hồ sơ đầy đủ của người chăm sóc đang được hoàn thiện.');
+        _openCaregiverProfile(detail);
       },
     );
 
@@ -240,6 +242,60 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
             FractionallySizedBox(heightFactor: 0.93, child: content),
       );
     }
+  }
+
+  Future<void> _openCaregiverProfile(CaregiverDiscoveryItem caregiver) {
+    final profile = <String, dynamic>{
+      'firstName': caregiver.fullName,
+      'lastName': '',
+      'avatarUrl': caregiver.avatarUrl,
+      'bio': caregiver.bio,
+      'city': caregiver.city,
+      'district': caregiver.district,
+      'ward': caregiver.ward,
+      'address': caregiver.address,
+      'phoneNumber': caregiver.phoneNumber,
+      'age': caregiver.age,
+      'yearsOfExperience': caregiver.yearsOfExperience,
+      'educationLevel': caregiver.educationLevel,
+      'expectedSalaryMin': caregiver.expectedSalaryMin,
+      'expectedSalaryMax': caregiver.expectedSalaryMax,
+      'maxTravelDistance': caregiver.maxTravelDistance,
+      'verificationStatus':
+          caregiver.verificationStatusLabel ??
+          (caregiver.isVerified ? 'Đã xác minh' : 'Chưa xác minh'),
+      'verificationStatusCode': caregiver.verificationStatus,
+      'skills': caregiver.skills
+          .map(
+            (skill) => <String, dynamic>{
+              'skillName': skill.name,
+              'category': skill.category,
+              'proficiencyLevelLabel': skill.proficiencyLabel,
+            },
+          )
+          .toList(growable: false),
+      'availabilities': caregiver.availabilitySlots
+          .map(
+            (slot) => <String, dynamic>{
+              'dayOfWeek': slot.dayOfWeek,
+              'timeSlot': slot.timeSlot,
+              'isAvailable': true,
+            },
+          )
+          .toList(growable: false),
+    };
+
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProfileScreen(
+          fullName: caregiver.fullName,
+          email: '',
+          role: 'Caregiver',
+          initialProfileData: profile,
+          readOnly: true,
+        ),
+      ),
+    );
   }
 
   Future<void> _toggleFavorite(CaregiverDiscoveryItem item) async {
@@ -830,47 +886,11 @@ class _CaregiverPageHeader extends StatelessWidget {
                     tooltip: 'Đăng nhập',
                     icon: const Icon(Icons.login_rounded),
                   )
-                else ...[
-                  CircleAvatar(
-                    radius: 18,
-                    backgroundColor: CareNestColors.mist,
-                    backgroundImage: user!.avatarUrl == null
-                        ? null
-                        : NetworkImage(user!.avatarUrl!),
-                    child: user!.avatarUrl == null
-                        ? Text(
-                            user!.initial,
-                            style: const TextStyle(
-                              color: CareNestColors.forest,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          )
-                        : null,
+                else
+                  CareNestAccountTrigger(
+                    user: user!,
+                    compact: constraints.maxWidth < 520,
                   ),
-                  if (constraints.maxWidth >= 520) ...[
-                    const SizedBox(width: 10),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user!.displayName,
-                          style: const TextStyle(
-                            color: CareNestColors.ink,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          user!.roleLabel,
-                          style: const TextStyle(
-                            color: CareNestColors.muted,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
               ],
             );
           }
@@ -931,25 +951,7 @@ class _CaregiverPageHeader extends StatelessWidget {
                             icon: const Icon(Icons.notifications_none_rounded),
                           ),
                           const SizedBox(width: 5),
-                          CircleAvatar(
-                            radius: 19,
-                            backgroundColor: CareNestColors.forest,
-                            child: Text(
-                              user!.initial,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            user!.displayName,
-                            style: const TextStyle(
-                              color: CareNestColors.ink,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
+                          CareNestAccountTrigger(user: user!),
                         ],
                       ),
               ),

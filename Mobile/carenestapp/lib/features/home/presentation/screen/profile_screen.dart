@@ -11,12 +11,18 @@ class ProfileScreen extends StatefulWidget {
     required this.email,
     required this.role,
     this.profileService,
+    this.initialProfileData,
+    this.initialElders = const [],
+    this.readOnly = false,
   });
 
   final String fullName;
   final String email;
   final String role;
   final ProfileService? profileService;
+  final Map<String, dynamic>? initialProfileData;
+  final List<Map<String, dynamic>> initialElders;
+  final bool readOnly;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -44,7 +50,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _profileService = widget.profileService ?? ProfileService();
-    _fetchProfileData();
+    final initialProfile = widget.initialProfileData;
+    if (initialProfile != null) {
+      _profileData = Map<String, dynamic>.from(initialProfile);
+      _elders = widget.initialElders
+          .map((elder) => Map<String, dynamic>.from(elder))
+          .toList(growable: false);
+      _isLoading = false;
+    } else {
+      _fetchProfileData();
+    }
   }
 
   Future<void> _fetchProfileData() async {
@@ -82,7 +97,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final dob = DateTime.parse(dobString);
       final now = DateTime.now();
       var age = now.year - dob.year;
-      if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) {
+      if (now.month < dob.month ||
+          (now.month == dob.month && now.day < dob.day)) {
         age--;
       }
       return age > 0 ? '$age tuổi' : '';
@@ -157,9 +173,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _formatCurrency(num? amount) {
     if (amount == null) return '—';
     return amount.toInt().toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]}.',
-        );
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]}.',
+    );
   }
 
   @override
@@ -168,7 +184,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: _bgColor,
       appBar: AppBar(
         title: Text(
-          _isCaregiver ? 'Hồ sơ Hộ lý' : 'Hồ sơ của tôi',
+          widget.readOnly
+              ? (_isCaregiver ? 'Hồ sơ người chăm sóc' : 'Thông tin gia đình')
+              : (_isCaregiver ? 'Hồ sơ người chăm sóc' : 'Hồ sơ của tôi'),
           style: const TextStyle(
             color: _inkColor,
             fontWeight: FontWeight.bold,
@@ -178,7 +196,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: _inkColor, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: _inkColor,
+            size: 20,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         bottom: PreferredSize(
@@ -187,53 +209,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: _primaryGreen),
-            )
+          ? const Center(child: CircularProgressIndicator(color: _primaryGreen))
           : _errorMessage != null
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        _errorMessage!,
-                        style: const TextStyle(color: Color(0xFFE02424), fontSize: 15),
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        onPressed: _fetchProfileData,
-                        child: const Text('Thử lại'),
-                      ),
-                    ],
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    _errorMessage!,
+                    style: const TextStyle(
+                      color: Color(0xFFE02424),
+                      fontSize: 15,
+                    ),
                   ),
-                )
-              : RefreshIndicator(
-                  color: _primaryGreen,
-                  onRefresh: _fetchProfileData,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 820),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // 1. Thẻ Header Profile (Avatar, Tên, Badge Hộ lý/Gia đình, Tuổi/Thành phố, Nút Sửa)
-                            _buildProfileHeaderCard(),
-                            const SizedBox(height: 20),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: _fetchProfileData,
+                    child: const Text('Thử lại'),
+                  ),
+                ],
+              ),
+            )
+          : RefreshIndicator(
+              color: _primaryGreen,
+              onRefresh: widget.readOnly ? () async {} : _fetchProfileData,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 24,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 820),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // 1. Thẻ Header Profile (Avatar, Tên, Badge Hộ lý/Gia đình, Tuổi/Thành phố, Nút Sửa)
+                        _buildProfileHeaderCard(),
+                        const SizedBox(height: 20),
 
-                            // 2. Nội dung phân nhánh: Hộ lý vs Gia đình
-                            if (_isCaregiver)
-                              _buildCaregiverBody()
-                            else
-                              _buildFamilyBody(),
-                          ],
-                        ),
-                      ),
+                        // 2. Nội dung phân nhánh: Hộ lý vs Gia đình
+                        if (_isCaregiver)
+                          _buildCaregiverBody()
+                        else
+                          _buildFamilyBody(),
+                      ],
                     ),
                   ),
                 ),
+              ),
+            ),
     );
   }
 
@@ -247,9 +273,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     final avatarUrl = _profileData?['avatarUrl'] as String?;
     final city = _profileData?['city'] as String? ?? 'Chưa cập nhật thành phố';
-    final ageStr = _calculateAge(_profileData?['dateOfBirth'] as String?);
+    final profileAge = _profileData?['age'];
+    final ageStr = profileAge == null
+        ? _calculateAge(_profileData?['dateOfBirth'] as String?)
+        : '$profileAge tuổi';
 
-    final verificationStatus = _profileData?['verificationStatus'] as String? ??
+    final verificationStatus =
+        _profileData?['verificationStatus'] as String? ??
         ((_profileData?['verificationStatusCode'] == 2)
             ? 'Đã xác minh'
             : 'Chưa xác minh');
@@ -323,13 +353,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     // Badge vai trò: HỘ LÝ / GIA ĐÌNH
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: _lightGreenBg,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        _isCaregiver ? 'HỘ LÝ' : 'GIA ĐÌNH',
+                        _isCaregiver ? 'NGƯỜI CHĂM SÓC' : 'GIA ĐÌNH',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -339,7 +372,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     if (_isCaregiver)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: verificationStatus == 'Đã xác minh'
                               ? const Color(0xFFDEF7EC)
@@ -359,45 +395,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     Text(
                       ageStr.isNotEmpty ? '$city · $ageStr' : city,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: _mutedColor,
-                      ),
+                      style: const TextStyle(fontSize: 13, color: _mutedColor),
                     ),
                   ],
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 16),
-
-          // Nút Chỉnh sửa hồ sơ
-          InkWell(
-            onTap: _onEditProfile,
-            borderRadius: BorderRadius.circular(22),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              decoration: BoxDecoration(
-                color: _primaryGreen,
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: [
-                  BoxShadow(
-                    color: _primaryGreen.withValues(alpha: 0.25),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+          if (!widget.readOnly) ...[
+            const SizedBox(width: 16),
+            InkWell(
+              onTap: _onEditProfile,
+              borderRadius: BorderRadius.circular(22),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: _primaryGreen,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _primaryGreen.withValues(alpha: 0.25),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: const Text(
+                  'Chỉnh sửa hồ sơ',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
                   ),
-                ],
-              ),
-              child: const Text(
-                'Chỉnh sửa hồ sơ',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
                 ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -490,10 +526,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(
             (bio != null && bio.trim().isNotEmpty)
                 ? bio.trim()
+                : widget.readOnly
+                ? 'Người chăm sóc chưa cập nhật phần giới thiệu.'
                 : 'Chưa có phần giới thiệu bản thân. Bấm "Chỉnh sửa hồ sơ" để cập nhật.',
             style: TextStyle(
               fontSize: 14,
-              color: (bio != null && bio.trim().isNotEmpty) ? _inkColor : _mutedColor,
+              color: (bio != null && bio.trim().isNotEmpty)
+                  ? _inkColor
+                  : _mutedColor,
               height: 1.5,
             ),
           ),
@@ -506,15 +546,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildCaregiverJobDetailsCard() {
     final exp = _profileData?['yearsOfExperience'];
     final edu = _getEducationLevelLabel(_profileData?['educationLevel']);
-    final rateMin = _profileData?['expectedSalaryMin'] as num? ??
+    final rateMin =
+        _profileData?['expectedSalaryMin'] as num? ??
         _profileData?['expectedRateMin'] as num?;
-    final rateMax = _profileData?['expectedSalaryMax'] as num? ??
+    final rateMax =
+        _profileData?['expectedSalaryMax'] as num? ??
         _profileData?['expectedRateMax'] as num?;
     final distance = _profileData?['maxTravelDistance'];
 
     String salaryRangeText = 'Chưa cập nhật';
     if (rateMin != null || rateMax != null) {
-      salaryRangeText = '${_formatCurrency(rateMin)} - ${_formatCurrency(rateMax)} VND';
+      salaryRangeText =
+          '${_formatCurrency(rateMin)} - ${_formatCurrency(rateMax)} VND';
     }
 
     return Container(
@@ -559,7 +602,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// Khung Danh sách Kỹ năng của Hộ lý
   Widget _buildCaregiverSkillsCard() {
     final rawSkills = _profileData?['skills'] as List?;
-    final skills = rawSkills?.map((e) => e as Map<String, dynamic>).toList() ?? [];
+    final skills =
+        rawSkills?.map((e) => e as Map<String, dynamic>).toList() ?? [];
 
     return Container(
       width: double.infinity,
@@ -616,7 +660,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: skills.map((s) {
                 final name = s['skillName'] ?? s['name'] ?? 'Kỹ năng';
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF0FDF4),
                     borderRadius: BorderRadius.circular(14),
@@ -625,7 +672,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.check_circle, size: 14, color: _primaryGreen),
+                      const Icon(
+                        Icons.check_circle,
+                        size: 14,
+                        color: _primaryGreen,
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         name.toString(),
@@ -651,7 +702,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final availabilities =
         rawAvailabilities?.map((e) => e as Map<String, dynamic>).toList() ?? [];
 
-    final activeCount = availabilities.where((e) => e['isAvailable'] == true).length;
+    final activeCount = availabilities
+        .where((e) => e['isAvailable'] == true)
+        .length;
 
     return Container(
       width: double.infinity,
@@ -699,6 +752,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(
             activeCount > 0
                 ? 'Đã cấu hình $activeCount khung giờ sẵn sàng nhận ca chăm sóc.'
+                : widget.readOnly
+                ? 'Người chăm sóc chưa cập nhật lịch làm việc chi tiết.'
                 : 'Chưa cấu hình lịch làm việc chi tiết. Bấm "Chỉnh sửa hồ sơ" để chọn lịch.',
             style: TextStyle(
               fontSize: 13.5,
@@ -736,10 +791,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(width: 20),
-                  Expanded(
-                    flex: 5,
-                    child: _buildContactInfoCard(),
-                  ),
+                  Expanded(flex: 5, child: _buildContactInfoCard()),
                 ],
               );
             } else {
@@ -795,7 +847,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               if (numElders != null)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: _lightGreenBg,
                     borderRadius: BorderRadius.circular(10),
@@ -815,10 +870,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(
             (desc != null && desc.trim().isNotEmpty)
                 ? desc.trim()
+                : widget.readOnly
+                ? 'Gia đình chưa cập nhật thông tin mô tả.'
                 : 'Chưa có thông tin mô tả gia đình. Bấm "Chỉnh sửa hồ sơ" để cập nhật.',
             style: TextStyle(
               fontSize: 14,
-              color: (desc != null && desc.trim().isNotEmpty) ? _inkColor : _mutedColor,
+              color: (desc != null && desc.trim().isNotEmpty)
+                  ? _inkColor
+                  : _mutedColor,
               height: 1.5,
             ),
           ),
@@ -892,8 +951,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final district = _profileData?['district'] as String? ?? '';
     final city = _profileData?['city'] as String? ?? '';
 
-    final areaList = [ward, district, city].where((e) => e.trim().isNotEmpty).toList();
-    final areaString = areaList.isNotEmpty ? areaList.join(', ') : 'Chưa cập nhật';
+    final areaList = [
+      ward,
+      district,
+      city,
+    ].where((e) => e.trim().isNotEmpty).toList();
+    final areaString = areaList.isNotEmpty
+        ? areaList.join(', ')
+        : 'Chưa cập nhật';
 
     return Container(
       width: double.infinity,
@@ -918,9 +983,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           _buildInfoItem('EMAIL', email.isNotEmpty ? email : 'Chưa cập nhật'),
           const SizedBox(height: 12),
-          _buildInfoItem('ĐIỆN THOẠI', (phone != null && phone.isNotEmpty) ? phone : 'Chưa cập nhật'),
+          _buildInfoItem(
+            'ĐIỆN THOẠI',
+            (phone != null && phone.isNotEmpty) ? phone : 'Chưa cập nhật',
+          ),
           const SizedBox(height: 12),
-          _buildInfoItem('ĐỊA CHỈ', (address != null && address.isNotEmpty) ? address : 'Chưa cập nhật'),
+          _buildInfoItem(
+            'ĐỊA CHỈ',
+            (address != null && address.isNotEmpty) ? address : 'Chưa cập nhật',
+          ),
           const SizedBox(height: 12),
           _buildInfoItem('KHU VỰC', areaString),
         ],
@@ -1079,11 +1150,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: _primaryGreen.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _primaryGreen.withValues(alpha: 0.2)),
+                  border: Border.all(
+                    color: _primaryGreen.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: Text(
                   'Mức chăm sóc: $careLevelLabel',
@@ -1101,11 +1177,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text.rich(
               TextSpan(
                 text: '• Đặc điểm: ',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: _inkColor),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: _inkColor,
+                ),
                 children: [
                   TextSpan(
                     text: characteristic.trim(),
-                    style: const TextStyle(fontWeight: FontWeight.normal, color: _inkColor),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.normal,
+                      color: _inkColor,
+                    ),
                   ),
                 ],
               ),
@@ -1116,11 +1199,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text.rich(
               TextSpan(
                 text: '• Nhu cầu đặc biệt: ',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: _inkColor),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: _inkColor,
+                ),
                 children: [
                   TextSpan(
                     text: specialNeeds.trim(),
-                    style: const TextStyle(fontWeight: FontWeight.normal, color: _inkColor),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.normal,
+                      color: _inkColor,
+                    ),
                   ),
                 ],
               ),
@@ -1131,11 +1221,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text.rich(
               TextSpan(
                 text: '• Ghi chú: ',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: _mutedColor),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: _mutedColor,
+                ),
                 children: [
                   TextSpan(
                     text: notes.trim(),
-                    style: const TextStyle(fontWeight: FontWeight.normal, color: _mutedColor),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.normal,
+                      color: _mutedColor,
+                    ),
                   ),
                 ],
               ),

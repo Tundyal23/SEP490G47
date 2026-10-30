@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/carenest_account_trigger.dart';
 import '../../../shared/widgets/carenest_brand.dart';
 import '../../auth/data/auth_service.dart';
 import '../../auth/models/authenticated_user.dart';
@@ -333,22 +334,7 @@ class _FaqHeader extends StatelessWidget {
                 ),
                 const Spacer(),
                 if (user != null) ...[
-                  CircleAvatar(
-                    radius: 17,
-                    backgroundColor: CareNestColors.mist,
-                    backgroundImage: user!.avatarUrl == null
-                        ? null
-                        : NetworkImage(user!.avatarUrl!),
-                    child: user!.avatarUrl == null
-                        ? Text(
-                            user!.initial,
-                            style: const TextStyle(
-                              color: CareNestColors.forest,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          )
-                        : null,
-                  ),
+                  CareNestAccountTrigger(user: user!, compact: true),
                   const SizedBox(width: 6),
                 ],
                 PopupMenuButton<String>(
@@ -472,39 +458,7 @@ class _FaqHeader extends StatelessWidget {
                           ),
                         ],
                       )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircleAvatar(
-                            radius: 18,
-                            backgroundColor: CareNestColors.mist,
-                            backgroundImage: user!.avatarUrl == null
-                                ? null
-                                : NetworkImage(user!.avatarUrl!),
-                            child: user!.avatarUrl == null
-                                ? Text(
-                                    user!.initial,
-                                    style: const TextStyle(
-                                      color: CareNestColors.forest,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  )
-                                : null,
-                          ),
-                          const SizedBox(width: 8),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 150),
-                            child: Text(
-                              user!.displayName,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: CareNestColors.ink,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    : CareNestAccountTrigger(user: user!),
               ),
             ],
           );
