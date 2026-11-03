@@ -131,10 +131,10 @@ class HomeScreen extends StatelessWidget {
       return;
     }
 
-    if (title == 'Hộ lý yêu thích') {
+    if (title == 'Hộ lý yêu thích' || title == 'Người chăm sóc yêu thích') {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => const FavoriteCaregiversScreen(),
+          builder: (_) => const FavoriteCaregiversScreen(title: 'Người chăm sóc yêu thích'),
         ),
       );
       return;
@@ -369,8 +369,8 @@ class HomeScreen extends StatelessWidget {
         ),
         AccountMenuItemHover(
           icon: Icons.favorite_border_rounded,
-          title: 'Hộ lý yêu thích',
-          onTap: () => _navigateToPage(context, 'Hộ lý yêu thích'),
+          title: 'Người chăm sóc yêu thích',
+          onTap: () => _navigateToPage(context, 'Người chăm sóc yêu thích'),
         ),
         AccountMenuItemHover(
           icon: Icons.badge_outlined,

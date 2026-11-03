@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../../../caregivers/presentation/caregiver_discovery_page.dart';
 import '../../data/profile_service.dart';
 
 class FavoriteCaregiversScreen extends StatefulWidget {
   final ProfileService? profileService;
+  final String title;
 
   const FavoriteCaregiversScreen({
     super.key,
     this.profileService,
+    this.title = 'Người chăm sóc yêu thích',
   });
 
   @override
@@ -20,6 +23,38 @@ class _FavoriteCaregiversScreenState extends State<FavoriteCaregiversScreen> {
   bool _isLoading = true;
   List<Map<String, dynamic>> _favorites = [];
   int _totalCount = 0;
+
+  bool get _isHoLy => widget.title.contains('Hộ lý');
+  String get _roleTerm => _isHoLy ? 'hộ lý' : 'người chăm sóc';
+  String get _bannerTitle =>
+      _isHoLy ? 'Danh sách hộ lý yêu thích' : 'Danh sách người chăm sóc yêu thích';
+  String get _countTitle =>
+      _isHoLy ? 'TỔNG HỘ LÝ YÊU THÍCH' : 'TỔNG NGƯỜI CHĂM SÓC YÊU THÍCH';
+
+  void _navigateToFindCaregivers() {
+    bool foundCaregiversRoute = false;
+    Navigator.of(context).popUntil((route) {
+      final name = route.settings.name;
+      if (name != null && name.startsWith('/caregivers')) {
+        foundCaregiversRoute = true;
+        return true;
+      }
+      return route.isFirst;
+    });
+
+    if (!foundCaregiversRoute) {
+      try {
+        Navigator.of(context).pushNamed('/caregivers');
+      } catch (_) {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/caregivers'),
+            builder: (_) => const CaregiverDiscoveryPage(),
+          ),
+        );
+      }
+    }
+  }
 
   String _formatCurrency(num value) {
     final intVal = value.round();
@@ -64,7 +99,7 @@ class _FavoriteCaregiversScreenState extends State<FavoriteCaregiversScreen> {
     final caregiverId = caregiver['id']?.toString();
     if (caregiverId == null || caregiverId.isEmpty) return;
 
-    final name = caregiver['fullName']?.toString() ?? 'Hộ lý';
+    final name = caregiver['fullName']?.toString() ?? (_isHoLy ? 'Hộ lý' : 'Người chăm sóc');
 
     // Xóa tạm thời trên UI trước để tương tác nhanh nhạy
     setState(() {
@@ -80,7 +115,7 @@ class _FavoriteCaregiversScreenState extends State<FavoriteCaregiversScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Đã bỏ yêu thích hộ lý $name.'),
+            content: Text('Đã bỏ yêu thích $_roleTerm $name.'),
             duration: const Duration(seconds: 2),
             backgroundColor: const Color(0xFF006A4E),
           ),
@@ -96,9 +131,9 @@ class _FavoriteCaregiversScreenState extends State<FavoriteCaregiversScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F8F5), // Nền trắng xanh CareNest mist
       appBar: AppBar(
-        title: const Text(
-          'Hộ lý yêu thích',
-          style: TextStyle(
+        title: Text(
+          widget.title,
+          style: const TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 18,
             color: Color(0xFF1F2937),
@@ -129,36 +164,43 @@ class _FavoriteCaregiversScreenState extends State<FavoriteCaregiversScreen> {
               onRefresh: _loadFavorites,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Banner header: "Danh sách hộ lý yêu thích"
-                    _buildHeaderBanner(),
-                    const SizedBox(height: 16),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 860),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Banner header: "Danh sách người chăm sóc yêu thích" + nút "Quay lại tìm người chăm sóc"
+                          _buildHeaderBanner(),
+                          const SizedBox(height: 16),
 
-                    // Khối thống kê: "TỔNG HỘ LÝ YÊU THÍCH"
-                    _buildCountCard(),
-                    const SizedBox(height: 16),
+                          // Khối thống kê: "TỔNG NGƯỜI CHĂM SÓC YÊU THÍCH"
+                          _buildCountCard(),
+                          const SizedBox(height: 16),
 
-                    // Nội dung danh sách: Trống (Empty) hoặc Thẻ danh sách Hộ lý
-                    if (_favorites.isEmpty)
-                      _buildEmptyState()
-                    else
-                      ..._favorites.map(_buildCaregiverCard),
+                          // Nội dung danh sách: Trống (Empty) hoặc Thẻ danh sách Người chăm sóc
+                          if (_favorites.isEmpty)
+                            _buildEmptyState()
+                          else
+                            ..._favorites.map(_buildCaregiverCard),
 
-                    const SizedBox(height: 24),
-                  ],
+                          const SizedBox(height: 32),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
     );
   }
 
-  /// Banner giới thiệu chuẩn tông trắng - xanh CareNest
+  /// Banner giới thiệu chuẩn tông trắng - xanh CareNest kèm nút "Quay lại tìm người chăm sóc"
   Widget _buildHeaderBanner() {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -171,73 +213,104 @@ class _FavoriteCaregiversScreenState extends State<FavoriteCaregiversScreen> {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Eyebrow tag
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8F5E9),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Text(
-              'KHU VỰC GIA ĐÌNH',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.8,
-                color: Color(0xFF006A4E),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth > 480;
+
+          final textSection = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Eyebrow tag
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F5E9),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text(
+                  'KHU VỰC GIA ĐÌNH',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
+                    color: Color(0xFF006A4E),
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 10),
+              const SizedBox(height: 10),
 
-          // Title
-          const Text(
-            'Danh sách hộ lý yêu thích',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF1F2937),
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 8),
+              // Title
+              Text(
+                _bannerTitle,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF1F2937),
+                  letterSpacing: -0.5,
+                ),
+              ),
+              const SizedBox(height: 8),
 
-          // Subtitle
-          const Text(
-            'Quản lý các hồ sơ hộ lý bạn đã tìm và bỏ lưu để liên hệ nhanh hơn khi cần.',
-            style: TextStyle(
-              fontSize: 13.5,
-              height: 1.45,
-              color: Color(0xFF6B7280),
-            ),
-          ),
-        ],
+              // Subtitle
+              Text(
+                'Quản lý các hồ sơ $_roleTerm bạn đã tìm và bỏ lưu để liên hệ nhanh hơn khi cần.',
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  height: 1.45,
+                  color: Color(0xFF6B7280),
+                ),
+              ),
+            ],
+          );
+
+          final backButton = _PillBackButton(
+            label: 'Quay lại tìm người chăm sóc',
+            onTap: _navigateToFindCaregivers,
+          );
+
+          if (isWide) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: textSection),
+                const SizedBox(width: 20),
+                backButton,
+              ],
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              textSection,
+              const SizedBox(height: 16),
+              backButton,
+            ],
+          );
+        },
       ),
     );
   }
 
-  /// Khối đếm "TỔNG HỘ LÝ YÊU THÍCH" theo tông trắng - xanh
+  /// Khối đếm "TỔNG NGƯỜI CHĂM SÓC YÊU THÍCH" theo tông trắng - xám nhẹ chuẩn mẫu
   Widget _buildCountCard() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color(0xFFF8FAF9),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE3ECE6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'TỔNG HỘ LÝ YÊU THÍCH',
-            style: TextStyle(
+          Text(
+            _countTitle,
+            style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.bold,
               letterSpacing: 0.8,
-              color: Color(0xFF006A4E),
+              color: Color(0xFF6B7280),
             ),
           ),
           const SizedBox(height: 6),
@@ -254,7 +327,7 @@ class _FavoriteCaregiversScreenState extends State<FavoriteCaregiversScreen> {
     );
   }
 
-  /// Khung rỗng khi chưa có Hộ lý yêu thích nào (theo tông trắng - xanh)
+  /// Khung rỗng khi chưa có Người chăm sóc yêu thích nào (theo tông trắng - xanh)
   Widget _buildEmptyState() {
     return Container(
       width: double.infinity,
@@ -266,27 +339,27 @@ class _FavoriteCaregiversScreenState extends State<FavoriteCaregiversScreen> {
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        children: const [
+        children: [
           // Biểu tượng trái tim viền xanh lá chuẩn CareNest
-          Icon(
+          const Icon(
             Icons.favorite_border_rounded,
             size: 44,
             color: Color(0xFF006A4E),
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           Text(
-            'Bạn chưa yêu thích hộ lý nào',
-            style: TextStyle(
+            'Bạn chưa yêu thích $_roleTerm nào',
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
               color: Color(0xFF1F2937),
             ),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
-            'Khi bạn tìm hộ lý, danh sách yêu thích sẽ hiển thị tại đây.',
+            'Khi bạn tìm $_roleTerm, danh sách yêu thích sẽ hiển thị tại đây.',
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 13,
               color: Color(0xFF6B7280),
             ),
@@ -390,7 +463,7 @@ class _FavoriteCaregiversScreenState extends State<FavoriteCaregiversScreen> {
               // Nút Trái tim đỏ (Bỏ yêu thích)
               IconButton(
                 icon: const Icon(Icons.favorite_rounded, color: Color(0xFFE11D48), size: 24),
-                tooltip: 'Bỏ lưu hộ lý',
+                tooltip: 'Bỏ lưu $_roleTerm',
                 onPressed: () => _handleToggleFavorite(item),
               ),
             ],
@@ -469,3 +542,68 @@ class _FavoriteCaregiversScreenState extends State<FavoriteCaregiversScreen> {
     );
   }
 }
+
+class _PillBackButton extends StatefulWidget {
+  final VoidCallback onTap;
+  final String label;
+
+  const _PillBackButton({
+    required this.onTap,
+    required this.label,
+  });
+
+  @override
+  State<_PillBackButton> createState() => _PillBackButtonState();
+}
+
+class _PillBackButtonState extends State<_PillBackButton> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      cursor: SystemMouseCursors.click,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          color: _isHovered ? const Color(0xFFF9FAFB) : Colors.white,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: _isHovered ? const Color(0xFF006A4E) : const Color(0xFFD1D5DB),
+            width: 1.2,
+          ),
+          boxShadow: _isHovered
+              ? const [
+                  BoxShadow(
+                    color: Color(0x0F006A4E),
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: widget.onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 11),
+              child: Text(
+                widget.label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: _isHovered ? const Color(0xFF006A4E) : const Color(0xFF374151),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
