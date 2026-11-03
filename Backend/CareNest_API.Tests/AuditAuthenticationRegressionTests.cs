@@ -76,7 +76,7 @@ public class AuditAuthenticationRegressionTests
                 new PasswordValidator(settings), new ConfigurationBuilder().Build(),
                 NullLogger<AuthService>.Instance,
                 Stub<IAvatarUrlResolver>.Create((method, _) => throw new NotSupportedException(method.Name)),
-                settings);
+                settings, new SessionConnectionRegistry());
         }
 
         private Task Revoke() { Revocations++; return Task.CompletedTask; }
