@@ -1,0 +1,105 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="fdd50dea-c5a7-4167-ac18-7f7af152890b" name="Admin@DUXGN 2026-10-23 20:38:16" runUser="DUXGN\Admin" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-10-23T20:38:16.6689305+07:00" queuing="2026-10-23T20:38:16.6689306+07:00" start="2026-10-23T20:38:14.6591659+07:00" finish="2026-10-23T20:38:16.6748716+07:00" />
+  <TestSettings name="default" id="fd42158c-53b6-4c92-9f58-0edffc36a09e">
+    <Deployment runDeploymentRoot="Admin_DUXGN_2026-10-23_20_38_16" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="d67f80d1-1eea-40b3-9c43-0f1aa4d6f967" testId="ea84097a-c4eb-133a-9c24-78b765a6ab2f" testName="SqlServerRehearsalTests.BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint" computerName="DUXGN" duration="00:00:01.5135123" startTime="2026-10-23T20:38:16.5861511+07:00" endTime="2026-10-23T20:38:16.5861628+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d67f80d1-1eea-40b3-9c43-0f1aa4d6f967">
+      <Output>
+        <ErrorInfo>
+          <Message>Microsoft.EntityFrameworkCore.DbUpdateException : An error occurred while saving the entity changes. See the inner exception for details.&#xD;
+---- Microsoft.Data.SqlClient.SqlException : The UPDATE statement conflicted with the CHECK constraint "CK_CareTaskTemplates_RepeatPattern". The conflict occurred in database "CareNestDB_Rehearsal_20261023_202657", table "dbo.CareTaskTemplates", column 'RepeatPattern'.</Message>
+          <StackTrace>   at Microsoft.EntityFrameworkCore.Update.AffectedCountModificationCommandBatch.ConsumeAsync(RelationalDataReader reader, CancellationToken cancellationToken)&#xD;
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)&#xD;
+   at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)&#xD;
+   at Microsoft.EntityFrameworkCore.SqlServer.Update.Internal.SqlServerModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)&#xD;
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)&#xD;
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)&#xD;
+   at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)&#xD;
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)&#xD;
+   at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)&#xD;
+   at Microsoft.EntityFrameworkCore.SqlServer.Storage.Internal.SqlServerExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)&#xD;
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)&#xD;
+   at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)&#xD;
+   at SqlServerRehearsalTests.BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint() in D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\CompatibilityBoundaryTests.cs:line 20&#xD;
+   at SqlServerRehearsalTests.BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint() in D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\CompatibilityBoundaryTests.cs:line 23&#xD;
+   at SqlServerRehearsalTests.BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint() in D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\CompatibilityBoundaryTests.cs:line 23&#xD;
+--- End of stack trace from previous location ---&#xD;
+----- Inner Stack Trace -----&#xD;
+   at Microsoft.Data.SqlClient.SqlConnection.OnError(SqlException exception, Boolean breakConnection, Action`1 wrapCloseInAction)&#xD;
+   at Microsoft.Data.SqlClient.SqlInternalConnection.OnError(SqlException exception, Boolean breakConnection, Action`1 wrapCloseInAction)&#xD;
+   at Microsoft.Data.SqlClient.TdsParser.ThrowExceptionAndWarning(TdsParserStateObject stateObj, Boolean callerHasConnectionLock, Boolean asyncClose)&#xD;
+   at Microsoft.Data.SqlClient.TdsParser.TryRun(RunBehavior runBehavior, SqlCommand cmdHandler, SqlDataReader dataStream, BulkCopySimpleResultSet bulkCopyHandler, TdsParserStateObject stateObj, Boolean&amp; dataReady)&#xD;
+   at Microsoft.Data.SqlClient.SqlDataReader.TryHasMoreRows(Boolean&amp; moreRows)&#xD;
+   at Microsoft.Data.SqlClient.SqlDataReader.TryReadInternal(Boolean setTimeout, Boolean&amp; more)&#xD;
+   at Microsoft.Data.SqlClient.SqlDataReader.ReadAsyncExecute(Task task, Object state)&#xD;
+   at Microsoft.Data.SqlClient.SqlDataReader.InvokeAsyncCall[T](SqlDataReaderBaseAsyncCallContext`1 context)&#xD;
+--- End of stack trace from previous location ---&#xD;
+   at Microsoft.EntityFrameworkCore.Update.AffectedCountModificationCommandBatch.ConsumeResultSetWithRowsAffectedOnlyAsync(Int32 commandIndex, RelationalDataReader reader, CancellationToken cancellationToken)&#xD;
+   at Microsoft.EntityFrameworkCore.Update.AffectedCountModificationCommandBatch.ConsumeAsync(RelationalDataReader reader, CancellationToken cancellationToken)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="SqlServerRehearsalTests.BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="ea84097a-c4eb-133a-9c24-78b765a6ab2f">
+      <Execution id="d67f80d1-1eea-40b3-9c43-0f1aa4d6f967" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="ea84097a-c4eb-133a-9c24-78b765a6ab2f" executionId="d67f80d1-1eea-40b3-9c43-0f1aa4d6f967" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="1" executed="1" passed="0" failed="1" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 9.0.13)&#xD;
+[xUnit.net 00:00:00.05]   Discovering: CareNest.Rehearsal.Tests&#xD;
+[xUnit.net 00:00:00.09]   Discovered:  CareNest.Rehearsal.Tests&#xD;
+[xUnit.net 00:00:00.09]   Starting:    CareNest.Rehearsal.Tests&#xD;
+[xUnit.net 00:00:01.64]       Microsoft.EntityFrameworkCore.DbUpdateException : An error occurred while saving the entity changes. See the inner exception for details.&#xD;
+[xUnit.net 00:00:01.64]       ---- Microsoft.Data.SqlClient.SqlException : The UPDATE statement conflicted with the CHECK constraint "CK_CareTaskTemplates_RepeatPattern". The conflict occurred in database "CareNestDB_Rehearsal_20261023_202657", table "dbo.CareTaskTemplates", column 'RepeatPattern'.&#xD;
+[xUnit.net 00:00:01.64]       Stack Trace:&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.EntityFrameworkCore.Update.AffectedCountModificationCommandBatch.ConsumeAsync(RelationalDataReader reader, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.EntityFrameworkCore.SqlServer.Update.Internal.SqlServerModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.EntityFrameworkCore.SqlServer.Storage.Internal.SqlServerExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.64]         D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\CompatibilityBoundaryTests.cs(20,0): at SqlServerRehearsalTests.BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint()&#xD;
+[xUnit.net 00:00:01.64]         D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\CompatibilityBoundaryTests.cs(23,0): at SqlServerRehearsalTests.BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint()&#xD;
+[xUnit.net 00:00:01.64]         D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\CompatibilityBoundaryTests.cs(23,0): at SqlServerRehearsalTests.BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint()&#xD;
+[xUnit.net 00:00:01.64]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:01.64]         ----- Inner Stack Trace -----&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.Data.SqlClient.SqlConnection.OnError(SqlException exception, Boolean breakConnection, Action`1 wrapCloseInAction)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.Data.SqlClient.SqlInternalConnection.OnError(SqlException exception, Boolean breakConnection, Action`1 wrapCloseInAction)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.Data.SqlClient.TdsParser.ThrowExceptionAndWarning(TdsParserStateObject stateObj, Boolean callerHasConnectionLock, Boolean asyncClose)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.Data.SqlClient.TdsParser.TryRun(RunBehavior runBehavior, SqlCommand cmdHandler, SqlDataReader dataStream, BulkCopySimpleResultSet bulkCopyHandler, TdsParserStateObject stateObj, Boolean&amp; dataReady)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.Data.SqlClient.SqlDataReader.TryHasMoreRows(Boolean&amp; moreRows)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.Data.SqlClient.SqlDataReader.TryReadInternal(Boolean setTimeout, Boolean&amp; more)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.Data.SqlClient.SqlDataReader.ReadAsyncExecute(Task task, Object state)&#xD;
+[xUnit.net 00:00:01.64]            at Microsoft.Data.SqlClient.SqlDataReader.InvokeAsyncCall[T](SqlDataReaderBaseAsyncCallContext`1 context)&#xD;
+[xUnit.net 00:00:01.64]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:01.65]            at Microsoft.EntityFrameworkCore.Update.AffectedCountModificationCommandBatch.ConsumeResultSetWithRowsAffectedOnlyAsync(Int32 commandIndex, RelationalDataReader reader, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.65]            at Microsoft.EntityFrameworkCore.Update.AffectedCountModificationCommandBatch.ConsumeAsync(RelationalDataReader reader, CancellationToken cancellationToken)&#xD;
+[xUnit.net 00:00:01.65]   Finished:    CareNest.Rehearsal.Tests&#xD;
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="DUXGN" outcome="Error" timestamp="2026-10-23T20:38:16.5837824+07:00">
+        <Text>[xUnit.net 00:00:01.64]     SqlServerRehearsalTests.BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

@@ -649,7 +649,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const CareNestBrand(compact: true),
+      title: const FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: CareNestBrand(compact: true),
+      ),
       actions: [
         IconButton(
           tooltip: 'Hồ sơ',

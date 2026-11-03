@@ -1,0 +1,53 @@
+{
+  "DeploymentApproved": false,
+  "Status": "BLOCKED_BY_WEEKLY_PATTERN_CHECK",
+  "OriginalSchemaUnchanged": true,
+  "OriginalExactRowCountsUnchanged": true,
+  "OriginalRows": 0,
+  "RestoredTwice": true,
+  "SecondRestoreMatchesOriginal": true,
+  "MigrationRerunSchemaAndRowCountsUnchanged": true,
+  "AllForeignKeysAndChecksEnabledTrusted": true,
+  "TargetVerifyOnlyIntentionalContractContentDifference": true,
+  "Tables": 50,
+  "Columns": 646,
+  "TestFixtureRowsRetainedOnlyInRehearsal": 27,
+  "Tests": [
+    {
+      "File": "all-backend-unit-tests.trx",
+      "Total": 390,
+      "Passed": 390,
+      "Failed": 0,
+      "Failures": []
+    },
+    {
+      "File": "compatibility-boundaries.trx",
+      "Total": 10,
+      "Passed": 10,
+      "Failed": 0,
+      "Failures": []
+    },
+    {
+      "File": "sqlserver-integration-tests.trx",
+      "Total": 6,
+      "Passed": 6,
+      "Failed": 0,
+      "Failures": []
+    },
+    {
+      "File": "weekly-pattern-deployment-gate.trx",
+      "Total": 1,
+      "Passed": 0,
+      "Failed": 1,
+      "Failures": [
+        {
+          "Name": "SqlServerRehearsalTests.BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint",
+          "Message": "Microsoft.EntityFrameworkCore.DbUpdateException : An error occurred while saving the entity changes. See the inner exception for details.\r\n---- Microsoft.Data.SqlClient.SqlException : The UPDATE statement conflicted with the CHECK constraint \"CK_CareTaskTemplates_RepeatPattern\". The conflict occurred in database \"CareNestDB_Rehearsal_20261023_202657\", table \"dbo.CareTaskTemplates\", column 'RepeatPattern'."
+        }
+      ]
+    }
+  ],
+  "TotalTests": 407,
+  "Passed": 406,
+  "Failed": 1
+}

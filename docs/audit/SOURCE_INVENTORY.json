@@ -1,0 +1,654 @@
+{
+  "sourceCounts": {
+    "Backend/CareNest_API": 454,
+    "Backend/CareNest_API.Tests": 17,
+    "UI/CareNest_Web": 139,
+    "Mobile/carenestapp/lib": 80,
+    "Mobile/carenestapp/test": 9
+  },
+  "screens": [
+    {
+      "class": "CaregiverExperienceRegisterScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/caregiver_experience_register_screen.dart",
+      "line": 8,
+      "importReachable": true
+    },
+    {
+      "class": "CaregiverRegisterScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/caregiver_register_screen.dart",
+      "line": 10,
+      "importReachable": true
+    },
+    {
+      "class": "CaregiverScheduleRegisterScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/caregiver_schedule_register_screen.dart",
+      "line": 7,
+      "importReachable": true
+    },
+    {
+      "class": "CaregiverSkillsRegisterScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/caregiver_skills_register_screen.dart",
+      "line": 7,
+      "importReachable": true
+    },
+    {
+      "class": "ChooseRoleScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/choose_role_screen.dart",
+      "line": 8,
+      "importReachable": false
+    },
+    {
+      "class": "FamilyEldersRegisterScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/family_elders_register_screen.dart",
+      "line": 32,
+      "importReachable": true
+    },
+    {
+      "class": "FamilyRegisterScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/family_register_screen.dart",
+      "line": 10,
+      "importReachable": true
+    },
+    {
+      "class": "ForgotPasswordScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/forgot_password_screen.dart",
+      "line": 11,
+      "importReachable": true
+    },
+    {
+      "class": "LoginScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/login_screen.dart",
+      "line": 15,
+      "importReachable": true
+    },
+    {
+      "class": "RegisterScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/register_screen.dart",
+      "line": 15,
+      "importReachable": true
+    },
+    {
+      "class": "ResetPasswordScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/reset_password_screen.dart",
+      "line": 13,
+      "importReachable": true
+    },
+    {
+      "class": "RoleSelectionScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/role_selection_screen.dart",
+      "line": 9,
+      "importReachable": true
+    },
+    {
+      "class": "SessionGate",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/session_gate.dart",
+      "line": 11,
+      "importReachable": true
+    },
+    {
+      "class": "VerificationPendingScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/verification_pending_screen.dart",
+      "line": 11,
+      "importReachable": true
+    },
+    {
+      "class": "WelcomeScreen",
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/welcome_screen.dart",
+      "line": 10,
+      "importReachable": true
+    },
+    {
+      "class": "BlogPage",
+      "file": "Mobile/carenestapp/lib/features/blog/presentation/blog_page.dart",
+      "line": 15,
+      "importReachable": true
+    },
+    {
+      "class": "BlogDetailPage",
+      "file": "Mobile/carenestapp/lib/features/blog/presentation/blog_page.dart",
+      "line": 272,
+      "importReachable": true
+    },
+    {
+      "class": "CaregiverDiscoveryPage",
+      "file": "Mobile/carenestapp/lib/features/caregivers/presentation/caregiver_discovery_page.dart",
+      "line": 18,
+      "importReachable": true
+    },
+    {
+      "class": "_CaregiverPageHeader",
+      "file": "Mobile/carenestapp/lib/features/caregivers/presentation/caregiver_discovery_page.dart",
+      "line": 822,
+      "importReachable": true
+    },
+    {
+      "class": "FaqPage",
+      "file": "Mobile/carenestapp/lib/features/faq/presentation/faq_page.dart",
+      "line": 13,
+      "importReachable": true
+    },
+    {
+      "class": "ProfileDetailScreen",
+      "file": "Mobile/carenestapp/lib/features/home/presentation/account_screens.dart",
+      "line": 10,
+      "importReachable": true
+    },
+    {
+      "class": "HomePage",
+      "file": "Mobile/carenestapp/lib/features/home/presentation/home_page.dart",
+      "line": 17,
+      "importReachable": true
+    },
+    {
+      "class": "HomeScreen",
+      "file": "Mobile/carenestapp/lib/features/home/presentation/home_screen.dart",
+      "line": 8,
+      "importReachable": true
+    },
+    {
+      "class": "ChangePasswordScreen",
+      "file": "Mobile/carenestapp/lib/features/home/presentation/screen/change_password_screen.dart",
+      "line": 6,
+      "importReachable": true
+    },
+    {
+      "class": "FavoriteCaregiversScreen",
+      "file": "Mobile/carenestapp/lib/features/home/presentation/screen/favorite_caregivers_screen.dart",
+      "line": 5,
+      "importReachable": true
+    },
+    {
+      "class": "MyPackagesScreen",
+      "file": "Mobile/carenestapp/lib/features/home/presentation/screen/my_packages_screen.dart",
+      "line": 5,
+      "importReachable": false
+    },
+    {
+      "class": "ProfileScreen",
+      "file": "Mobile/carenestapp/lib/features/home/presentation/screen/profile_screen.dart",
+      "line": 7,
+      "importReachable": true
+    },
+    {
+      "class": "JobsPage",
+      "file": "Mobile/carenestapp/lib/features/jobs/presentation/jobs_page.dart",
+      "line": 17,
+      "importReachable": true
+    },
+    {
+      "class": "_PageIntro",
+      "file": "Mobile/carenestapp/lib/features/jobs/presentation/jobs_page.dart",
+      "line": 1720,
+      "importReachable": true
+    },
+    {
+      "class": "BlogManagementPage",
+      "file": "Mobile/carenestapp/lib/features/moderator/presentation/blog_management_page.dart",
+      "line": 8,
+      "importReachable": true
+    },
+    {
+      "class": "_BlogEditorPage",
+      "file": "Mobile/carenestapp/lib/features/moderator/presentation/blog_management_page.dart",
+      "line": 1000,
+      "importReachable": true
+    },
+    {
+      "class": "FaqManagementPage",
+      "file": "Mobile/carenestapp/lib/features/moderator/presentation/faq_management_page.dart",
+      "line": 8,
+      "importReachable": true
+    },
+    {
+      "class": "_FaqEditorPage",
+      "file": "Mobile/carenestapp/lib/features/moderator/presentation/faq_management_page.dart",
+      "line": 873,
+      "importReachable": true
+    },
+    {
+      "class": "ModeratorShell",
+      "file": "Mobile/carenestapp/lib/features/moderator/presentation/moderator_shell.dart",
+      "line": 12,
+      "importReachable": true
+    },
+    {
+      "class": "ModeratorPageHeader",
+      "file": "Mobile/carenestapp/lib/features/moderator/presentation/widgets/moderator_widgets.dart",
+      "line": 5,
+      "importReachable": true
+    },
+    {
+      "class": "ProfileCompletenessScreen",
+      "file": "Mobile/carenestapp/lib/features/profile/presentation/profile_completeness_screen.dart",
+      "line": 9,
+      "importReachable": true
+    },
+    {
+      "class": "ProfileEditScreen",
+      "file": "Mobile/carenestapp/lib/features/profile/presentation/profile_edit_screen.dart",
+      "line": 7,
+      "importReachable": true
+    },
+    {
+      "class": "PaymentResultScreen",
+      "file": "Mobile/carenestapp/lib/features/subscription/presentation/payment_result_screen.dart",
+      "line": 14,
+      "importReachable": true
+    },
+    {
+      "class": "SubscriptionScreen",
+      "file": "Mobile/carenestapp/lib/features/subscription/presentation/subscription_screen.dart",
+      "line": 13,
+      "importReachable": true
+    },
+    {
+      "class": "AuthShell",
+      "file": "Mobile/carenestapp/lib/shared/widgets/auth_shell.dart",
+      "line": 6,
+      "importReachable": true
+    }
+  ],
+  "pathLiterals": [
+    {
+      "file": "Mobile/carenestapp/lib/core/network/api_client.dart",
+      "line": 41,
+      "path": "/Auth/logout"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+      "line": 48,
+      "path": "/Auth/login"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+      "line": 56,
+      "path": "/Auth/google"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+      "line": 70,
+      "path": "/Auth/register"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+      "line": 89,
+      "path": "/Auth/verify-email"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+      "line": 95,
+      "path": "/Auth/resend-verify"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+      "line": 99,
+      "path": "/Auth/forgot-password"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+      "line": 108,
+      "path": "/Auth/reset-password"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+      "line": 133,
+      "path": "/Auth/change-password"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+      "line": 152,
+      "path": "/Auth/set-role"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+      "line": 181,
+      "path": "/Auth/login"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/auth/presentation/role_selection_screen.dart",
+      "line": 36,
+      "path": "/Auth/set-role"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/blog/data/public_blog_service.dart",
+      "line": 35,
+      "path": "/Blog/categories"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/blog/data/public_blog_service.dart",
+      "line": 47,
+      "path": "/Blog/by-slug/${Uri.encodeComponent(slug)}"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/blog/presentation/blog_page.dart",
+      "line": 126,
+      "path": "/blog/${Uri.encodeComponent(blog.slug)}"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/blog/presentation/blog_page.dart",
+      "line": 372,
+      "path": "/blog/${Uri.encodeComponent(blog.slug)}"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/caregivers/data/caregiver_discovery_service.dart",
+      "line": 56,
+      "path": "/caregivers/$caregiverId"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/caregivers/data/caregiver_discovery_service.dart",
+      "line": 66,
+      "path": "/caregivers/favorites/me"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/caregivers/data/caregiver_discovery_service.dart",
+      "line": 73,
+      "path": "/caregivers/$caregiverId/favorite/toggle"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+      "line": 28,
+      "path": "/caregiver/care-requests"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+      "line": 47,
+      "path": "/caregiver/care-requests/filter-options"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+      "line": 53,
+      "path": "/caregiver/care-requests/$id"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+      "line": 58,
+      "path": "/caregiver/care-requests/$id/favorite/toggle"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+      "line": 61,
+      "path": "/care-requests/$id/apply"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+      "line": 69,
+      "path": "/reports/care-requests/$id"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+      "line": 77,
+      "path": "/care-requests/my"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+      "line": 90,
+      "path": "/care-requests/prefill"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+      "line": 95,
+      "path": "/address/location-tree"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+      "line": 111,
+      "path": "/care-requests/$id"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+      "line": 116,
+      "path": "/care-requests/$careRequestId/applications"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+      "line": 127,
+      "path": "/care-applications/$applicationId/review"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+      "line": 38,
+      "path": "/Faq/categories"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+      "line": 69,
+      "path": "/Faq/$id"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+      "line": 79,
+      "path": "/Faq/$id/toggle-status"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+      "line": 91,
+      "path": "/Blog/moderator-view-blog-list"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+      "line": 106,
+      "path": "/Blog/categories"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+      "line": 127,
+      "path": "/Blog/moderator-create-blog"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+      "line": 150,
+      "path": "/Blog/moderator-update-blog/$id"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+      "line": 167,
+      "path": "/Blog/moderator-toggle-blog-status/$id"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/moderator/presentation/blog_management_page.dart",
+      "line": 865,
+      "path": "/blog/"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/moderator/presentation/blog_management_page.dart",
+      "line": 1156,
+      "path": "/blog/"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+      "line": 10,
+      "path": "/Profile/completeness"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+      "line": 16,
+      "path": "/Onboarding/status"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+      "line": 22,
+      "path": "/address/location-tree"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+      "line": 27,
+      "path": "/Profile/upload-avatar"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+      "line": 32,
+      "path": "/Onboarding/caregiver/options"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+      "line": 36,
+      "path": "/Onboarding/skills"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+      "line": 41,
+      "path": "/Onboarding/caregiver/profile"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+      "line": 43,
+      "path": "/Onboarding/caregiver/skills"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+      "line": 47,
+      "path": "/Onboarding/caregiver/availability"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+      "line": 54,
+      "path": "/onboarding/family/profile"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+      "line": 64,
+      "path": "/Profile/elderly"
+    },
+    {
+      "file": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+      "line": 64,
+      "path": "/Profile/elderly/$id"
+    }
+  ],
+  "unimportedFlutterFiles": [
+    "Mobile/carenestapp/lib/features/auth/presentation/choose_role_screen.dart",
+    "Mobile/carenestapp/lib/features/home/presentation/screen/application_history_screen.dart",
+    "Mobile/carenestapp/lib/features/home/presentation/screen/contact_requests_screen.dart",
+    "Mobile/carenestapp/lib/features/home/presentation/screen/contracts_screen.dart",
+    "Mobile/carenestapp/lib/features/home/presentation/screen/hiring_history_screen.dart",
+    "Mobile/carenestapp/lib/features/home/presentation/screen/my_packages_screen.dart",
+    "Mobile/carenestapp/lib/features/home/presentation/screen/saved_posts_screen.dart",
+    "Mobile/carenestapp/lib/features/home/presentation/screen/verification_requests_screen.dart"
+  ],
+  "controllers": [
+    "Backend/CareNest_API/Controllers/AccountController.cs",
+    "Backend/CareNest_API/Controllers/AddressController.cs",
+    "Backend/CareNest_API/Controllers/AuthController.cs",
+    "Backend/CareNest_API/Controllers/BlogCategoryController.cs",
+    "Backend/CareNest_API/Controllers/BlogController.cs",
+    "Backend/CareNest_API/Controllers/BookingsController.cs",
+    "Backend/CareNest_API/Controllers/CareAgreementsController.cs",
+    "Backend/CareNest_API/Controllers/CareApplicationsController.cs",
+    "Backend/CareNest_API/Controllers/CaregiverCareRequestDiscoveryController.cs",
+    "Backend/CareNest_API/Controllers/CaregiverDashboardController.cs",
+    "Backend/CareNest_API/Controllers/CaregiverFavoriteCareRequestsController.cs",
+    "Backend/CareNest_API/Controllers/CaregiversController.cs",
+    "Backend/CareNest_API/Controllers/CaregiverVerificationController.cs",
+    "Backend/CareNest_API/Controllers/CareRequestAdminController.cs",
+    "Backend/CareNest_API/Controllers/CareRequestController.cs",
+    "Backend/CareNest_API/Controllers/CareTaskController.cs",
+    "Backend/CareNest_API/Controllers/CommunicationController.cs",
+    "Backend/CareNest_API/Controllers/ContactRequestController.cs",
+    "Backend/CareNest_API/Controllers/DashboardController.cs",
+    "Backend/CareNest_API/Controllers/FamilyOnboardingController.cs",
+    "Backend/CareNest_API/Controllers/FaqController.cs",
+    "Backend/CareNest_API/Controllers/FinanceReportController.cs",
+    "Backend/CareNest_API/Controllers/ManagerAccountsController.cs",
+    "Backend/CareNest_API/Controllers/ManagerAuditLogController.cs",
+    "Backend/CareNest_API/Controllers/ManagerBusinessReportController.cs",
+    "Backend/CareNest_API/Controllers/ManagerMasterDataController.cs",
+    "Backend/CareNest_API/Controllers/ManagerSubscriptionPlanController.cs",
+    "Backend/CareNest_API/Controllers/ManagerSystemAnnouncementController.cs",
+    "Backend/CareNest_API/Controllers/ModerationHistoryController.cs",
+    "Backend/CareNest_API/Controllers/ModeratorAccountStatusController.cs",
+    "Backend/CareNest_API/Controllers/ModeratorVerificationController.cs",
+    "Backend/CareNest_API/Controllers/NotificationController.cs",
+    "Backend/CareNest_API/Controllers/OnboardingController.cs",
+    "Backend/CareNest_API/Controllers/ProfileController.cs",
+    "Backend/CareNest_API/Controllers/RecommendationController.cs",
+    "Backend/CareNest_API/Controllers/ReportController.cs",
+    "Backend/CareNest_API/Controllers/ReviewsController.cs",
+    "Backend/CareNest_API/Controllers/SubscriptionController.cs"
+  ],
+  "webViews": [
+    "UI/CareNest_Web/Views/Auth/ChangePassword.cshtml",
+    "UI/CareNest_Web/Views/Auth/ChooseRole.cshtml",
+    "UI/CareNest_Web/Views/Auth/ForgotPassword.cshtml",
+    "UI/CareNest_Web/Views/Auth/Login.cshtml",
+    "UI/CareNest_Web/Views/Auth/Register.cshtml",
+    "UI/CareNest_Web/Views/Auth/ResetPassword.cshtml",
+    "UI/CareNest_Web/Views/Auth/VerifyEmail.cshtml",
+    "UI/CareNest_Web/Views/Blog/Detail.cshtml",
+    "UI/CareNest_Web/Views/Blog/Index.cshtml",
+    "UI/CareNest_Web/Views/Bookings/Agreements.cshtml",
+    "UI/CareNest_Web/Views/Bookings/Create.cshtml",
+    "UI/CareNest_Web/Views/Bookings/Detail.cshtml",
+    "UI/CareNest_Web/Views/Bookings/Edit.cshtml",
+    "UI/CareNest_Web/Views/Bookings/Index.cshtml",
+    "UI/CareNest_Web/Views/Caregiver/Applications.cshtml",
+    "UI/CareNest_Web/Views/Caregiver/EditProfile.cshtml",
+    "UI/CareNest_Web/Views/Caregiver/Index.cshtml",
+    "UI/CareNest_Web/Views/Caregiver/Profile.cshtml",
+    "UI/CareNest_Web/Views/Caregiver/Recommendations.cshtml",
+    "UI/CareNest_Web/Views/Caregiver/Request.cshtml",
+    "UI/CareNest_Web/Views/Caregiver/Requests.cshtml",
+    "UI/CareNest_Web/Views/Caregiver/Schedule.cshtml",
+    "UI/CareNest_Web/Views/Caregiver/Skills.cshtml",
+    "UI/CareNest_Web/Views/Caregiver/Verifications.cshtml",
+    "UI/CareNest_Web/Views/Caregivers/Detail.cshtml",
+    "UI/CareNest_Web/Views/Caregivers/List.cshtml",
+    "UI/CareNest_Web/Views/Caregivers/Recommendations.cshtml",
+    "UI/CareNest_Web/Views/CareRequests/Applications.cshtml",
+    "UI/CareNest_Web/Views/CareRequests/Detail.cshtml",
+    "UI/CareNest_Web/Views/CareRequests/Form.cshtml",
+    "UI/CareNest_Web/Views/CareRequests/Index.cshtml",
+    "UI/CareNest_Web/Views/CareRequests/Prerequisite.cshtml",
+    "UI/CareNest_Web/Views/CareTasks/Create.cshtml",
+    "UI/CareNest_Web/Views/CareTasks/Detail.cshtml",
+    "UI/CareNest_Web/Views/CareTasks/Index.cshtml",
+    "UI/CareNest_Web/Views/Contacts/Index.cshtml",
+    "UI/CareNest_Web/Views/Family/Edit.cshtml",
+    "UI/CareNest_Web/Views/Family/ElderForm.cshtml",
+    "UI/CareNest_Web/Views/Family/Elders.cshtml",
+    "UI/CareNest_Web/Views/Family/Index.cshtml",
+    "UI/CareNest_Web/Views/Family/Setup.cshtml",
+    "UI/CareNest_Web/Views/Faq/Index.cshtml",
+    "UI/CareNest_Web/Views/Home/Index.cshtml",
+    "UI/CareNest_Web/Views/Home/Privacy.cshtml",
+    "UI/CareNest_Web/Views/Home/Session.cshtml",
+    "UI/CareNest_Web/Views/Messages/Conversation.cshtml",
+    "UI/CareNest_Web/Views/Messages/Index.cshtml",
+    "UI/CareNest_Web/Views/Moderator/CareRequest.cshtml",
+    "UI/CareNest_Web/Views/Moderator/CareRequests.cshtml",
+    "UI/CareNest_Web/Views/Moderator/Index.cshtml",
+    "UI/CareNest_Web/Views/Moderator/Report.cshtml",
+    "UI/CareNest_Web/Views/Moderator/Reports.cshtml",
+    "UI/CareNest_Web/Views/Moderator/Verification.cshtml",
+    "UI/CareNest_Web/Views/Moderator/Verifications.cshtml",
+    "UI/CareNest_Web/Views/ModeratorAccounts/Detail.cshtml",
+    "UI/CareNest_Web/Views/ModeratorAccounts/Index.cshtml",
+    "UI/CareNest_Web/Views/ModeratorBlog/Form.cshtml",
+    "UI/CareNest_Web/Views/ModeratorBlog/Index.cshtml",
+    "UI/CareNest_Web/Views/ModeratorBlogCategories/Form.cshtml",
+    "UI/CareNest_Web/Views/ModeratorBlogCategories/Index.cshtml",
+    "UI/CareNest_Web/Views/ModeratorFaq/Form.cshtml",
+    "UI/CareNest_Web/Views/ModeratorFaq/Index.cshtml",
+    "UI/CareNest_Web/Views/ModeratorNotices/Create.cshtml",
+    "UI/CareNest_Web/Views/ModeratorNotices/Index.cshtml",
+    "UI/CareNest_Web/Views/Notifications/Index.cshtml",
+    "UI/CareNest_Web/Views/Reviews/Caregiver.cshtml",
+    "UI/CareNest_Web/Views/Reviews/Index.cshtml",
+    "UI/CareNest_Web/Views/Shared/AccessDenied.cshtml",
+    "UI/CareNest_Web/Views/Shared/Error.cshtml",
+    "UI/CareNest_Web/Views/Shared/_Layout.cshtml",
+    "UI/CareNest_Web/Views/Shared/_ValidationScriptsPartial.cshtml",
+    "UI/CareNest_Web/Views/Staff/Detail.cshtml",
+    "UI/CareNest_Web/Views/Staff/Edit.cshtml",
+    "UI/CareNest_Web/Views/Staff/FinanceIndex.cshtml",
+    "UI/CareNest_Web/Views/Staff/Index.cshtml",
+    "UI/CareNest_Web/Views/Staff/List.cshtml",
+    "UI/CareNest_Web/Views/Staff/Reports.cshtml",
+    "UI/CareNest_Web/Views/Subscriptions/Index.cshtml",
+    "UI/CareNest_Web/Views/Subscriptions/Payment.cshtml",
+    "UI/CareNest_Web/Views/Subscriptions/PaymentStatus.cshtml",
+    "UI/CareNest_Web/Views/_ViewImports.cshtml",
+    "UI/CareNest_Web/Views/_ViewStart.cshtml"
+  ],
+  "conditionalImportNote": "google_platform_button_web.dart is imported conditionally; it is not unreachable.",
+  "inventoryScope": "Source counts captured before adding audit tests; new audit test files are listed in SOURCE_PRESERVATION.json."
+}

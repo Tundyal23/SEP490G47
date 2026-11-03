@@ -30,6 +30,35 @@ public sealed class CaregiverVerificationService : ICaregiverVerificationService
         _notificationService = notificationService;
     }
 
+    public async Task<CaregiverVerificationPage> GetPageAsync(Guid userId, int? status, int page, int pageSize)
+    {
+        if (page < 1 || pageSize < 1 || pageSize > 100 ||
+            (status.HasValue && !Enum.IsDefined(typeof(CaregiverVerificationRequestStatus), status.Value)))
+            throw new InvalidOperationException("Bộ lọc hoặc phân trang không hợp lệ.");
+        var profile = await GetCaregiverProfileAsync(userId);
+        var result = await _verificationRepository.GetCaregiverPageAsync(profile.Id, status, page, pageSize);
+        return new(result.Items.Select(MapForOwner).ToList(), result.TotalCount, page, pageSize);
+    }
+
+    public async Task<VerificationRequestResponse> GetDetailAsync(Guid userId, Guid requestId)
+    {
+        var profile = await GetCaregiverProfileAsync(userId);
+        var request = await _verificationRepository.GetRequestForCaregiverAsync(requestId, profile.Id)
+            ?? throw new KeyNotFoundException("Không tìm thấy yêu cầu xác minh.");
+        return MapForOwner(request);
+    }
+
+    public async Task<string> GetDocumentUrlAsync(Guid userId, Guid requestId, Guid documentId)
+    {
+        var profile = await GetCaregiverProfileAsync(userId);
+        var request = await _verificationRepository.GetRequestForCaregiverAsync(requestId, profile.Id)
+            ?? throw new KeyNotFoundException("Không tìm thấy yêu cầu xác minh.");
+        var document = request.VerificationDocuments.FirstOrDefault(d => d.Id == documentId && !d.IsDeleted)
+            ?? throw new KeyNotFoundException("Không tìm thấy tài liệu xác minh.");
+        return _documentStorageService.CreateReadUrl(document.DocumentUrl)
+            ?? throw new InvalidOperationException("Tài liệu không có liên kết lưu trữ riêng tư hợp lệ.");
+    }
+
     public async Task<List<VerificationRequestResponse>> GetMyRequestsAsync(Guid caregiverUserId)
     {
         var profile = await GetCaregiverProfileAsync(caregiverUserId);
@@ -245,7 +274,8 @@ public sealed class CaregiverVerificationService : ICaregiverVerificationService
         var expected = requestType switch
         {
             (int)VerificationRequestType.Identity => documentType is VerificationDocumentType.IdentityFront
-                or VerificationDocumentType.IdentityBack or VerificationDocumentType.SelfieWithIdentity,
+                or VerificationDocumentType.IdentityBack or VerificationDocumentType.SelfieWithIdentity
+                or VerificationDocumentType.FacePortrait,
             (int)VerificationRequestType.Certificate => documentType == VerificationDocumentType.Certificate,
             (int)VerificationRequestType.HealthCertificate => documentType == VerificationDocumentType.HealthCertificate,
             _ => false
@@ -289,6 +319,7 @@ public sealed class CaregiverVerificationService : ICaregiverVerificationService
         Status = (CaregiverVerificationRequestStatus)request.Status,
         CaregiverCertificateId = request.CaregiverCertificateId,
         CertificateName = request.CaregiverCertificate?.Name,
+        ReviewerName = request.ReviewedByNavigation == null ? null : GetDisplayName(request.ReviewedByNavigation),
         RejectionReason = request.RejectionReason,
         CreatedAt = request.CreatedAt,
         ReviewedAt = request.ReviewedAt,
@@ -306,7 +337,7 @@ public sealed class CaregiverVerificationService : ICaregiverVerificationService
         FileName = document.FileName,
         FileSize = document.FileSize,
         ExpiryDate = document.ExpiryDate,
-        DocumentUrl = _documentStorageService.CreateReadUrl(document.DocumentUrl),
+        DocumentUrl = null, // Metadata reads never resolve Azure or generate bearer links.
         CreatedAt = document.CreatedAt
     };
 

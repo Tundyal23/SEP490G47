@@ -1,0 +1,3895 @@
+[
+  {
+    "frontend": "Mobile/carenestapp/lib/core/network/api_client.dart",
+    "line": 41,
+    "method": "UNKNOWN",
+    "path": "/api/Auth/logout",
+    "backend": [
+      "AuthController.Logout"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "LogoutRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/core/network/api_client.dart",
+    "line": 124,
+    "method": "POST",
+    "path": "/api/Auth/refresh",
+    "backend": [
+      "AuthController.RefreshToken"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "RefreshTokenRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+    "line": 48,
+    "method": "UNKNOWN",
+    "path": "/api/Auth/login",
+    "backend": [
+      "AuthController.Login"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "LoginRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+    "line": 56,
+    "method": "UNKNOWN",
+    "path": "/api/Auth/google",
+    "backend": [
+      "AuthController.GoogleLogin"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "GoogleLoginRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+    "line": 70,
+    "method": "UNKNOWN",
+    "path": "/api/Auth/register",
+    "backend": [
+      "AuthController.Register"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "RegisterRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+    "line": 89,
+    "method": "UNKNOWN",
+    "path": "/api/Auth/verify-email",
+    "backend": [
+      "AuthController.VerifyEmail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "VerifyEmailRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+    "line": 95,
+    "method": "UNKNOWN",
+    "path": "/api/Auth/resend-verify",
+    "backend": [
+      "AuthController.ResendVerifyEmail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ResendVerifyRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+    "line": 99,
+    "method": "UNKNOWN",
+    "path": "/api/Auth/forgot-password",
+    "backend": [
+      "AuthController.ForgotPassword"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ForgotPasswordRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+    "line": 108,
+    "method": "UNKNOWN",
+    "path": "/api/Auth/reset-password",
+    "backend": [
+      "AuthController.ResetPassword"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ResetPasswordRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+    "line": 133,
+    "method": "UNKNOWN",
+    "path": "/api/Auth/change-password",
+    "backend": [
+      "AuthController.ChangePassword"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ChangePasswordRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+    "line": 152,
+    "method": "UNKNOWN",
+    "path": "/api/Auth/set-role",
+    "backend": [
+      "AuthController.SetRole"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "SetRoleRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+    "line": 181,
+    "method": "UNKNOWN",
+    "path": "/api/Auth/login",
+    "backend": [
+      "AuthController.Login"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "LoginRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/blog/data/public_blog_service.dart",
+    "line": 22,
+    "method": "UNKNOWN",
+    "path": "/api/Blog",
+    "backend": [
+      "BlogController.GetPublicBlogList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/blog/data/public_blog_service.dart",
+    "line": 35,
+    "method": "UNKNOWN",
+    "path": "/api/Blog/categories",
+    "backend": [
+      "BlogController.GetCategories"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/blog/data/public_blog_service.dart",
+    "line": 47,
+    "method": "UNKNOWN",
+    "path": "/api/Blog/by-slug/{value}",
+    "backend": [
+      "BlogController.GetBlogBySlug"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/caregivers/data/caregiver_discovery_service.dart",
+    "line": 34,
+    "method": "UNKNOWN",
+    "path": "/api/caregivers",
+    "backend": [
+      "CaregiversController.GetList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CaregiverListRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/caregivers/data/caregiver_discovery_service.dart",
+    "line": 56,
+    "method": "UNKNOWN",
+    "path": "/api/caregivers/{value}",
+    "backend": [
+      "CaregiversController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/caregivers/data/caregiver_discovery_service.dart",
+    "line": 66,
+    "method": "UNKNOWN",
+    "path": "/api/caregivers/favorites/me",
+    "backend": [
+      "CaregiversController.GetFavorites"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/caregivers/data/caregiver_discovery_service.dart",
+    "line": 73,
+    "method": "UNKNOWN",
+    "path": "/api/caregivers/{value}/favorite/toggle",
+    "backend": [
+      "CaregiversController.ToggleFavorite"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/faq/data/public_faq_service.dart",
+    "line": 15,
+    "method": "UNKNOWN",
+    "path": "/api/Faq/public",
+    "backend": [
+      "FaqController.GetPublicFaqs"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/home_caregiver_service.dart",
+    "line": 16,
+    "method": "UNKNOWN",
+    "path": "/api/caregivers",
+    "backend": [
+      "CaregiversController.GetList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CaregiverListRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 36,
+    "method": "GET",
+    "path": "/api/Profile",
+    "backend": [
+      "ProfileController.GetPersonalProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 80,
+    "method": "UNKNOWN",
+    "path": "/api/Profile/upload-avatar",
+    "backend": [
+      "ProfileController.UploadAvatar"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "IFormFile"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 162,
+    "method": "PUT",
+    "path": "/api/Profile",
+    "backend": [
+      "ProfileController.UpdatePersonalInfo"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdatePersonalInfoRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 213,
+    "method": "PUT",
+    "path": "/api/onboarding/family/profile",
+    "backend": [
+      "FamilyOnboardingController.UpdateFamilyProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateFamilyProfileRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 268,
+    "method": "PUT",
+    "path": "/api/onboarding/caregiver/profile",
+    "backend": [
+      "OnboardingController.UpdateCaregiverProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateCaregiverProfileRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 309,
+    "method": "GET",
+    "path": "/api/onboarding/skills",
+    "backend": [
+      "OnboardingController.GetSkills"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 349,
+    "method": "PUT",
+    "path": "/api/onboarding/caregiver/skills",
+    "backend": [
+      "OnboardingController.UpdateCaregiverSkills"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateCaregiverSkillsRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 402,
+    "method": "PUT",
+    "path": "/api/onboarding/caregiver/availability",
+    "backend": [
+      "OnboardingController.UpdateCaregiverAvailability"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateCaregiverAvailabilityRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 463,
+    "method": "POST",
+    "path": "/api/onboarding/family/elder",
+    "backend": [
+      "FamilyOnboardingController.CreateElder"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "FamilyOnboardingElderRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 498,
+    "method": "GET",
+    "path": "/api/Profile/elderly",
+    "backend": [
+      "ProfileController.GetElderProfiles"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 524,
+    "method": "GET",
+    "path": "/api/address/location-tree",
+    "backend": [
+      "AddressController.GetLocationTree"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 550,
+    "method": "GET",
+    "path": "/plans",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 556,
+    "method": "GET",
+    "path": "/api/subscriptions/plans",
+    "backend": [
+      "SubscriptionController.GetPlans"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 583,
+    "method": "GET",
+    "path": "/me",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 592,
+    "method": "GET",
+    "path": "/api/subscriptions/me",
+    "backend": [
+      "SubscriptionController.GetCurrentSubscription"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 620,
+    "method": "GET",
+    "path": "/transactions",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 629,
+    "method": "GET",
+    "path": "/api/subscriptions/transactions",
+    "backend": [
+      "SubscriptionController.GetTransactionHistory"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 662,
+    "method": "GET",
+    "path": "/api/caregivers/favorites/me",
+    "backend": [
+      "CaregiversController.GetFavorites"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+    "line": 695,
+    "method": "POST",
+    "path": "/api/caregivers/{value}/favorite/toggle",
+    "backend": [
+      "CaregiversController.ToggleFavorite"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+    "line": 28,
+    "method": "UNKNOWN",
+    "path": "/api/caregiver/care-requests",
+    "backend": [
+      "CaregiverCareRequestDiscoveryController.GetList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CaregiverCareRequestDiscoveryQuery"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+    "line": 47,
+    "method": "UNKNOWN",
+    "path": "/api/caregiver/care-requests/filter-options",
+    "backend": [
+      "CaregiverCareRequestDiscoveryController.GetFilterOptions"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+    "line": 53,
+    "method": "UNKNOWN",
+    "path": "/api/caregiver/care-requests/{value}",
+    "backend": [
+      "CaregiverCareRequestDiscoveryController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+    "line": 58,
+    "method": "UNKNOWN",
+    "path": "/api/caregiver/care-requests/{value}/favorite/toggle",
+    "backend": [
+      "CaregiverFavoriteCareRequestsController.Toggle"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+    "line": 61,
+    "method": "UNKNOWN",
+    "path": "/api/care-requests/{value}/apply",
+    "backend": [
+      "CareApplicationsController.Apply"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+    "line": 69,
+    "method": "UNKNOWN",
+    "path": "/api/reports/care-requests/{value}",
+    "backend": [
+      "ReportController.ReportCareRequest"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateReportRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+    "line": 77,
+    "method": "UNKNOWN",
+    "path": "/api/care-requests/my",
+    "backend": [
+      "CareRequestController.GetMy"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+    "line": 90,
+    "method": "UNKNOWN",
+    "path": "/api/care-requests/prefill",
+    "backend": [
+      "CareRequestController.GetPrefill"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+    "line": 95,
+    "method": "UNKNOWN",
+    "path": "/api/address/location-tree",
+    "backend": [
+      "AddressController.GetLocationTree"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+    "line": 106,
+    "method": "UNKNOWN",
+    "path": "/api/care-requests",
+    "backend": [
+      "CareRequestController.Create"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateCareRequestRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+    "line": 111,
+    "method": "UNKNOWN",
+    "path": "/api/care-requests/{value}",
+    "backend": [
+      "CareRequestController.GetDetail",
+      "CareRequestController.Update",
+      "CareRequestController.Delete"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateCareRequestRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+    "line": 116,
+    "method": "UNKNOWN",
+    "path": "/api/care-requests/{value}/applications",
+    "backend": [
+      "CareApplicationsController.GetForFamily"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/jobs/data/care_request_service.dart",
+    "line": 127,
+    "method": "UNKNOWN",
+    "path": "/api/care-applications/{value}/review",
+    "backend": [
+      "CareApplicationsController.Review"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ReviewCareApplicationRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+    "line": 25,
+    "method": "UNKNOWN",
+    "path": "/api/Faq",
+    "backend": [
+      "FaqController.ModeratorViewFaqList",
+      "FaqController.ModeratorCreateFaq"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateFaqRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+    "line": 38,
+    "method": "UNKNOWN",
+    "path": "/api/Faq/categories",
+    "backend": [
+      "FaqController.ModeratorViewFaqCategories"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+    "line": 53,
+    "method": "UNKNOWN",
+    "path": "/api/Faq",
+    "backend": [
+      "FaqController.ModeratorViewFaqList",
+      "FaqController.ModeratorCreateFaq"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateFaqRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+    "line": 69,
+    "method": "UNKNOWN",
+    "path": "/api/Faq/{value}",
+    "backend": [
+      "FaqController.ModeratorViewFaqDetail",
+      "FaqController.ModeratorUpdateFaq"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateFaqRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+    "line": 79,
+    "method": "UNKNOWN",
+    "path": "/api/Faq/{value}/toggle-status",
+    "backend": [
+      "FaqController.ModeratorToggleFaqStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+    "line": 91,
+    "method": "UNKNOWN",
+    "path": "/api/Blog/moderator-view-blog-list",
+    "backend": [
+      "BlogController.ModeratorViewBlogList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+    "line": 106,
+    "method": "UNKNOWN",
+    "path": "/api/Blog/categories",
+    "backend": [
+      "BlogController.GetCategories"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+    "line": 127,
+    "method": "UNKNOWN",
+    "path": "/api/Blog/moderator-create-blog",
+    "backend": [
+      "BlogController.ModeratorCreateBlog"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateBlogRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+    "line": 150,
+    "method": "UNKNOWN",
+    "path": "/api/Blog/moderator-update-blog/{value}",
+    "backend": [
+      "BlogController.ModeratorUpdateBlog"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateBlogRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/moderator/data/moderator_content_service.dart",
+    "line": 167,
+    "method": "UNKNOWN",
+    "path": "/api/Blog/moderator-toggle-blog-status/{value}",
+    "backend": [
+      "BlogController.ModeratorToggleBlogStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 10,
+    "method": "GET",
+    "path": "/api/Profile/completeness",
+    "backend": [
+      "ProfileController.GetCompleteness"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 14,
+    "method": "GET",
+    "path": "/api/Profile",
+    "backend": [
+      "ProfileController.GetPersonalProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 16,
+    "method": "GET",
+    "path": "/api/Onboarding/status",
+    "backend": [
+      "OnboardingController.GetStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 19,
+    "method": "PUT",
+    "path": "/api/Profile",
+    "backend": [
+      "ProfileController.UpdatePersonalInfo"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdatePersonalInfoRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 22,
+    "method": "GET",
+    "path": "/api/address/location-tree",
+    "backend": [
+      "AddressController.GetLocationTree"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 27,
+    "method": "POST",
+    "path": "/api/Profile/upload-avatar",
+    "backend": [
+      "ProfileController.UploadAvatar"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "IFormFile"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 32,
+    "method": "GET",
+    "path": "/api/Onboarding/caregiver/options",
+    "backend": [
+      "OnboardingController.GetCaregiverOptions"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 36,
+    "method": "GET",
+    "path": "/api/Onboarding/skills",
+    "backend": [
+      "OnboardingController.GetSkills"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 41,
+    "method": "PUT",
+    "path": "/api/Onboarding/caregiver/profile",
+    "backend": [
+      "OnboardingController.UpdateCaregiverProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateCaregiverProfileRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 43,
+    "method": "PUT",
+    "path": "/api/Onboarding/caregiver/skills",
+    "backend": [
+      "OnboardingController.UpdateCaregiverSkills"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateCaregiverSkillsRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 47,
+    "method": "PUT",
+    "path": "/api/Onboarding/caregiver/availability",
+    "backend": [
+      "OnboardingController.UpdateCaregiverAvailability"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateCaregiverAvailabilityRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 54,
+    "method": "PUT",
+    "path": "/api/onboarding/family/profile",
+    "backend": [
+      "FamilyOnboardingController.UpdateFamilyProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateFamilyProfileRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 64,
+    "method": "UNKNOWN",
+    "path": "/api/Profile/elderly",
+    "backend": [
+      "ProfileController.GetElderProfiles",
+      "ProfileController.CreateElderProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateElderProfileRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/profile/data/profile_service.dart",
+    "line": 64,
+    "method": "UNKNOWN",
+    "path": "/api/Profile/elderly/{value}",
+    "backend": [
+      "ProfileController.UpdateElderProfile",
+      "ProfileController.DeleteElderProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateElderProfileRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/subscription/data/subscription_service.dart",
+    "line": 24,
+    "method": "GET",
+    "path": "/api/subscriptions/context",
+    "backend": [
+      "SubscriptionController.GetContext"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/subscription/data/subscription_service.dart",
+    "line": 28,
+    "method": "GET",
+    "path": "/api/subscriptions/transaction-page",
+    "backend": [
+      "SubscriptionController.GetTransactionPage"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/subscription/data/subscription_service.dart",
+    "line": 32,
+    "method": "GET",
+    "path": "/api/subscriptions/history",
+    "backend": [
+      "SubscriptionController.GetHistory"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/subscription/data/subscription_service.dart",
+    "line": 39,
+    "method": "POST",
+    "path": "/api/subscriptions/create-payment",
+    "backend": [
+      "SubscriptionController.CreatePayment"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateSubscriptionPaymentRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/subscription/data/subscription_service.dart",
+    "line": 46,
+    "method": "POST",
+    "path": "/api/subscriptions/subscribe",
+    "backend": [
+      "SubscriptionController.Subscribe"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "SubscribeRequest"
+    ]
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/subscription/data/subscription_service.dart",
+    "line": 50,
+    "method": "GET",
+    "path": "/api/subscriptions/payment-status/{value}",
+    "backend": [
+      "SubscriptionController.GetPaymentStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/subscription/data/subscription_service.dart",
+    "line": 54,
+    "method": "POST",
+    "path": "/api/subscriptions/mark-transferred/{value}",
+    "backend": [
+      "SubscriptionController.MarkTransferred"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "Mobile/carenestapp/lib/features/subscription/data/subscription_service.dart",
+    "line": 55,
+    "method": "POST",
+    "path": "/api/subscriptions/cancel-current",
+    "backend": [
+      "SubscriptionController.CancelCurrent"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/AddressController.cs",
+    "line": 12,
+    "method": "UNKNOWN",
+    "path": "api/address/location-tree",
+    "backend": [
+      "AddressController.GetLocationTree"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/AuthController.cs",
+    "line": 17,
+    "method": "POST",
+    "path": "api/auth/register",
+    "backend": [
+      "AuthController.Register"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "RegisterRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/AuthController.cs",
+    "line": 32,
+    "method": "POST",
+    "path": "api/auth/verify-email",
+    "backend": [
+      "AuthController.VerifyEmail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "VerifyEmailRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/AuthController.cs",
+    "line": 42,
+    "method": "POST",
+    "path": "api/auth/resend-verify",
+    "backend": [
+      "AuthController.ResendVerifyEmail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ResendVerifyRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/AuthController.cs",
+    "line": 55,
+    "method": "POST",
+    "path": "api/auth/forgot-password",
+    "backend": [
+      "AuthController.ForgotPassword"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ForgotPasswordRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/AuthController.cs",
+    "line": 69,
+    "method": "POST",
+    "path": "api/auth/reset-password",
+    "backend": [
+      "AuthController.ResetPassword"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ResetPasswordRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/AuthController.cs",
+    "line": 91,
+    "method": "POST",
+    "path": "api/auth/set-role",
+    "backend": [
+      "AuthController.SetRole"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "SetRoleRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/AuthController.cs",
+    "line": 106,
+    "method": "POST",
+    "path": "api/auth/change-password",
+    "backend": [
+      "AuthController.ChangePassword"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ChangePasswordRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BlogController.cs",
+    "line": 24,
+    "method": "GET",
+    "path": "api/blog/by-slug/{Uri.EscapeDataString(slug)}",
+    "backend": [
+      "BlogController.GetBlogBySlug"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BookingsController.cs",
+    "line": 36,
+    "method": "GET",
+    "path": "api/bookings/family/approved-applications",
+    "backend": [
+      "BookingsController.GetApprovedApplications"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BookingsController.cs",
+    "line": 62,
+    "method": "POST",
+    "path": "api/bookings",
+    "backend": [
+      "BookingsController.Create"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateBookingRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BookingsController.cs",
+    "line": 75,
+    "method": "GET",
+    "path": "api/bookings/{id}",
+    "backend": [
+      "BookingsController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BookingsController.cs",
+    "line": 92,
+    "method": "GET",
+    "path": "api/bookings/{id}",
+    "backend": [
+      "BookingsController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BookingsController.cs",
+    "line": 118,
+    "method": "PUT",
+    "path": "api/bookings/{form.Id}",
+    "backend": [
+      "BookingsController.Update"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateBookingRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BookingsController.cs",
+    "line": 150,
+    "method": "POST",
+    "path": "api/bookings/{id}/respond",
+    "backend": [
+      "BookingsController.Respond"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "RespondBookingRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BookingsController.cs",
+    "line": 173,
+    "method": "POST",
+    "path": "api/contracts/{id}/sign",
+    "backend": [
+      "CareAgreementsController.Sign"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 15,
+    "method": "GET",
+    "path": "api/recommendations/care-requests-for-me",
+    "backend": [
+      "RecommendationController.GetCareRequestRecommendations"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "RecommendationQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 44,
+    "method": "POST",
+    "path": "api/reports/care-requests/{id}",
+    "backend": [
+      "ReportController.ReportCareRequest"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateReportRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 45,
+    "method": "POST",
+    "path": "api/reports/care-requests/{id}/with-media",
+    "backend": [
+      "ReportController.ReportCareRequestWithMedia"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateReportWithMediaRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 57,
+    "method": "GET",
+    "path": "api/caregiver-verifications/me",
+    "backend": [
+      "CaregiverVerificationController.GetMyRequests"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 58,
+    "method": "GET",
+    "path": "api/profile",
+    "backend": [
+      "ProfileController.GetPersonalProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 81,
+    "method": "POST",
+    "path": "api/profile/certificates",
+    "backend": [
+      "ProfileController.AddCertificate"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateCaregiverCertificateRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 103,
+    "method": "UNKNOWN",
+    "path": "api/caregiver-verifications/identity/draft",
+    "backend": [
+      "CaregiverVerificationController.CreateIdentityDraft"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 104,
+    "method": "UNKNOWN",
+    "path": "api/caregiver-verifications/certificate/draft",
+    "backend": [
+      "CaregiverVerificationController.CreateCertificateDraft"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateCertificateVerificationRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 105,
+    "method": "UNKNOWN",
+    "path": "api/caregiver-verifications/health-certificate/draft",
+    "backend": [
+      "CaregiverVerificationController.CreateHealthCertificateDraft"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 137,
+    "method": "POST",
+    "path": "api/caregiver-verifications/{id}/submit",
+    "backend": [
+      "CaregiverVerificationController.Submit"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 147,
+    "method": "GET",
+    "path": "api/profile",
+    "backend": [
+      "ProfileController.GetPersonalProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 161,
+    "method": "GET",
+    "path": "api/profile",
+    "backend": [
+      "ProfileController.GetPersonalProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 177,
+    "method": "PUT",
+    "path": "api/profile",
+    "backend": [
+      "ProfileController.UpdatePersonalInfo"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdatePersonalInfoRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 209,
+    "method": "GET",
+    "path": "api/profile",
+    "backend": [
+      "ProfileController.GetPersonalProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 210,
+    "method": "GET",
+    "path": "api/onboarding/skills",
+    "backend": [
+      "OnboardingController.GetSkills"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 231,
+    "method": "PUT",
+    "path": "api/onboarding/caregiver/skills",
+    "backend": [
+      "OnboardingController.UpdateCaregiverSkills"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateCaregiverSkillsRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 241,
+    "method": "GET",
+    "path": "api/profile",
+    "backend": [
+      "ProfileController.GetPersonalProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 260,
+    "method": "PUT",
+    "path": "api/onboarding/caregiver/availability",
+    "backend": [
+      "OnboardingController.UpdateCaregiverAvailability"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateCaregiverAvailabilityRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 270,
+    "method": "GET",
+    "path": "api/caregiver/dashboard",
+    "backend": [
+      "CaregiverDashboardController.Get"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 283,
+    "method": "GET",
+    "path": "api/caregiver/care-requests",
+    "backend": [
+      "CaregiverCareRequestDiscoveryController.GetList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CaregiverCareRequestDiscoveryQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 299,
+    "method": "GET",
+    "path": "api/caregiver/care-requests/favorites",
+    "backend": [
+      "CaregiverFavoriteCareRequestsController.GetFavorites"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 314,
+    "method": "GET",
+    "path": "api/caregiver/care-requests/{id}",
+    "backend": [
+      "CaregiverCareRequestDiscoveryController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 330,
+    "method": "POST",
+    "path": "api/care-requests/{id}/apply",
+    "backend": [
+      "CareApplicationsController.Apply"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 342,
+    "method": "POST",
+    "path": "api/caregiver/care-requests/{id}/favorite/toggle",
+    "backend": [
+      "CaregiverFavoriteCareRequestsController.Toggle"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 354,
+    "method": "GET",
+    "path": "api/care-applications/me",
+    "backend": [
+      "CareApplicationsController.GetMyApplications"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 366,
+    "method": "POST",
+    "path": "api/care-applications/{id}/withdraw",
+    "backend": [
+      "CareApplicationsController.Withdraw"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 15,
+    "method": "GET",
+    "path": "api/care-requests/my",
+    "backend": [
+      "CareRequestController.GetMy"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 28,
+    "method": "GET",
+    "path": "api/recommendations/caregivers-for-care-request/{selected.Value}",
+    "backend": [
+      "RecommendationController.GetCaregiverRecommendations"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "RecommendationQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 58,
+    "method": "GET",
+    "path": "api/caregivers/favorites/me",
+    "backend": [
+      "CaregiversController.GetFavorites"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 70,
+    "method": "GET",
+    "path": "api/caregivers/{id}",
+    "backend": [
+      "CaregiversController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 71,
+    "method": "GET",
+    "path": "api/caregivers/{id}",
+    "backend": [
+      "CaregiversController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 89,
+    "method": "POST",
+    "path": "api/caregivers/{id}/favorite/toggle",
+    "backend": [
+      "CaregiversController.ToggleFavorite"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 100,
+    "method": "POST",
+    "path": "api/contact-requests",
+    "backend": [
+      "ContactRequestController.Create"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateContactRequestRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 118,
+    "method": "GET",
+    "path": "api/caregivers/{id}",
+    "backend": [
+      "CaregiversController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 125,
+    "method": "POST",
+    "path": "api/reports/profiles/{profile.Data.UserId}",
+    "backend": [
+      "ReportController.ReportProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateReportRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 127,
+    "method": "UNKNOWN",
+    "path": "api/reports/profiles/{profile.Data.UserId}/with-media",
+    "backend": [
+      "ReportController.ReportProfileWithMedia"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateReportWithMediaRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 14,
+    "method": "GET",
+    "path": "api/care-requests/{id}/applications",
+    "backend": [
+      "CareApplicationsController.GetForFamily"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 36,
+    "method": "POST",
+    "path": "api/care-applications/{id}/review",
+    "backend": [
+      "CareApplicationsController.Review"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ReviewCareApplicationRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 46,
+    "method": "GET",
+    "path": "api/care-requests/my",
+    "backend": [
+      "CareRequestController.GetMy"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 96,
+    "method": "POST",
+    "path": "api/care-requests",
+    "backend": [
+      "CareRequestController.Create"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateCareRequestRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 111,
+    "method": "GET",
+    "path": "api/care-requests/{id}",
+    "backend": [
+      "CareRequestController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 119,
+    "method": "GET",
+    "path": "api/profile/elderly",
+    "backend": [
+      "ProfileController.GetElderProfiles"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 129,
+    "method": "GET",
+    "path": "api/care-requests/{id}",
+    "backend": [
+      "CareRequestController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 154,
+    "method": "PUT",
+    "path": "api/care-requests/{id}",
+    "backend": [
+      "CareRequestController.Update"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateCareRequestRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 171,
+    "method": "DELETE",
+    "path": "api/care-requests/{id}",
+    "backend": [
+      "CareRequestController.Delete"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 183,
+    "method": "POST",
+    "path": "api/care-requests/{id}/toggle-visibility",
+    "backend": [
+      "CareRequestController.ToggleVisibility"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 192,
+    "method": "GET",
+    "path": "api/care-requests/prefill",
+    "backend": [
+      "CareRequestController.GetPrefill"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareTasksController.cs",
+    "line": 22,
+    "method": "GET",
+    "path": "api/care-tasks/family/contracts",
+    "backend": [
+      "CareTaskController.GetFamilyContracts"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareTasksController.cs",
+    "line": 28,
+    "method": "GET",
+    "path": "api/care-tasks/family/occurrences",
+    "backend": [
+      "CareTaskController.GetFamilyOccurrences"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareTasksController.cs",
+    "line": 37,
+    "method": "GET",
+    "path": "api/care-tasks/caregiver",
+    "backend": [
+      "CareTaskController.GetCaregiverOccurrences"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareTasksController.cs",
+    "line": 68,
+    "method": "POST",
+    "path": "api/care-tasks/templates",
+    "backend": [
+      "CareTaskController.CreateTemplate"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateCareTaskTemplateRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareTasksController.cs",
+    "line": 85,
+    "method": "GET",
+    "path": "api/care-tasks/occurrences/{id}",
+    "backend": [
+      "CareTaskController.GetOccurrence"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareTasksController.cs",
+    "line": 99,
+    "method": "POST",
+    "path": "api/care-tasks/occurrences/{id}/complete",
+    "backend": [
+      "CareTaskController.CompleteOccurrence"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CompleteCareTaskOccurrenceRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareTasksController.cs",
+    "line": 127,
+    "method": "DELETE",
+    "path": "api/care-tasks/occurrences/{id}/evidences/{evidenceId}",
+    "backend": [
+      "CareTaskController.DeleteEvidence"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareTasksController.cs",
+    "line": 141,
+    "method": "GET",
+    "path": "api/care-tasks/family/contracts",
+    "backend": [
+      "CareTaskController.GetFamilyContracts"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareTasksController.cs",
+    "line": 142,
+    "method": "GET",
+    "path": "api/profile/elderly",
+    "backend": [
+      "ProfileController.GetElderProfiles"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ContactsController.cs",
+    "line": 32,
+    "method": "POST",
+    "path": "api/contact-requests/{id}/cancel",
+    "backend": [
+      "ContactRequestController.Cancel"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ContactsController.cs",
+    "line": 47,
+    "method": "POST",
+    "path": "api/contact-requests/{id}/respond",
+    "backend": [
+      "ContactRequestController.Respond"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "RespondContactRequestRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FamilyController.cs",
+    "line": 13,
+    "method": "GET",
+    "path": "api/profile",
+    "backend": [
+      "ProfileController.GetPersonalProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FamilyController.cs",
+    "line": 18,
+    "method": "GET",
+    "path": "api/profile/elderly",
+    "backend": [
+      "ProfileController.GetElderProfiles"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FamilyController.cs",
+    "line": 31,
+    "method": "GET",
+    "path": "api/profile",
+    "backend": [
+      "ProfileController.GetPersonalProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FamilyController.cs",
+    "line": 66,
+    "method": "PUT",
+    "path": "api/profile",
+    "backend": [
+      "ProfileController.UpdatePersonalInfo"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdatePersonalInfoRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FamilyController.cs",
+    "line": 81,
+    "method": "GET",
+    "path": "api/profile",
+    "backend": [
+      "ProfileController.GetPersonalProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FamilyController.cs",
+    "line": 98,
+    "method": "PUT",
+    "path": "api/onboarding/family/profile",
+    "backend": [
+      "FamilyOnboardingController.UpdateFamilyProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateFamilyProfileRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FamilyController.cs",
+    "line": 113,
+    "method": "GET",
+    "path": "api/profile/elderly",
+    "backend": [
+      "ProfileController.GetElderProfiles"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FamilyController.cs",
+    "line": 132,
+    "method": "POST",
+    "path": "api/profile/elderly",
+    "backend": [
+      "ProfileController.CreateElderProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateElderProfileRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FamilyController.cs",
+    "line": 147,
+    "method": "GET",
+    "path": "api/profile/elderly",
+    "backend": [
+      "ProfileController.GetElderProfiles"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FamilyController.cs",
+    "line": 164,
+    "method": "PUT",
+    "path": "api/profile/elderly/{id}",
+    "backend": [
+      "ProfileController.UpdateElderProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateElderProfileRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FamilyController.cs",
+    "line": 180,
+    "method": "DELETE",
+    "path": "api/profile/elderly/{id}",
+    "backend": [
+      "ProfileController.DeleteElderProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/HomeController.cs",
+    "line": 16,
+    "method": "GET",
+    "path": "api/caregivers",
+    "backend": [
+      "CaregiversController.GetList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CaregiverListRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/HomeController.cs",
+    "line": 18,
+    "method": "GET",
+    "path": "api/faq/public",
+    "backend": [
+      "FaqController.GetPublicFaqs"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 14,
+    "method": "GET",
+    "path": "api/communication/conversations",
+    "backend": [
+      "CommunicationController.GetConversations"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 26,
+    "method": "GET",
+    "path": "api/communication/conversations/{id}/messages",
+    "backend": [
+      "CommunicationController.GetMessages"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 39,
+    "method": "POST",
+    "path": "api/communication/conversations",
+    "backend": [
+      "CommunicationController.GetOrCreateConversation"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "GetOrCreateConversationDto"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 52,
+    "method": "POST",
+    "path": "api/communication/conversations/{id}/messages",
+    "backend": [
+      "CommunicationController.SendMessage"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "SendMessageDto"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 62,
+    "method": "POST",
+    "path": "api/communication/conversations/{id}/mark-read",
+    "backend": [
+      "CommunicationController.MarkConversationRead"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 73,
+    "method": "PATCH",
+    "path": "api/communication/conversations/{id}/status",
+    "backend": [
+      "CommunicationController.UpdateConversationStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateConversationStatusDto"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 84,
+    "method": "DELETE",
+    "path": "api/communication/messages/{messageId}",
+    "backend": [
+      "CommunicationController.DeleteMessage"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 97,
+    "method": "POST",
+    "path": "api/communication/messages/{messageId}/report",
+    "backend": [
+      "CommunicationController.ReportMessage"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ReportMessageDto"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorAccountsController.cs",
+    "line": 27,
+    "method": "GET",
+    "path": "api/account/moderator-view-account-detail/{id}",
+    "backend": [
+      "AccountController.ModeratorViewAccountDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorAccountsController.cs",
+    "line": 41,
+    "method": "PATCH",
+    "path": "api/moderator/accounts/{id}/status",
+    "backend": [
+      "ModeratorAccountStatusController.ChangeStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ModeratorAccountStatusRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogCategoriesController.cs",
+    "line": 15,
+    "method": "GET",
+    "path": "api/blogcategory/moderator-view-blog-category-list",
+    "backend": [
+      "BlogCategoryController.ModeratorViewBlogCategoryList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogCategoriesController.cs",
+    "line": 35,
+    "method": "POST",
+    "path": "api/blogcategory/moderator-create-blog-category",
+    "backend": [
+      "BlogCategoryController.ModeratorCreateBlogCategory"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateBlogCategoryRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogCategoriesController.cs",
+    "line": 46,
+    "method": "GET",
+    "path": "api/blogcategory/moderator-view-blog-category-detail/{id}",
+    "backend": [
+      "BlogCategoryController.ModeratorViewBlogCategoryDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogCategoriesController.cs",
+    "line": 61,
+    "method": "PUT",
+    "path": "api/blogcategory/moderator-update-blog-category/{form.Id}",
+    "backend": [
+      "BlogCategoryController.ModeratorUpdateBlogCategory"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateBlogCategoryRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogCategoriesController.cs",
+    "line": 74,
+    "method": "PUT",
+    "path": "api/blogcategory/moderator-toggle-status/{id}",
+    "backend": [
+      "BlogCategoryController.ModeratorToggleCategoryStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogController.cs",
+    "line": 33,
+    "method": "POST",
+    "path": "api/blog/moderator-create-blog",
+    "backend": [
+      "BlogController.ModeratorCreateBlog"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateBlogRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogController.cs",
+    "line": 45,
+    "method": "GET",
+    "path": "api/blog/moderator-view-blog-detail/{id}",
+    "backend": [
+      "BlogController.ModeratorViewBlogDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogController.cs",
+    "line": 62,
+    "method": "PUT",
+    "path": "api/blog/moderator-update-blog/{form.Id}",
+    "backend": [
+      "BlogController.ModeratorUpdateBlog"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateBlogRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogController.cs",
+    "line": 74,
+    "method": "PUT",
+    "path": "api/blog/moderator-toggle-blog-status/{id}",
+    "backend": [
+      "BlogController.ModeratorToggleBlogStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogController.cs",
+    "line": 90,
+    "method": "GET",
+    "path": "api/blog/categories",
+    "backend": [
+      "BlogController.GetCategories"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 18,
+    "method": "GET",
+    "path": "api/reports/moderator-view-report-list",
+    "backend": [
+      "ReportController.ModeratorViewReportList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 32,
+    "method": "GET",
+    "path": "api/reports/moderator-view-report-detail/{id}",
+    "backend": [
+      "ReportController.ModeratorViewReportDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 55,
+    "method": "PATCH",
+    "path": "api/reports/moderator-resolve-report/{id}",
+    "backend": [
+      "ReportController.ModeratorResolveReport"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ResolveReportRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 69,
+    "method": "PATCH",
+    "path": "api/reports/moderator-toggle-report-status/{id}",
+    "backend": [
+      "ReportController.ModeratorToggleReportStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ToggleReportStatusRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 79,
+    "method": "GET",
+    "path": "moderator/dashboard",
+    "backend": [
+      "DashboardController.ModeratorDashboard"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 93,
+    "method": "GET",
+    "path": "api/care-requests/moderator-view-care-list",
+    "backend": [
+      "CareRequestAdminController.GetList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 106,
+    "method": "GET",
+    "path": "api/care-requests/moderator-view-care-detail/{id}",
+    "backend": [
+      "CareRequestAdminController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 129,
+    "method": "PATCH",
+    "path": "api/care-requests/moderator-review-care-request/{id}",
+    "backend": [
+      "CareRequestAdminController.Review"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ModerateCareRequestRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 143,
+    "method": "GET",
+    "path": "api/moderation/verifications",
+    "backend": [
+      "ModeratorVerificationController.GetList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 156,
+    "method": "GET",
+    "path": "api/moderation/verifications/{id}",
+    "backend": [
+      "ModeratorVerificationController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorFaqController.cs",
+    "line": 33,
+    "method": "POST",
+    "path": "api/faq",
+    "backend": [
+      "FaqController.ModeratorCreateFaq"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateFaqRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorFaqController.cs",
+    "line": 44,
+    "method": "GET",
+    "path": "api/faq/{id}",
+    "backend": [
+      "FaqController.ModeratorViewFaqDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorFaqController.cs",
+    "line": 58,
+    "method": "PUT",
+    "path": "api/faq/{form.Id}",
+    "backend": [
+      "FaqController.ModeratorUpdateFaq"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateFaqRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorFaqController.cs",
+    "line": 70,
+    "method": "PATCH",
+    "path": "api/faq/{id}/toggle-status",
+    "backend": [
+      "FaqController.ModeratorToggleFaqStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorNoticesController.cs",
+    "line": 15,
+    "method": "GET",
+    "path": "api/moderation/notifications",
+    "backend": [
+      "NotificationController.ModeratorViewSentNotifications"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorNoticesController.cs",
+    "line": 38,
+    "method": "POST",
+    "path": "api/moderation/notifications",
+    "backend": [
+      "NotificationController.ModeratorSendDirectNotification"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "SendModeratorNotificationRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/NotificationsController.cs",
+    "line": 15,
+    "method": "GET",
+    "path": "api/notifications/me",
+    "backend": [
+      "NotificationController.GetMyNotifications"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/NotificationsController.cs",
+    "line": 28,
+    "method": "POST",
+    "path": "api/notifications/{id}/mark-read",
+    "backend": [
+      "NotificationController.MarkRead"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/NotificationsController.cs",
+    "line": 38,
+    "method": "POST",
+    "path": "api/notifications/mark-all-read",
+    "backend": [
+      "NotificationController.MarkAllRead"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ReviewsController.cs",
+    "line": 18,
+    "method": "UNKNOWN",
+    "path": "api/reviews/family/me",
+    "backend": [
+      "ReviewsController.GetMyReviews"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ReviewListQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ReviewsController.cs",
+    "line": 18,
+    "method": "UNKNOWN",
+    "path": "api/reviews/caregiver/me",
+    "backend": [
+      "ReviewsController.GetMyFeedback"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CaregiverMyFeedbackQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ReviewsController.cs",
+    "line": 25,
+    "method": "GET",
+    "path": "api/reviews/family/eligible-bookings",
+    "backend": [
+      "ReviewsController.GetEligibleBookings"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ReviewListQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ReviewsController.cs",
+    "line": 42,
+    "method": "POST",
+    "path": "api/reviews",
+    "backend": [
+      "ReviewsController.Create"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "CreateCaregiverReviewRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ReviewsController.cs",
+    "line": 57,
+    "method": "PUT",
+    "path": "api/reviews/{id}",
+    "backend": [
+      "ReviewsController.Update"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UpdateCaregiverReviewRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ReviewsController.cs",
+    "line": 70,
+    "method": "DELETE",
+    "path": "api/reviews/{id}",
+    "backend": [
+      "ReviewsController.Delete"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ReviewsController.cs",
+    "line": 79,
+    "method": "GET",
+    "path": "api/reviews/caregivers/{id}",
+    "backend": [
+      "ReviewsController.GetCaregiverReviews"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ReviewListQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/StaffController.cs",
+    "line": 55,
+    "method": "GET",
+    "path": "api/finance/reports/summary",
+    "backend": [
+      "FinanceReportController.GetSummary"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "FinanceReportQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/StaffController.cs",
+    "line": 59,
+    "method": "GET",
+    "path": "manager/dashboard",
+    "backend": [
+      "DashboardController.ManagerDashboard"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/StaffController.cs",
+    "line": 267,
+    "method": "GET",
+    "path": "api/manager/business-reports/summary",
+    "backend": [
+      "ManagerBusinessReportController.GetSummary"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ManagerBusinessSummaryQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/StaffController.cs",
+    "line": 271,
+    "method": "GET",
+    "path": "api/finance/reports/summary",
+    "backend": [
+      "FinanceReportController.GetSummary"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "FinanceReportQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/StaffController.cs",
+    "line": 287,
+    "method": "UNKNOWN",
+    "path": "api/finance/reports/transactions/export",
+    "backend": [
+      "FinanceReportController.ExportTransactions"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "FinanceReportQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/StaffController.cs",
+    "line": 288,
+    "method": "UNKNOWN",
+    "path": "api/manager/business-reports/{reportType}/export",
+    "backend": [
+      "ManagerBusinessReportController.Export"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "ManagerBusinessReportQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Services/CareNestApiClient.cs",
+    "line": 34,
+    "method": "GET",
+    "path": "health/db",
+    "backend": [
+      "Program.DatabaseHealthCheck"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Services/CareNestApiClient.cs",
+    "line": 37,
+    "method": "POST",
+    "path": "api/auth/login",
+    "backend": [
+      "AuthController.Login"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "LoginRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Services/CareNestApiClient.cs",
+    "line": 44,
+    "method": "POST",
+    "path": "api/auth/refresh",
+    "backend": [
+      "AuthController.RefreshToken"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "RefreshTokenRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Services/CareNestApiClient.cs",
+    "line": 48,
+    "method": "POST",
+    "path": "api/auth/logout",
+    "backend": [
+      "AuthController.Logout"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "LogoutRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Services/CareNestApiClient.cs",
+    "line": 56,
+    "method": "GET",
+    "path": "api/contracts/{contractId}/download",
+    "backend": [
+      "CareAgreementsController.Download"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Services/CareNestApiClient.cs",
+    "line": 69,
+    "method": "GET",
+    "path": "api/profile",
+    "backend": [
+      "ProfileController.GetPersonalProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Services/CareNestApiClient.cs",
+    "line": 95,
+    "method": "POST",
+    "path": "api/profile/upload-avatar",
+    "backend": [
+      "ProfileController.UploadAvatar"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "IFormFile"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Services/CareNestApiClient.cs",
+    "line": 104,
+    "method": "POST",
+    "path": "api/caregiver-verifications/{requestId}/documents",
+    "backend": [
+      "CaregiverVerificationController.UploadDocument"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UploadVerificationDocumentRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Services/CareNestApiClient.cs",
+    "line": 110,
+    "method": "POST",
+    "path": "api/care-tasks/occurrences/{occurrenceId}/evidences",
+    "backend": [
+      "CareTaskController.UploadEvidence"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; runtime and DTO checks require separate evidence",
+    "requestDtos": [
+      "UploadCareTaskEvidenceRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BlogController.cs",
+    "line": 13,
+    "method": "GET",
+    "path": "api/blog",
+    "backend": [
+      "BlogController.GetPublicBlogList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BlogController.cs",
+    "line": 23,
+    "method": "GET",
+    "path": "api/blog/by-slug/{value}",
+    "backend": [
+      "BlogController.GetBlogBySlug"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BookingsController.cs",
+    "line": 23,
+    "method": "GET",
+    "path": "api/bookings/{(family ",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "MANUAL DYNAMIC: interpolation cannot be safely parsed by literal inventory",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BookingsController.cs",
+    "line": 75,
+    "method": "GET",
+    "path": "api/bookings/{value}",
+    "backend": [
+      "BookingsController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BookingsController.cs",
+    "line": 118,
+    "method": "PUT",
+    "path": "api/bookings/{value}",
+    "backend": [
+      "BookingsController.Update"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "UpdateBookingRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BookingsController.cs",
+    "line": 149,
+    "method": "POST",
+    "path": "api/bookings/{value}/respond",
+    "backend": [
+      "BookingsController.Respond"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "RespondBookingRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BookingsController.cs",
+    "line": 160,
+    "method": "GET",
+    "path": "api/contracts/{(family ",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "MANUAL DYNAMIC: interpolation cannot be safely parsed by literal inventory",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/BookingsController.cs",
+    "line": 172,
+    "method": "POST",
+    "path": "api/contracts/{value}/sign",
+    "backend": [
+      "CareAgreementsController.Sign"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 43,
+    "method": "POST",
+    "path": "api/reports/care-requests/{value}",
+    "backend": [
+      "ReportController.ReportCareRequest"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "CreateReportRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 136,
+    "method": "POST",
+    "path": "api/caregiver-verifications/{value}/submit",
+    "backend": [
+      "CaregiverVerificationController.Submit"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 313,
+    "method": "GET",
+    "path": "api/caregiver/care-requests/{value}",
+    "backend": [
+      "CaregiverCareRequestDiscoveryController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 330,
+    "method": "POST",
+    "path": "api/care-requests/{value}/apply",
+    "backend": [
+      "CareApplicationsController.Apply"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 341,
+    "method": "POST",
+    "path": "api/caregiver/care-requests/{value}/favorite/toggle",
+    "backend": [
+      "CaregiverFavoriteCareRequestsController.Toggle"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiverController.cs",
+    "line": 365,
+    "method": "POST",
+    "path": "api/care-applications/{value}/withdraw",
+    "backend": [
+      "CareApplicationsController.Withdraw"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 27,
+    "method": "GET",
+    "path": "api/recommendations/caregivers-for-care-request/{value}",
+    "backend": [
+      "RecommendationController.GetCaregiverRecommendations"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "RecommendationQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 70,
+    "method": "GET",
+    "path": "api/caregivers/{value}",
+    "backend": [
+      "CaregiversController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 88,
+    "method": "POST",
+    "path": "api/caregivers/{value}/favorite/toggle",
+    "backend": [
+      "CaregiversController.ToggleFavorite"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CaregiversController.cs",
+    "line": 125,
+    "method": "POST",
+    "path": "api/reports/profiles/{value}",
+    "backend": [
+      "ReportController.ReportProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "CreateReportRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 13,
+    "method": "GET",
+    "path": "api/care-requests/{value}/applications",
+    "backend": [
+      "CareApplicationsController.GetForFamily"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 35,
+    "method": "POST",
+    "path": "api/care-applications/{value}/review",
+    "backend": [
+      "CareApplicationsController.Review"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "ReviewCareApplicationRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 111,
+    "method": "GET",
+    "path": "api/care-requests/{value}",
+    "backend": [
+      "CareRequestController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 154,
+    "method": "PUT",
+    "path": "api/care-requests/{value}",
+    "backend": [
+      "CareRequestController.Update"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "UpdateCareRequestRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 171,
+    "method": "DELETE",
+    "path": "api/care-requests/{value}",
+    "backend": [
+      "CareRequestController.Delete"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareRequestsController.cs",
+    "line": 182,
+    "method": "POST",
+    "path": "api/care-requests/{value}/toggle-visibility",
+    "backend": [
+      "CareRequestController.ToggleVisibility"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareTasksController.cs",
+    "line": 84,
+    "method": "GET",
+    "path": "api/care-tasks/occurrences/{value}",
+    "backend": [
+      "CareTaskController.GetOccurrence"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareTasksController.cs",
+    "line": 99,
+    "method": "POST",
+    "path": "api/care-tasks/occurrences/{value}/complete",
+    "backend": [
+      "CareTaskController.CompleteOccurrence"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "CompleteCareTaskOccurrenceRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/CareTasksController.cs",
+    "line": 126,
+    "method": "DELETE",
+    "path": "api/care-tasks/occurrences/{value}/evidences/{value}",
+    "backend": [
+      "CareTaskController.DeleteEvidence"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ContactsController.cs",
+    "line": 31,
+    "method": "POST",
+    "path": "api/contact-requests/{value}/cancel",
+    "backend": [
+      "ContactRequestController.Cancel"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ContactsController.cs",
+    "line": 46,
+    "method": "POST",
+    "path": "api/contact-requests/{value}/respond",
+    "backend": [
+      "ContactRequestController.Respond"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "RespondContactRequestRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FamilyController.cs",
+    "line": 164,
+    "method": "PUT",
+    "path": "api/profile/elderly/{value}",
+    "backend": [
+      "ProfileController.UpdateElderProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "UpdateElderProfileRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FamilyController.cs",
+    "line": 180,
+    "method": "DELETE",
+    "path": "api/profile/elderly/{value}",
+    "backend": [
+      "ProfileController.DeleteElderProfile"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/FaqController.cs",
+    "line": 13,
+    "method": "GET",
+    "path": "api/faq/public",
+    "backend": [
+      "FaqController.GetPublicFaqs"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 25,
+    "method": "GET",
+    "path": "api/communication/conversations/{value}/messages",
+    "backend": [
+      "CommunicationController.GetMessages"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 51,
+    "method": "POST",
+    "path": "api/communication/conversations/{value}/messages",
+    "backend": [
+      "CommunicationController.SendMessage"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "SendMessageDto"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 62,
+    "method": "POST",
+    "path": "api/communication/conversations/{value}/mark-read",
+    "backend": [
+      "CommunicationController.MarkConversationRead"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 72,
+    "method": "PATCH",
+    "path": "api/communication/conversations/{value}/status",
+    "backend": [
+      "CommunicationController.UpdateConversationStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "UpdateConversationStatusDto"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 83,
+    "method": "DELETE",
+    "path": "api/communication/messages/{value}",
+    "backend": [
+      "CommunicationController.DeleteMessage"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/MessagesController.cs",
+    "line": 96,
+    "method": "POST",
+    "path": "api/communication/messages/{value}/report",
+    "backend": [
+      "CommunicationController.ReportMessage"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "ReportMessageDto"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorAccountsController.cs",
+    "line": 26,
+    "method": "GET",
+    "path": "api/account/moderator-view-account-detail/{value}",
+    "backend": [
+      "AccountController.ModeratorViewAccountDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorAccountsController.cs",
+    "line": 40,
+    "method": "PATCH",
+    "path": "api/moderator/accounts/{value}/status",
+    "backend": [
+      "ModeratorAccountStatusController.ChangeStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "ModeratorAccountStatusRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogCategoriesController.cs",
+    "line": 45,
+    "method": "GET",
+    "path": "api/blogcategory/moderator-view-blog-category-detail/{value}",
+    "backend": [
+      "BlogCategoryController.ModeratorViewBlogCategoryDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogCategoriesController.cs",
+    "line": 60,
+    "method": "PUT",
+    "path": "api/blogcategory/moderator-update-blog-category/{value}",
+    "backend": [
+      "BlogCategoryController.ModeratorUpdateBlogCategory"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "UpdateBlogCategoryRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogCategoriesController.cs",
+    "line": 73,
+    "method": "PUT",
+    "path": "api/blogcategory/moderator-toggle-status/{value}",
+    "backend": [
+      "BlogCategoryController.ModeratorToggleCategoryStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogController.cs",
+    "line": 14,
+    "method": "GET",
+    "path": "api/blog/moderator-view-blog-list",
+    "backend": [
+      "BlogController.ModeratorViewBlogList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogController.cs",
+    "line": 44,
+    "method": "GET",
+    "path": "api/blog/moderator-view-blog-detail/{value}",
+    "backend": [
+      "BlogController.ModeratorViewBlogDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogController.cs",
+    "line": 61,
+    "method": "PUT",
+    "path": "api/blog/moderator-update-blog/{value}",
+    "backend": [
+      "BlogController.ModeratorUpdateBlog"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "UpdateBlogRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorBlogController.cs",
+    "line": 73,
+    "method": "PUT",
+    "path": "api/blog/moderator-toggle-blog-status/{value}",
+    "backend": [
+      "BlogController.ModeratorToggleBlogStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 31,
+    "method": "GET",
+    "path": "api/reports/moderator-view-report-detail/{value}",
+    "backend": [
+      "ReportController.ModeratorViewReportDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 54,
+    "method": "PATCH",
+    "path": "api/reports/moderator-resolve-report/{value}",
+    "backend": [
+      "ReportController.ModeratorResolveReport"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "ResolveReportRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 68,
+    "method": "PATCH",
+    "path": "api/reports/moderator-toggle-report-status/{value}",
+    "backend": [
+      "ReportController.ModeratorToggleReportStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "ToggleReportStatusRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 105,
+    "method": "GET",
+    "path": "api/care-requests/moderator-view-care-detail/{value}",
+    "backend": [
+      "CareRequestAdminController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 128,
+    "method": "PATCH",
+    "path": "api/care-requests/moderator-review-care-request/{value}",
+    "backend": [
+      "CareRequestAdminController.Review"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "ModerateCareRequestRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 155,
+    "method": "GET",
+    "path": "api/moderation/verifications/{value}",
+    "backend": [
+      "ModeratorVerificationController.GetDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorController.cs",
+    "line": 178,
+    "method": "POST",
+    "path": "api/moderation/verifications/{value}/{(approve ",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "MANUAL DYNAMIC: interpolation cannot be safely parsed by literal inventory",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorFaqController.cs",
+    "line": 14,
+    "method": "GET",
+    "path": "api/faq",
+    "backend": [
+      "FaqController.ModeratorViewFaqList"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorFaqController.cs",
+    "line": 44,
+    "method": "GET",
+    "path": "api/faq/{value}",
+    "backend": [
+      "FaqController.ModeratorViewFaqDetail"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorFaqController.cs",
+    "line": 58,
+    "method": "PUT",
+    "path": "api/faq/{value}",
+    "backend": [
+      "FaqController.ModeratorUpdateFaq"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "UpdateFaqRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ModeratorFaqController.cs",
+    "line": 70,
+    "method": "PATCH",
+    "path": "api/faq/{value}/toggle-status",
+    "backend": [
+      "FaqController.ModeratorToggleFaqStatus"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/NotificationsController.cs",
+    "line": 28,
+    "method": "POST",
+    "path": "api/notifications/{value}/mark-read",
+    "backend": [
+      "NotificationController.MarkRead"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ReviewsController.cs",
+    "line": 57,
+    "method": "PUT",
+    "path": "api/reviews/{value}",
+    "backend": [
+      "ReviewsController.Update"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "UpdateCaregiverReviewRequest"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ReviewsController.cs",
+    "line": 70,
+    "method": "DELETE",
+    "path": "api/reviews/{value}",
+    "backend": [
+      "ReviewsController.Delete"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/ReviewsController.cs",
+    "line": 78,
+    "method": "GET",
+    "path": "api/reviews/caregivers/{value}",
+    "backend": [
+      "ReviewsController.GetCaregiverReviews"
+    ],
+    "staticRouteMatch": true,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": [
+      "ReviewListQuery"
+    ]
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/StaffController.cs",
+    "line": 97,
+    "method": "GET",
+    "path": "{value}/{value}",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "MANUAL DYNAMIC: interpolation cannot be safely parsed by literal inventory",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/StaffController.cs",
+    "line": 194,
+    "method": "PATCH",
+    "path": "{value}/{value}/status",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "MANUAL DYNAMIC: interpolation cannot be safely parsed by literal inventory",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/StaffController.cs",
+    "line": 205,
+    "method": "PATCH",
+    "path": "{ApiPath(role, ",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "MANUAL DYNAMIC: interpolation cannot be safely parsed by literal inventory",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/SubscriptionsController.cs",
+    "line": 13,
+    "method": "GET",
+    "path": "plans",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/SubscriptionsController.cs",
+    "line": 21,
+    "method": "GET",
+    "path": "me",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/SubscriptionsController.cs",
+    "line": 22,
+    "method": "GET",
+    "path": "history",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/SubscriptionsController.cs",
+    "line": 23,
+    "method": "GET",
+    "path": "transactions",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/SubscriptionsController.cs",
+    "line": 40,
+    "method": "POST",
+    "path": "create-payment",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/SubscriptionsController.cs",
+    "line": 51,
+    "method": "GET",
+    "path": "payment-status/{value}",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  },
+  {
+    "frontend": "UI/CareNest_Web/Controllers/SubscriptionsController.cs",
+    "line": 64,
+    "method": "POST",
+    "path": "mark-transferred/{value}",
+    "backend": [],
+    "staticRouteMatch": false,
+    "verification": "STATIC ONLY; explicit HttpClient wrapper call",
+    "requestDtos": []
+  }
+]

@@ -1,0 +1,74 @@
+{
+  "date": "2026-10-30",
+  "timezone": "Asia/Saigon",
+  "readiness": "NOT READY",
+  "backendBuild": {
+    "status": "PASS",
+    "warnings": 0,
+    "errors": 0
+  },
+  "webBuild": {
+    "status": "PASS",
+    "warnings": 0,
+    "errors": 0
+  },
+  "flutterWebBuild": {
+    "status": "PASS"
+  },
+  "backendTests": {
+    "baseline": {
+      "pass": 390,
+      "fail": 0,
+      "total": 390
+    },
+    "final": {
+      "pass": 390,
+      "fail": 4,
+      "total": 394
+    }
+  },
+  "flutterTests": {
+    "baseline": {
+      "pass": 87,
+      "fail": 2,
+      "total": 89
+    },
+    "final": {
+      "pass": 87,
+      "fail": 3,
+      "total": 90
+    }
+  },
+  "flutterAnalyze": {
+    "errors": 0,
+    "warnings": 16,
+    "infos": 16,
+    "exitCode": 1
+  },
+  "runtimeCoreApi": {
+    "total": 59,
+    "http200": 47,
+    "http400": 1,
+    "http401": 6,
+    "http403": 3,
+    "http500": 2
+  },
+  "publicProfilePrivacy": {
+    "status": "FAIL",
+    "anonymousStatus": 200,
+    "privateFieldsReturned": true,
+    "probe": "seed-only; no private values retained"
+  },
+  "nugetBackend": {
+    "vulnerablePackage": "System.Security.Cryptography.Pkcs",
+    "resolvedVersion": "8.0.1",
+    "advisorySeverities": [
+      "High",
+      "Moderate"
+    ],
+    "exploitabilityTested": false
+  },
+  "writesDuringAudit": "Normal seed auth/session API effects only; no direct SQL writes, schema changes, migrations, payments, emails or business mutations",
+  "frontendsStartedByAuditStopped": true,
+  "existingBackendPreserved": true
+}

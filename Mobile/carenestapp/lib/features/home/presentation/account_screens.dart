@@ -6,7 +6,6 @@ import '../../subscription/presentation/subscription_screen.dart';
 import 'screen/change_password_screen.dart';
 import 'screen/favorite_caregivers_screen.dart';
 import 'screen/profile_screen.dart';
-import 'screen/saved_posts_screen.dart';
 
 class ProfileDetailScreen extends StatelessWidget {
   const ProfileDetailScreen({
@@ -115,7 +114,6 @@ Future<void> showAccountMenuForUser(
     fullName: user.displayName,
     email: user.email,
     role: role,
-    avatarUrl: user.avatarUrl,
     isGoogleAccount: user.isGoogleAccount,
     onLogout: onLogout,
   );
@@ -126,49 +124,9 @@ Future<void> showAccountMenuModal(
   required String fullName,
   required String email,
   String role = 'Family',
-  String? avatarUrl,
   bool isGoogleAccount = false,
   Future<void> Function()? onLogout,
 }) {
-  final mobile = MediaQuery.sizeOf(context).width < 760;
-  if (mobile) {
-    return showGeneralDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Đóng menu tài khoản',
-      barrierColor: Colors.black54,
-      transitionDuration: const Duration(milliseconds: 280),
-      pageBuilder: (dialogContext, _, _) => Align(
-        alignment: Alignment.centerRight,
-        child: Material(
-          color: Colors.transparent,
-          child: AccountMenuDropdown(
-            fullName: fullName,
-            email: email,
-            role: role,
-            avatarUrl: avatarUrl,
-            isGoogleAccount: isGoogleAccount,
-            onLogout: onLogout,
-            mobile: true,
-          ),
-        ),
-      ),
-      transitionBuilder: (context, animation, secondaryAnimation, child) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        );
-        return SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(1, 0),
-            end: Offset.zero,
-          ).animate(curved),
-          child: child,
-        );
-      },
-    );
-  }
   return showDialog<void>(
     context: context,
     barrierColor: Colors.black26,
@@ -184,7 +142,6 @@ Future<void> showAccountMenuModal(
                 fullName: fullName,
                 email: email,
                 role: role,
-                avatarUrl: avatarUrl,
                 isGoogleAccount: isGoogleAccount,
                 onLogout: onLogout,
               ),
@@ -201,30 +158,26 @@ class AccountMenuDropdown extends StatelessWidget {
   final String fullName;
   final String email;
   final String role;
-  final String? avatarUrl;
   final bool isGoogleAccount;
   final Future<void> Function()? onLogout;
-  final bool mobile;
 
   const AccountMenuDropdown({
     super.key,
     required this.fullName,
     required this.email,
     this.role = 'Family',
-    this.avatarUrl,
     this.isGoogleAccount = false,
     this.onLogout,
-    this.mobile = false,
   });
 
   String get roleDisplayName =>
       role.toLowerCase() == 'caregiver' ? 'Người chăm sóc' : 'Gia đình';
 
   void _navigateTo(BuildContext context, String title) {
-    if (title == 'Tin nhắn') {
+    if (title == 'Yêu cầu xác minh') {
       final navigator = Navigator.of(context);
       navigator.pop();
-      navigator.pushNamed('/messages');
+      navigator.pushNamed('/verifications');
       return;
     }
     final page = switch (title) {
@@ -235,11 +188,6 @@ class AccountMenuDropdown extends StatelessWidget {
       ),
       'Gói của tôi' => const SubscriptionScreen(),
       'Người chăm sóc yêu thích' => const FavoriteCaregiversScreen(),
-      'Bài đăng đã lưu' => SavedPostsScreen(
-        fullName: fullName,
-        email: email,
-        role: role,
-      ),
       _ => ProfileDetailScreen(
         title: title,
         fullName: fullName,
@@ -275,11 +223,6 @@ class AccountMenuDropdown extends StatelessWidget {
     if (isFamily) {
       // Menu cho vai trò "Gia đình" (Ảnh 1 & Ảnh 2)
       return [
-        AccountMenuItem(
-          icon: Icons.chat_bubble_outline_rounded,
-          title: 'Tin nhắn',
-          onTap: () => _navigateTo(context, 'Tin nhắn'),
-        ),
         AccountMenuItem(
           icon: Icons.person_outline_rounded,
           title: 'Xem hồ sơ',
@@ -333,11 +276,6 @@ class AccountMenuDropdown extends StatelessWidget {
       // Menu cho vai trò "Người chăm sóc" (Ảnh 3)
       return [
         AccountMenuItem(
-          icon: Icons.chat_bubble_outline_rounded,
-          title: 'Tin nhắn',
-          onTap: () => _navigateTo(context, 'Tin nhắn'),
-        ),
-        AccountMenuItem(
           icon: Icons.person_outline_rounded,
           title: 'Xem hồ sơ',
           onTap: () => _navigateTo(context, 'Xem hồ sơ'),
@@ -378,11 +316,12 @@ class AccountMenuDropdown extends StatelessWidget {
           title: 'Yêu cầu liên hệ đã nhận',
           onTap: () => _navigateTo(context, 'Yêu cầu liên hệ đã nhận'),
         ),
-        AccountMenuItem(
-          icon: Icons.verified_user_outlined,
-          title: 'Yêu cầu xác minh',
-          onTap: () => _navigateTo(context, 'Yêu cầu xác minh'),
-        ),
+        if (role.toLowerCase() == 'caregiver')
+          AccountMenuItem(
+            icon: Icons.verified_user_outlined,
+            title: 'Yêu cầu xác minh',
+            onTap: () => _navigateTo(context, 'Yêu cầu xác minh'),
+          ),
         const SizedBox(height: 10),
         _buildLogoutItem(context),
       ];
@@ -390,11 +329,11 @@ class AccountMenuDropdown extends StatelessWidget {
   }
 
   Widget _buildLogoutItem(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF0F0),
+    return Material(
+      color: const Color(0xFFFFF0F0),
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFFFD6D6)),
+        side: const BorderSide(color: Color(0xFFFFD6D6)),
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
@@ -436,22 +375,15 @@ class AccountMenuDropdown extends StatelessWidget {
         ? fullName.trim()[0].toUpperCase()
         : 'U';
 
-    final screenSize = MediaQuery.sizeOf(context);
     return Container(
-      width: mobile ? screenSize.width * 0.7 : 350,
-      height: mobile ? screenSize.height : null,
-      constraints: mobile
-          ? null
-          : BoxConstraints(maxHeight: screenSize.height * 0.85),
-      padding: EdgeInsets.fromLTRB(20, mobile ? 18 : 20, 20, 20),
+      width: (MediaQuery.sizeOf(context).width - 40).clamp(0.0, 350.0),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.85,
+      ),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: mobile ? Colors.white : const Color(0xFFFAF7F2),
-        borderRadius: mobile
-            ? const BorderRadius.only(
-                topLeft: Radius.circular(26),
-                bottomLeft: Radius.circular(26),
-              )
-            : BorderRadius.circular(24),
+        color: const Color(0xFFFAF7F2),
+        borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
@@ -465,29 +397,22 @@ class AccountMenuDropdown extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Nút Đóng (X)
-          SafeArea(
-            bottom: false,
-            child: Align(
-              alignment: Alignment.topRight,
-              child: InkWell(
-                onTap: () => Navigator.of(context).pop(),
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.black12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.close,
-                    size: 18,
-                    color: Colors.black54,
-                  ),
+          Align(
+            alignment: Alignment.topRight,
+            child: InkWell(
+              onTap: () => Navigator.of(context).pop(),
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.black12),
+                  shape: BoxShape.circle,
                 ),
+                child: const Icon(Icons.close, size: 18, color: Colors.black54),
               ),
             ),
           ),
-          SizedBox(height: mobile ? 16 : 8),
+          const SizedBox(height: 8),
 
           // Thẻ Thông tin người dùng
           Container(
@@ -499,21 +424,16 @@ class AccountMenuDropdown extends StatelessWidget {
             child: Row(
               children: [
                 CircleAvatar(
-                  radius: mobile ? 27 : 20,
+                  radius: 20,
                   backgroundColor: const Color(0xFF006A4E),
-                  backgroundImage: avatarUrl == null || avatarUrl!.isEmpty
-                      ? null
-                      : NetworkImage(avatarUrl!),
-                  child: avatarUrl == null || avatarUrl!.isEmpty
-                      ? Text(
-                          firstLetter,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 18,
-                          ),
-                        )
-                      : null,
+                  child: Text(
+                    firstLetter,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -582,9 +502,6 @@ class AccountMenuDropdown extends StatelessWidget {
           // Danh sách các mục theo vai trò
           Flexible(
             child: SingleChildScrollView(
-              padding: EdgeInsets.only(
-                bottom: mobile ? MediaQuery.paddingOf(context).bottom : 0,
-              ),
               child: Column(children: _buildMenuItems(context)),
             ),
           ),

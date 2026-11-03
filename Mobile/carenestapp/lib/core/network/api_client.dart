@@ -26,6 +26,12 @@ class ApiFile {
   final String mimeType;
 }
 
+class ApiMultipart {
+  const ApiMultipart(this.file, this.fields);
+  final ApiFile file;
+  final Map<String, String> fields;
+}
+
 class ApiClient {
   ApiClient({http.Client? client}) : _client = client ?? http.Client();
   static final shared = ApiClient();
@@ -95,7 +101,18 @@ class ApiClient {
   ) {
     final url = Uri.parse('${ApiConfig.baseUrl}$path');
     final http.BaseRequest request;
-    if (body is ApiFile) {
+    if (body is ApiMultipart) {
+      request = http.MultipartRequest(method, url)
+        ..fields.addAll(body.fields)
+        ..files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            body.file.bytes,
+            filename: body.file.filename,
+            contentType: MediaType.parse(body.file.mimeType),
+          ),
+        );
+    } else if (body is ApiFile) {
       request = http.MultipartRequest(method, url)
         ..files.add(
           http.MultipartFile.fromBytes(

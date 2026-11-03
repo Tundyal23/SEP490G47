@@ -1,0 +1,15 @@
+--- a/docs/database-review-20261023/rehearsal/integration-tests/RepeatPatternWorkflowTests.cs
++++ b/docs/database-review-20261023/rehearsal/integration-tests/RepeatPatternWorkflowTests.cs
+@@ -91,7 +91,11 @@
+         await using var db=await Open();await using var tx=await db.Database.BeginTransactionAsync();var g=await GraphRow(db);
+         var error=await Assert.ThrowsAsync<SqlException>(()=>db.Database.ExecuteSqlRawAsync(
+             "UPDATE dbo.CareTaskTemplates SET RepeatPattern=@pattern WHERE Id=@id;",new SqlParameter("@pattern",pattern),new SqlParameter("@id",g.Template.Id)));
+-        Assert.Equal(8115,error.Number);await tx.RollbackAsync();
++        // UPDATE into tinyint reports 220 on this SQL Server; both codes indicate overflow.
++        Assert.True(error.Number is 220 or 8115, error.Message);
++        await db.Entry(g.Template).ReloadAsync();
++        Assert.Equal((byte)1,g.Template.RepeatPattern);
++        await tx.RollbackAsync();
+     }
+ 
+     [Fact]

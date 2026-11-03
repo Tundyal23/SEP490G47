@@ -1,0 +1,8 @@
+{
+  "Frontend": "/Subscriptions",
+  "FrontendStatus": 200,
+  "RenderedError": false,
+  "RequestedApi": "/plans",
+  "BackendStatus": 404,
+  "ExpectedBackendApi": "/api/subscriptions/plans"
+}

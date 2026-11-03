@@ -21,6 +21,7 @@ namespace CareNest_API.Services;
         private readonly ILogger<AuthService> _logger;
         private readonly IAvatarUrlResolver _avatarUrlResolver;
         private readonly ISystemConfigurationProvider _configurationProvider;
+        private readonly SessionConnectionRegistry _sessionConnections;
 
         public AuthService(
             IUserRepository userRepo,
@@ -32,7 +33,8 @@ namespace CareNest_API.Services;
             IConfiguration config,
             ILogger<AuthService> logger,
             IAvatarUrlResolver avatarUrlResolver,
-            ISystemConfigurationProvider configurationProvider)
+            ISystemConfigurationProvider configurationProvider,
+            SessionConnectionRegistry sessionConnections)
         {
             _userRepo = userRepo;
             _tokenRepo = tokenRepo;
@@ -44,6 +46,7 @@ namespace CareNest_API.Services;
             _logger = logger;
             _avatarUrlResolver = avatarUrlResolver;
             _configurationProvider = configurationProvider;
+            _sessionConnections = sessionConnections;
         }
 
         public async Task RegisterAsync(RegisterRequest request)
@@ -105,6 +108,25 @@ namespace CareNest_API.Services;
             if (user == null || user.AuthProvider == (int)AuthProvider.Google)
                 throw new UnauthorizedAccessException("Email hoặc mật khẩu không đúng.");
 
+            // Commit failed-login counters too; throw authentication failures after the transaction.
+            var result = await _userRepo.WithCredentialLockAsync(user.Id, async locked =>
+            {
+                try { return (Result: await LoginCoreAsync(locked, request), Error: (UnauthorizedAccessException?)null); }
+                catch (UnauthorizedAccessException ex) { return (Result: (Response: (LoginResponse?)null, IsPending: false), Error: ex); }
+            });
+            if (result.Error != null) throw result.Error;
+            // SMTP must not hold a database account lock while waiting on the mail server.
+            if (result.Result.IsPending)
+                await TrySendOtpEmailAsync(user.Email, user.Id, OtpPurpose.VerifyEmail);
+            return result.Result;
+        }
+
+        private async Task<(LoginResponse? Response, bool IsPending)> LoginCoreAsync(User user, LoginRequest request)
+        {
+            if (!string.Equals(user.Email, request.Email, StringComparison.OrdinalIgnoreCase) ||
+                user.AuthProvider == (int)AuthProvider.Google || user.IsDeleted)
+                throw new UnauthorizedAccessException("Email hoặc mật khẩu không đúng.");
+
             var nowUtc = DateTime.UtcNow;
             if (user.LockedUntilUtc.HasValue && user.LockedUntilUtc.Value > nowUtc)
                 throw new UnauthorizedAccessException("Tài khoản đang bị khóa tạm thời do đăng nhập sai quá nhiều lần.");
@@ -129,7 +151,6 @@ namespace CareNest_API.Services;
 
             if (user.Status == (int)UserStatus.Pending)
             {
-                await TrySendOtpEmailAsync(user.Email, user.Id, OtpPurpose.VerifyEmail);
                 return (null, true);
             }
 
@@ -154,17 +175,22 @@ namespace CareNest_API.Services;
             if (userId == null || jwtId == null)
                 throw new UnauthorizedAccessException("Token không hợp lệ.");
 
+            _ = await _userRepo.FindByIdAsync(userId.Value)
+                ?? throw new UnauthorizedAccessException("Người dùng không tồn tại.");
+            return await _userRepo.WithCredentialLockAsync(userId.Value, user =>
+                RefreshTokenCoreAsync(request, user, jwtId));
+        }
+
+        private async Task<LoginResponse> RefreshTokenCoreAsync(RefreshTokenRequest request, User user, string jwtId)
+        {
             var stored = await _tokenRepo.FindByTokenAsync(request.RefreshToken);
             if (stored == null
-                || stored.UserId != userId
+                || stored.UserId != user.Id
                 || stored.JwtId != jwtId
                 || stored.IsRevoked
                 || stored.IsUsed
                 || stored.ExpiresAt < DateTime.UtcNow)
                 throw new UnauthorizedAccessException("Refresh token không hợp lệ hoặc đã hết hạn.");
-
-            var user = await _userRepo.FindByIdAsync(userId.Value)
-                ?? throw new UnauthorizedAccessException("Người dùng không tồn tại.");
 
             if (user.Status == (int)UserStatus.Banned)
                 throw new UnauthorizedAccessException("Tài khoản đã bị khóa.");
@@ -209,17 +235,17 @@ namespace CareNest_API.Services;
 
         public async Task ChangePasswordAsync(Guid userId, ChangePasswordRequest request)
         {
-            var user = await _userRepo.FindByIdAsync(userId)
-                ?? throw new InvalidOperationException("Người dùng không tồn tại.");
-
-            if (user.AuthProvider == (int)AuthProvider.Google)
-                throw new InvalidOperationException("Tài khoản Google không sử dụng mật khẩu.");
-
-            if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
-                throw new UnauthorizedAccessException("Mật khẩu hiện tại không đúng.");
-
             ValidatePasswordOrThrow(request.NewPassword);
-            await UpdatePasswordAsync(user, request.NewPassword);
+            var connections = await _userRepo.WithCredentialLockAsync(userId, async user =>
+            {
+                if (user.AuthProvider == (int)AuthProvider.Google)
+                    throw new InvalidOperationException("Tài khoản Google không sử dụng mật khẩu.");
+                if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
+                    throw new UnauthorizedAccessException("Mật khẩu hiện tại không đúng.");
+                await UpdatePasswordAsync(user, BCrypt.Net.BCrypt.HashPassword(request.NewPassword));
+                return _sessionConnections.Capture(user.Id);
+            });
+            _sessionConnections.Abort(connections);
         }
 
         public async Task<(bool success, string message)> ForgotPasswordAsync(string email)
@@ -253,17 +279,23 @@ namespace CareNest_API.Services;
             if (!IsValidEmail(request.Email))
                 throw new InvalidOperationException("Email không hợp lệ.");
 
-            var otp = await _otp.ValidateAsync(request.Email, request.OtpCode, OtpPurpose.ForgotPassword)
-                ?? throw new InvalidOperationException("Mã OTP không hợp lệ hoặc đã hết hạn.");
-
+            ValidatePasswordOrThrow(request.NewPassword);
             var user = await _userRepo.FindByEmailAsync(request.Email)
                 ?? throw new InvalidOperationException("Người dùng không tồn tại.");
-
-            if (user.AuthProvider == (int)AuthProvider.Google)
-                throw new InvalidOperationException("Tài khoản Google không sử dụng mật khẩu.");
-
-            ValidatePasswordOrThrow(request.NewPassword);
-            await UpdatePasswordAsync(user, request.NewPassword);
+            var reset = await _userRepo.WithCredentialLockAsync(user.Id, async locked =>
+            {
+                if (!string.Equals(locked.Email, request.Email, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Người dùng không tồn tại.");
+                if (locked.AuthProvider == (int)AuthProvider.Google)
+                    throw new InvalidOperationException("Tài khoản Google không sử dụng mật khẩu.");
+                var otp = await _otp.ValidateAsync(request.Email, request.OtpCode, OtpPurpose.ForgotPassword);
+                // A rejected code must still commit its failed-attempt counter.
+                if (otp == null) return (Success: false, Connections: (IReadOnlyList<SessionConnectionRegistry.Connection>)[]);
+                await UpdatePasswordAsync(locked, BCrypt.Net.BCrypt.HashPassword(request.NewPassword));
+                return (Success: true, Connections: _sessionConnections.Capture(locked.Id));
+            });
+            if (!reset.Success) throw new InvalidOperationException("Mã OTP không hợp lệ hoặc đã hết hạn.");
+            _sessionConnections.Abort(reset.Connections);
         }
 
         public async Task VerifyEmailAsync(VerifyEmailRequest request)
@@ -452,10 +484,11 @@ namespace CareNest_API.Services;
            @"^(?!.*\.\.)(?!\.)(?!.*\.$)[A-Za-z0-9._%+\-']+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$",
            RegexOptions.IgnoreCase);
 
-        private async Task UpdatePasswordAsync(User user, string newPassword)
+        private async Task UpdatePasswordAsync(User user, string passwordHash)
         {
-            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+            user.PasswordHash = passwordHash;
             user.UpdatedAt = DateTime.UtcNow;
+            await _tokenRepo.RevokeAllForUserAsync(user.Id);
             await _userRepo.SaveChangesAsync();
         }
 

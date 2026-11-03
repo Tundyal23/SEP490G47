@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../subscription/presentation/subscription_screen.dart';
 import 'account_screens.dart';
 import 'screen/change_password_screen.dart';
 import 'screen/favorite_caregivers_screen.dart';
-import 'screen/my_packages_screen.dart';
 import 'screen/profile_screen.dart';
-import 'screen/saved_posts_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -105,6 +104,11 @@ class HomeScreen extends StatelessWidget {
   void _navigateToPage(BuildContext context, String title) {
     Navigator.pop(context); // Đóng Account Menu trước
 
+    if (title == 'Yêu cầu xác minh') {
+      Navigator.of(context).pushNamed('/verifications');
+      return;
+    }
+
     if (title == 'Xem hồ sơ') {
       Navigator.of(context).push(
         MaterialPageRoute(
@@ -121,20 +125,7 @@ class HomeScreen extends StatelessWidget {
     if (title == 'Gói của tôi') {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => const MyPackagesScreen(),
-        ),
-      );
-      return;
-    }
-
-    if (title == 'Bài đăng đã lưu') {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => SavedPostsScreen(
-            fullName: fullName,
-            email: email,
-            role: role,
-          ),
+          builder: (_) => const SubscriptionScreen(),
         ),
       );
       return;
@@ -435,7 +426,7 @@ class HomeScreen extends StatelessWidget {
           title: 'Yêu cầu liên hệ đã nhận',
           onTap: () => _navigateToPage(context, 'Yêu cầu liên hệ đã nhận'),
         ),
-        AccountMenuItemHover(
+        if (role.toLowerCase() == 'caregiver') AccountMenuItemHover(
           icon: Icons.verified_user_outlined,
           title: 'Yêu cầu xác minh',
           onTap: () => _navigateToPage(context, 'Yêu cầu xác minh'),

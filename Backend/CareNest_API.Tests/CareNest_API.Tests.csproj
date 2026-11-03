@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CareNest_API\CareNest_API.csproj" />
+    <ProjectReference Include="..\..\UI\CareNest_Web\CareNest_Web.csproj" />
   </ItemGroup>
 
 </Project>

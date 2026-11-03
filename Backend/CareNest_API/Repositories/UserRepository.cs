@@ -19,6 +19,35 @@ namespace CareNest_API.Repositories
         public async Task<User?> FindByIdAsync(Guid id) =>
         await _db.Users.FirstOrDefaultAsync(u => u.Id == id && !u.IsDeleted);
 
+        public async Task<T> WithCredentialLockAsync<T>(Guid userId, Func<User, Task<T>> action)
+        {
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+            try
+            {
+                // Password changes and session issuance must serialize on the same account.
+                var user = await _db.Users
+                    .FromSqlInterpolated($"SELECT * FROM [dbo].[Users] WITH (UPDLOCK, HOLDLOCK) WHERE Id = {userId}")
+                    .FirstOrDefaultAsync(u => !u.IsDeleted)
+                    ?? throw new InvalidOperationException("Người dùng không tồn tại.");
+                // A lookup before the lock may already have tracked an older password/status.
+                await _db.Entry(user).ReloadAsync();
+                var result = await action(user);
+                await _db.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return result;
+            }
+            catch
+            {
+                try { await transaction.RollbackAsync(); }
+                finally
+                {
+                    // Even if the connection is lost during rollback, discard tracked changes.
+                    _db.ChangeTracker.Clear();
+                }
+                throw;
+            }
+        }
+
         public async Task<List<string>> GetRolesAsync(Guid userId) =>
             await _db.UserRoles
                 .Where(ur => ur.UserId == userId && !ur.IsDeleted && !ur.Role.IsDeleted)

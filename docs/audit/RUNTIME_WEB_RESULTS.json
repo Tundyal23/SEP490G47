@@ -1,0 +1,32 @@
+[
+  {
+    "path": "/",
+    "status": 200,
+    "length": 8616,
+    "finalPath": "/"
+  },
+  {
+    "path": "/Auth/Login",
+    "status": 200,
+    "length": 5579,
+    "finalPath": "/Auth/Login"
+  },
+  {
+    "path": "/Caregivers",
+    "status": 200,
+    "length": 8236,
+    "finalPath": "/Caregivers"
+  },
+  {
+    "path": "/Blog",
+    "status": 200,
+    "length": 4391,
+    "finalPath": "/Blog"
+  },
+  {
+    "path": "/Faq",
+    "status": 200,
+    "length": 4421,
+    "finalPath": "/Faq"
+  }
+]

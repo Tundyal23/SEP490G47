@@ -257,7 +257,7 @@ public partial class CareNestDbContext : DbContext
             entity.Property(e => e.StartDate).HasColumnType("date");
             entity.Property(e => e.ScheduledStartTime).HasColumnType("time");
             entity.Property(e => e.ScheduledEndTime).HasColumnType("time");
-            entity.Property(e => e.TimeZoneId).HasMaxLength(200).HasDefaultValue("SE Asia Standard Time");
+            entity.Property(e => e.TimeZoneId).HasMaxLength(100).HasDefaultValue("SE Asia Standard Time");
             entity.Property(e => e.Title).HasMaxLength(400);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
 
@@ -315,9 +315,9 @@ public partial class CareNestDbContext : DbContext
 
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
             entity.Property(e => e.FileName).HasMaxLength(510);
-            entity.Property(e => e.MimeType).HasMaxLength(200);
-            entity.Property(e => e.StorageKey).HasMaxLength(1000);
-            entity.Property(e => e.StorageProvider).HasMaxLength(100).HasDefaultValue("AzureBlob");
+            entity.Property(e => e.MimeType).HasMaxLength(100);
+            entity.Property(e => e.StorageKey).HasMaxLength(500);
+            entity.Property(e => e.StorageProvider).HasMaxLength(50).HasDefaultValue("AzureBlob");
             entity.Property(e => e.UploadedAt).HasDefaultValueSql("(getutcdate())");
 
             entity.HasOne(e => e.CareTaskOccurrence).WithMany(e => e.CareTaskEvidences)
@@ -335,7 +335,7 @@ public partial class CareNestDbContext : DbContext
             entity.HasIndex(e => new { e.CareTaskOccurrenceId, e.CreatedAt }, "IX_CareTaskStatusHistories_Occurrence_CreatedAt");
 
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
-            entity.Property(e => e.ActionType).HasMaxLength(100);
+            entity.Property(e => e.ActionType).HasMaxLength(50);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
             entity.Property(e => e.Note).HasMaxLength(2000);
 

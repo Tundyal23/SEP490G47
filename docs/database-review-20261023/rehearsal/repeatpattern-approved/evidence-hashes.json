@@ -1,0 +1,20 @@
+{
+  "08_RepeatPattern_Fix_APPROVED_Rehearsal.sql": "65cdadb187cb79e36bd2157fe80244789ac81b93619ec142df9d8ba849976374",
+  "Correct_Overflow_Test_Assertion.patch": "c8a6b0a80b1c3a35c0a65a5365cb23838f6fd77ff528d3d78ff3f4f112fc7d64",
+  "fix-first.log": "b01328c916fd5772acf2c97e10beae1e2b756e0097c3576efe95e43610572bc3",
+  "original-after-profile.json": "0197d718987c5f4e394e0a0cd00835e997419f0b3187612882ea2f3452d62f7c",
+  "original-after-profile.raw.json": "8b2f1f14e29067ab7c74bce955a87d894ef8365cc83b868cdfb43fa19f272114",
+  "original-after-schema.json": "6016967d190f063f51479eeb0382372da67b0e6e45eadf2c37a72c4bb81f4ea6",
+  "original-after-schema.raw.json": "4ce38388f61f0994b68541f8dd47e5e8a9e3ed3c2f3a88278697cdaa9622d246",
+  "original-before-profile.json": "ac785563befef78d350f489783bc95cef524cd17282b73415e48ea331b732414",
+  "original-before-profile.raw.json": "34c4dab67abad14dbdf054764b143dc37a113aeeac00a08e554ccc14c4ceab9f",
+  "original-before-schema.json": "54a0644127a25ae1d6c700aa42dfe9068acdb46384bfd085bdbf8f875f94ca6f",
+  "original-before-schema.raw.json": "0503928e94b5b0b8d3cbb42d8abb40d56ad82dfd616caa4873df7d3dc0af44c0",
+  "post-test-readonly.txt": "4aff1ddf93ccd581f06008638e162cb8fd3a4c4df3055ee900dd6c6b4dcc60d8",
+  "preflight.txt": "0da85b241e227f00bf2b35e3f6df1f6480603db0b813c034fb376806835fbf5f",
+  "RepeatPattern_Approved_Run_Report.md": "c0696bb33bfa8d189fb438eef617872e5ae5fed3a8864eed47756114d1c9f9fa",
+  "results-summary.json": "1dc19a60f754118af81a29bb28aa7a5a06ec350699622cdc24bcc6ffb688d9b2",
+  "test-results\\all-backend-unit-tests.trx": "8574d33a7afaedddd6b24da56114d74e85d00f2c54e70139839abafca3e94058",
+  "test-results\\all-sqlserver-integration-tests.trx": "c272732d1b1374b78097bc521ca9735815399f949a3a5190538d51e0659df561",
+  "../integration-tests/RepeatPatternWorkflowTests.cs": "86e293553a3e62c1efd40de5b57581281e7f1ab10894988e84f4e3a1cb9e8bcc"
+}

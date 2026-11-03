@@ -7,6 +7,7 @@ namespace CareNest_API.Repositories.Interfaces
         void Add(User user);
         Task<User?> FindByEmailAsync(string email);
         Task<User?> FindByIdAsync(Guid id);
+        Task<T> WithCredentialLockAsync<T>(Guid userId, Func<User, Task<T>> action);
         Task<List<string>> GetRolesAsync(Guid userId);
         Task AssignRoleAsync(Guid userId, string roleName);
         Task<T> WithRoleSelectionLockAsync<T>(Guid userId, Func<User, Task<T>> action);

@@ -1,0 +1,176 @@
+{
+  "ServerName": "Duxgn\\SQLEXPRESS",
+  "DatabaseName": "CareNestDB",
+  "CapturedAtUtc": "2026-10-23T12:36:02.2715726",
+  "MissingTables": [],
+  "ExtraTables": [],
+  "ColumnDifferences": [
+    {
+      "TableName": "Transactions",
+      "ColumnName": "PaymentProvider",
+      "Expected": "[int] NOT NULL",
+      "Actual": null
+    },
+    {
+      "TableName": "Transactions",
+      "ColumnName": "RowVersion",
+      "Expected": "[timestamp] NOT NULL",
+      "Actual": null
+    }
+  ],
+  "ObjectDifferences": [
+    {
+      "Kind": "Index",
+      "Object": "Transactions.IX_Transactions_FinanceReport",
+      "Expected": {
+        "Unique": false,
+        "Keys": [
+          [
+            "PaymentProvider",
+            "ASC"
+          ],
+          [
+            "Status",
+            "ASC"
+          ],
+          [
+            "CompletedAt",
+            "ASC"
+          ]
+        ],
+        "Include": [],
+        "Filter": "isdeleted=0",
+        "Disabled": false,
+        "IgnoreDuplicateKey": false
+      },
+      "Actual": null
+    },
+    {
+      "Kind": "Index",
+      "Object": "Transactions.UX_Transactions_PaymentGatewayTransactionId",
+      "Expected": {
+        "Unique": true,
+        "Keys": [
+          [
+            "PaymentGatewayTransactionId",
+            "ASC"
+          ]
+        ],
+        "Include": [],
+        "Filter": "paymentgatewaytransactionidisnotnullandisdeleted=0",
+        "Disabled": false,
+        "IgnoreDuplicateKey": false
+      },
+      "Actual": null
+    },
+    {
+      "Kind": "Index",
+      "Object": "UserSubscriptions.IX_UserSubscriptions_PaymentTransactionId",
+      "Expected": null,
+      "Actual": {
+        "Unique": false,
+        "Keys": [
+          [
+            "PaymentTransactionId",
+            "ASC"
+          ]
+        ],
+        "Include": [],
+        "Filter": "",
+        "Disabled": false,
+        "IgnoreDuplicateKey": false
+      }
+    },
+    {
+      "Kind": "Index",
+      "Object": "UserSubscriptions.UX_UserSubscriptions_PaymentTransactionId",
+      "Expected": {
+        "Unique": true,
+        "Keys": [
+          [
+            "PaymentTransactionId",
+            "ASC"
+          ]
+        ],
+        "Include": [],
+        "Filter": "paymenttransactionidisnotnullandisdeleted=0",
+        "Disabled": false,
+        "IgnoreDuplicateKey": false
+      },
+      "Actual": null
+    },
+    {
+      "Kind": "Default",
+      "Object": "Transactions.PaymentProvider",
+      "Expected": "0",
+      "Actual": null
+    }
+  ],
+  "Additional11Tables": [
+    {
+      "TableName": "CareTaskEvidences",
+      "Exists": true,
+      "ApproximateRows": 0
+    },
+    {
+      "TableName": "CareTaskOccurrences",
+      "Exists": true,
+      "ApproximateRows": 0
+    },
+    {
+      "TableName": "CareTaskStatusHistories",
+      "Exists": true,
+      "ApproximateRows": 0
+    },
+    {
+      "TableName": "CareTaskTemplates",
+      "Exists": true,
+      "ApproximateRows": 0
+    },
+    {
+      "TableName": "ContractScheduleSlots",
+      "Exists": true,
+      "ApproximateRows": 0
+    },
+    {
+      "TableName": "CustomerSupportRequestNotes",
+      "Exists": true,
+      "ApproximateRows": 0
+    },
+    {
+      "TableName": "CustomerSupportRequests",
+      "Exists": true,
+      "ApproximateRows": 0
+    },
+    {
+      "TableName": "Permissions",
+      "Exists": true,
+      "ApproximateRows": 0
+    },
+    {
+      "TableName": "RoleConsolidationUserRoleBackup",
+      "Exists": true,
+      "ApproximateRows": 0
+    },
+    {
+      "TableName": "RolePermissions",
+      "Exists": true,
+      "ApproximateRows": 0
+    },
+    {
+      "TableName": "UserAccountStatusHistories",
+      "Exists": true,
+      "ApproximateRows": 0
+    }
+  ],
+  "ActualObjectCounts": {
+    "Tables": 50,
+    "Columns": 644,
+    "Key": 52,
+    "ForeignKey": 81,
+    "Index": 114,
+    "Check": 18,
+    "Default": 115,
+    "Modules": 0
+  }
+}

@@ -1,0 +1,238 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="69958a1e-a72f-402a-ac9a-664d68b691d0" name="Admin@DUXGN 2026-10-23 21:43:17" runUser="DUXGN\Admin" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-10-23T21:43:17.0869105+07:00" queuing="2026-10-23T21:43:17.0869109+07:00" start="2026-10-23T21:43:13.9283353+07:00" finish="2026-10-23T21:43:18.5985821+07:00" />
+  <TestSettings name="default" id="aec88dca-07a2-4488-b6c5-4ac95f7cd126">
+    <Deployment runDeploymentRoot="Admin_DUXGN_2026-10-23_21_43_17" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="05e49a2e-a8aa-4ad9-ba44-2c1b3a670d3b" testId="ea84097a-c4eb-133a-9c24-78b765a6ab2f" testName="SqlServerRehearsalTests.BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint" computerName="DUXGN" duration="00:00:00.0519487" startTime="2026-10-23T21:43:17.9962221+07:00" endTime="2026-10-23T21:43:17.9962223+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="05e49a2e-a8aa-4ad9-ba44-2c1b3a670d3b" />
+    <UnitTestResult executionId="dcb4cf63-b71f-46fa-9e12-3e79664bc466" testId="8c995113-2a77-358d-796c-9cfee6ed32bb" testName="SqlServerRehearsalTests.ContractSqlMaxPreservesLongTextWhileBackendStillRejectsMoreThan4000" computerName="DUXGN" duration="00:00:00.0267864" startTime="2026-10-23T21:43:18.0234595+07:00" endTime="2026-10-23T21:43:18.0234595+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dcb4cf63-b71f-46fa-9e12-3e79664bc466" />
+    <UnitTestResult executionId="b394ef19-bbdd-4d73-b01d-c90bbbb03d2e" testId="08c05cf8-7416-ba76-c611-44149c9fbc63" testName="SqlServerRehearsalTests.UndefinedRepeatPatternsRejectedByBackendAndSql(pattern: 4)" computerName="DUXGN" duration="00:00:02.1419521" startTime="2026-10-23T21:43:16.5751289+07:00" endTime="2026-10-23T21:43:16.5751473+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b394ef19-bbdd-4d73-b01d-c90bbbb03d2e" />
+    <UnitTestResult executionId="926b4790-9ad7-4fde-a568-66b88759136d" testId="9d7c653e-6dd8-63a8-c49e-cbad8d00eaab" testName="SqlServerRehearsalTests.RowVersionRejectsStaleWriterAcrossTwoConnections" computerName="DUXGN" duration="00:00:00.0382496" startTime="2026-10-23T21:43:18.4337116+07:00" endTime="2026-10-23T21:43:18.4337119+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="926b4790-9ad7-4fde-a568-66b88759136d" />
+    <UnitTestResult executionId="6d7f0519-1515-4776-84e6-041b590812be" testId="7fdb99b0-2d6f-c105-9372-3619737e6064" testName="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CareTaskTemplates&quot;, column: &quot;Title&quot;, oldLimit: 200, newLimit: 400, nullable: False)" computerName="DUXGN" duration="00:00:00.0796221" startTime="2026-10-23T21:43:17.1785645+07:00" endTime="2026-10-23T21:43:17.1785646+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6d7f0519-1515-4776-84e6-041b590812be" />
+    <UnitTestResult executionId="dfb87162-e78d-48ac-9f73-938448b88113" testId="d5d8b460-a5b8-1363-47d5-df5b4c05fcfd" testName="SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(pattern: -1)" computerName="DUXGN" duration="00:00:00.0415738" startTime="2026-10-23T21:43:18.3183817+07:00" endTime="2026-10-23T21:43:18.3183819+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dfb87162-e78d-48ac-9f73-938448b88113">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Equal() Failure: Values differ&#xD;
+Expected: 8115&#xD;
+Actual:   220</Message>
+          <StackTrace>   at SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(Int32 pattern) in D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\RepeatPatternWorkflowTests.cs:line 94&#xD;
+   at SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(Int32 pattern) in D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\RepeatPatternWorkflowTests.cs:line 94&#xD;
+   at SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(Int32 pattern) in D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\RepeatPatternWorkflowTests.cs:line 94&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="ad481830-c07e-4ef0-a16f-402db9768a66" testId="e98fe4d7-8b3e-d5a6-f383-02dd29f8bcc0" testName="SqlServerRehearsalTests.ConcurrentAndRepeatedPayOsCallbacksActivateOnlyOnce" computerName="DUXGN" duration="00:00:00.3382257" startTime="2026-10-23T21:43:17.8829956+07:00" endTime="2026-10-23T21:43:17.8829958+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ad481830-c07e-4ef0-a16f-402db9768a66" />
+    <UnitTestResult executionId="314a16dc-26a7-4d27-b333-8c8c032cfea7" testId="2fe67f0c-1e19-a746-4660-e2be9213b6ae" testName="SqlServerRehearsalTests.CreateReadAndScheduleEachValidPatternThroughControllerAndRealRepository(pattern: 3, expectedCount: 2)" computerName="DUXGN" duration="00:00:00.1933899" startTime="2026-10-23T21:43:17.3724017+07:00" endTime="2026-10-23T21:43:17.3724019+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="314a16dc-26a7-4d27-b333-8c8c032cfea7" />
+    <UnitTestResult executionId="f5b13e92-a78a-4956-8a39-3d901104fa61" testId="f9c785aa-daf3-d4ea-c598-2428afe44b57" testName="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CustomerSupportRequests&quot;, column: &quot;RelatedEntityType&quot;, oldLimit: 50, newLimit: 100, nullable: True)" computerName="DUXGN" duration="00:00:00.0312113" startTime="2026-10-23T21:43:16.8199457+07:00" endTime="2026-10-23T21:43:16.8199458+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f5b13e92-a78a-4956-8a39-3d901104fa61" />
+    <UnitTestResult executionId="85c39418-4b36-478a-ab4d-ffd6259446a6" testId="cd5859ec-6517-3504-dd3e-47c3be2238b6" testName="SqlServerRehearsalTests.UpdateDailyToWeeklyPreservesCompletedWorkAndRegeneratesPendingSchedule" computerName="DUXGN" duration="00:00:00.1453461" startTime="2026-10-23T21:43:18.1691106+07:00" endTime="2026-10-23T21:43:18.1691111+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="85c39418-4b36-478a-ab4d-ffd6259446a6" />
+    <UnitTestResult executionId="73d42e05-6b5a-4b27-89fe-9231c6027778" testId="5f95fc79-a622-d558-c6b7-eb4b3d79f289" testName="SqlServerRehearsalTests.CreateReadAndScheduleEachValidPatternThroughControllerAndRealRepository(pattern: 1, expectedCount: 1)" computerName="DUXGN" duration="00:00:00.1104492" startTime="2026-10-23T21:43:17.4831209+07:00" endTime="2026-10-23T21:43:17.4831210+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="73d42e05-6b5a-4b27-89fe-9231c6027778" />
+    <UnitTestResult executionId="5dbffd9d-8c2a-4206-ac6b-7e030b558b15" testId="395ba98a-f026-3f79-d770-f156d3953b12" testName="SqlServerRehearsalTests.WeeklyRequiresSelectedDaysAndOnceRequiresSingleDate" computerName="DUXGN" duration="00:00:00.0605622" startTime="2026-10-23T21:43:18.4946419+07:00" endTime="2026-10-23T21:43:18.4946421+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5dbffd9d-8c2a-4206-ac6b-7e030b558b15" />
+    <UnitTestResult executionId="2d80e28d-4de7-4bdf-98ae-4c8283d37452" testId="311286d9-625e-f13f-5427-7e311cb0f67b" testName="SqlServerRehearsalTests.UndefinedRepeatPatternsRejectedByBackendAndSql(pattern: 255)" computerName="DUXGN" duration="00:00:00.1163104" startTime="2026-10-23T21:43:16.6914484+07:00" endTime="2026-10-23T21:43:16.6914485+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2d80e28d-4de7-4bdf-98ae-4c8283d37452" />
+    <UnitTestResult executionId="94e77d95-804d-4637-bb0d-a5e424b6714f" testId="2d4503bb-c796-a2ae-984a-a719b0fb33d3" testName="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CustomerSupportRequests&quot;, column: &quot;Category&quot;, oldLimit: 50, newLimit: 100, nullable: False)" computerName="DUXGN" duration="00:00:00.0722544" startTime="2026-10-23T21:43:17.0167511+07:00" endTime="2026-10-23T21:43:17.0167514+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="94e77d95-804d-4637-bb0d-a5e424b6714f" />
+    <UnitTestResult executionId="e4993ab5-f0ac-4881-b170-2e696eafe196" testId="83d722ba-db97-ffe6-e60e-ff34490995bc" testName="SqlServerRehearsalTests.WrongAmountCannotActivateSubscription" computerName="DUXGN" duration="00:00:00.0314802" startTime="2026-10-23T21:43:18.2653403+07:00" endTime="2026-10-23T21:43:18.2653405+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e4993ab5-f0ac-4881-b170-2e696eafe196" />
+    <UnitTestResult executionId="567e5e73-40af-4b36-bebe-0e20f620b89f" testId="06fc2a84-bf66-3588-80fb-38448beebb45" testName="SqlServerRehearsalTests.BothFinancialUniqueIndexesRejectDuplicates" computerName="DUXGN" duration="00:00:00.0604542" startTime="2026-10-23T21:43:17.9438379+07:00" endTime="2026-10-23T21:43:17.9438381+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="567e5e73-40af-4b36-bebe-0e20f620b89f" />
+    <UnitTestResult executionId="34139b44-4ed3-4c89-be96-8ffe704b2d17" testId="782738f5-84a3-605c-1184-271ec6fe7ab7" testName="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CareTaskEvidences&quot;, column: &quot;FileName&quot;, oldLimit: 255, newLimit: 510, nullable: False)" computerName="DUXGN" duration="00:00:00.0202425" startTime="2026-10-23T21:43:17.0594608+07:00" endTime="2026-10-23T21:43:17.0594609+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="34139b44-4ed3-4c89-be96-8ffe704b2d17" />
+    <UnitTestResult executionId="bfdee4d7-f28d-40a2-9790-b2932158e115" testId="d78622af-fc4b-dfa1-c4e7-c8bcfeb20363" testName="SqlServerRehearsalTests.TimePrecisionRoundTripsAndTimeRangeCheckRemainsTrusted" computerName="DUXGN" duration="00:00:00.0640648" startTime="2026-10-23T21:43:18.2334877+07:00" endTime="2026-10-23T21:43:18.2334879+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bfdee4d7-f28d-40a2-9790-b2932158e115" />
+    <UnitTestResult executionId="b95951b1-7d7f-4f51-8350-e21c04624632" testId="bc73098d-ea62-9c05-186a-f2131cc03554" testName="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CareTaskTemplates&quot;, column: &quot;Description&quot;, oldLimit: 1000, newLimit: 2000, nullable: True)" computerName="DUXGN" duration="00:00:00.0217698" startTime="2026-10-23T21:43:17.0388115+07:00" endTime="2026-10-23T21:43:17.0388117+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b95951b1-7d7f-4f51-8350-e21c04624632" />
+    <UnitTestResult executionId="138f9376-b1df-40b4-9f37-e34273e999a2" testId="f7552cff-0c26-24de-0c03-6c105d6e2563" testName="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CareTaskStatusHistories&quot;, column: &quot;Note&quot;, oldLimit: 1000, newLimit: 2000, nullable: True)" computerName="DUXGN" duration="00:00:00.1014062" startTime="2026-10-23T21:43:16.9440919+07:00" endTime="2026-10-23T21:43:16.9440925+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="138f9376-b1df-40b4-9f37-e34273e999a2" />
+    <UnitTestResult executionId="c2b05b7f-1066-44d4-a80c-7f77cd1b9d72" testId="99af54fb-e16d-7ac3-ea1c-0635e98bfe69" testName="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CareTaskOccurrences&quot;, column: &quot;CompletionNote&quot;, oldLimit: 1000, newLimit: 2000, nullable: True)" computerName="DUXGN" duration="00:00:00.0219024" startTime="2026-10-23T21:43:16.8421770+07:00" endTime="2026-10-23T21:43:16.8421771+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c2b05b7f-1066-44d4-a80c-7f77cd1b9d72" />
+    <UnitTestResult executionId="16a9aff4-db10-47a4-b8e8-34dbb3b6b87f" testId="9a4c44fd-49e4-4616-bc25-2248cf844870" testName="SqlServerRehearsalTests.FailedExplicitTransactionRollsBackWithoutDeletingExistingRows" computerName="DUXGN" duration="00:00:00.0240764" startTime="2026-10-23T21:43:18.5191467+07:00" endTime="2026-10-23T21:43:18.5191467+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="16a9aff4-db10-47a4-b8e8-34dbb3b6b87f" />
+    <UnitTestResult executionId="ffa9f394-4db4-43c8-b33f-a0eff026fec9" testId="23598bf4-440d-88dc-7ef9-9b6165746a71" testName="SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(pattern: 256)" computerName="DUXGN" duration="00:00:00.0101975" startTime="2026-10-23T21:43:18.3258937+07:00" endTime="2026-10-23T21:43:18.3258938+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ffa9f394-4db4-43c8-b33f-a0eff026fec9">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Equal() Failure: Values differ&#xD;
+Expected: 8115&#xD;
+Actual:   220</Message>
+          <StackTrace>   at SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(Int32 pattern) in D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\RepeatPatternWorkflowTests.cs:line 94&#xD;
+   at SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(Int32 pattern) in D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\RepeatPatternWorkflowTests.cs:line 94&#xD;
+   at SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(Int32 pattern) in D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\RepeatPatternWorkflowTests.cs:line 94&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="398ff09b-e039-423a-8119-3cc48c585b83" testId="dfcd81f1-4f59-d645-fd77-80e9b2c90d99" testName="SqlServerRehearsalTests.UndefinedRepeatPatternsRejectedByBackendAndSql(pattern: 0)" computerName="DUXGN" duration="00:00:00.0957594" startTime="2026-10-23T21:43:16.7874657+07:00" endTime="2026-10-23T21:43:16.7874658+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="398ff09b-e039-423a-8119-3cc48c585b83" />
+    <UnitTestResult executionId="73862aa8-8bdc-44e0-8be5-2547c31306ae" testId="a5be831b-2b75-0a24-1c43-e6e0402150ed" testName="SqlServerRehearsalTests.CreateReadAndScheduleEachValidPatternThroughControllerAndRealRepository(pattern: 2, expectedCount: 7)" computerName="DUXGN" duration="00:00:00.0608470" startTime="2026-10-23T21:43:17.5444443+07:00" endTime="2026-10-23T21:43:17.5444444+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="73862aa8-8bdc-44e0-8be5-2547c31306ae" />
+    <UnitTestResult executionId="1810c737-874f-464c-b3f9-e986ff3d3145" testId="37224558-865b-ada2-8025-581ff501513b" testName="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CustomerSupportRequests&quot;, column: &quot;Subject&quot;, oldLimit: 200, newLimit: 400, nullable: False)" computerName="DUXGN" duration="00:00:00.0387413" startTime="2026-10-23T21:43:17.0986023+07:00" endTime="2026-10-23T21:43:17.0986025+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1810c737-874f-464c-b3f9-e986ff3d3145" />
+    <UnitTestResult executionId="bbf61c72-f52a-426b-a7c0-a72a0e82ab3c" testId="bc72f28d-0e58-d8da-c846-21eb086568e2" testName="SqlServerRehearsalTests.CassoCallbackActivatesOnceAndPreservesProvider" computerName="DUXGN" duration="00:00:00.0692419" startTime="2026-10-23T21:43:18.3949338+07:00" endTime="2026-10-23T21:43:18.3949342+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bbf61c72-f52a-426b-a7c0-a72a0e82ab3c" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="SqlServerRehearsalTests.WeeklyRequiresSelectedDaysAndOnceRequiresSingleDate" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="395ba98a-f026-3f79-d770-f156d3953b12">
+      <Execution id="5dbffd9d-8c2a-4206-ac6b-7e030b558b15" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="WeeklyRequiresSelectedDaysAndOnceRequiresSingleDate" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.ContractSqlMaxPreservesLongTextWhileBackendStillRejectsMoreThan4000" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="8c995113-2a77-358d-796c-9cfee6ed32bb">
+      <Execution id="dcb4cf63-b71f-46fa-9e12-3e79664bc466" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="ContractSqlMaxPreservesLongTextWhileBackendStillRejectsMoreThan4000" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CareTaskOccurrences&quot;, column: &quot;CompletionNote&quot;, oldLimit: 1000, newLimit: 2000, nullable: True)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="99af54fb-e16d-7ac3-ea1c-0635e98bfe69">
+      <Execution id="c2b05b7f-1066-44d4-a80c-7f77cd1b9d72" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CustomerSupportRequests&quot;, column: &quot;Category&quot;, oldLimit: 50, newLimit: 100, nullable: False)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="2d4503bb-c796-a2ae-984a-a719b0fb33d3">
+      <Execution id="94e77d95-804d-4637-bb0d-a5e424b6714f" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.UndefinedRepeatPatternsRejectedByBackendAndSql(pattern: 4)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="08c05cf8-7416-ba76-c611-44149c9fbc63">
+      <Execution id="b394ef19-bbdd-4d73-b01d-c90bbbb03d2e" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="UndefinedRepeatPatternsRejectedByBackendAndSql" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.FailedExplicitTransactionRollsBackWithoutDeletingExistingRows" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="9a4c44fd-49e4-4616-bc25-2248cf844870">
+      <Execution id="16a9aff4-db10-47a4-b8e8-34dbb3b6b87f" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="FailedExplicitTransactionRollsBackWithoutDeletingExistingRows" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.CassoCallbackActivatesOnceAndPreservesProvider" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="bc72f28d-0e58-d8da-c846-21eb086568e2">
+      <Execution id="bbf61c72-f52a-426b-a7c0-a72a0e82ab3c" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="CassoCallbackActivatesOnceAndPreservesProvider" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(pattern: -1)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="d5d8b460-a5b8-1363-47d5-df5b4c05fcfd">
+      <Execution id="dfb87162-e78d-48ac-9f73-938448b88113" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="ValuesOutsideByteRangeRejectedByJsonAndSql" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(pattern: 256)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="23598bf4-440d-88dc-7ef9-9b6165746a71">
+      <Execution id="ffa9f394-4db4-43c8-b33f-a0eff026fec9" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="ValuesOutsideByteRangeRejectedByJsonAndSql" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.CreateReadAndScheduleEachValidPatternThroughControllerAndRealRepository(pattern: 3, expectedCount: 2)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="2fe67f0c-1e19-a746-4660-e2be9213b6ae">
+      <Execution id="314a16dc-26a7-4d27-b333-8c8c032cfea7" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="CreateReadAndScheduleEachValidPatternThroughControllerAndRealRepository" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CustomerSupportRequests&quot;, column: &quot;Subject&quot;, oldLimit: 200, newLimit: 400, nullable: False)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="37224558-865b-ada2-8025-581ff501513b">
+      <Execution id="1810c737-874f-464c-b3f9-e986ff3d3145" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CareTaskEvidences&quot;, column: &quot;FileName&quot;, oldLimit: 255, newLimit: 510, nullable: False)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="782738f5-84a3-605c-1184-271ec6fe7ab7">
+      <Execution id="34139b44-4ed3-4c89-be96-8ffe704b2d17" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CareTaskTemplates&quot;, column: &quot;Title&quot;, oldLimit: 200, newLimit: 400, nullable: False)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="7fdb99b0-2d6f-c105-9372-3619737e6064">
+      <Execution id="6d7f0519-1515-4776-84e6-041b590812be" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.UndefinedRepeatPatternsRejectedByBackendAndSql(pattern: 255)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="311286d9-625e-f13f-5427-7e311cb0f67b">
+      <Execution id="2d80e28d-4de7-4bdf-98ae-4c8283d37452" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="UndefinedRepeatPatternsRejectedByBackendAndSql" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.RowVersionRejectsStaleWriterAcrossTwoConnections" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="9d7c653e-6dd8-63a8-c49e-cbad8d00eaab">
+      <Execution id="926b4790-9ad7-4fde-a568-66b88759136d" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="RowVersionRejectsStaleWriterAcrossTwoConnections" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CustomerSupportRequests&quot;, column: &quot;RelatedEntityType&quot;, oldLimit: 50, newLimit: 100, nullable: True)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="f9c785aa-daf3-d4ea-c598-2428afe44b57">
+      <Execution id="f5b13e92-a78a-4956-8a39-3d901104fa61" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.UpdateDailyToWeeklyPreservesCompletedWorkAndRegeneratesPendingSchedule" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="cd5859ec-6517-3504-dd3e-47c3be2238b6">
+      <Execution id="85c39418-4b36-478a-ab4d-ffd6259446a6" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="UpdateDailyToWeeklyPreservesCompletedWorkAndRegeneratesPendingSchedule" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.CreateReadAndScheduleEachValidPatternThroughControllerAndRealRepository(pattern: 2, expectedCount: 7)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="a5be831b-2b75-0a24-1c43-e6e0402150ed">
+      <Execution id="73862aa8-8bdc-44e0-8be5-2547c31306ae" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="CreateReadAndScheduleEachValidPatternThroughControllerAndRealRepository" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.WrongAmountCannotActivateSubscription" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="83d722ba-db97-ffe6-e60e-ff34490995bc">
+      <Execution id="e4993ab5-f0ac-4881-b170-2e696eafe196" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="WrongAmountCannotActivateSubscription" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.TimePrecisionRoundTripsAndTimeRangeCheckRemainsTrusted" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="d78622af-fc4b-dfa1-c4e7-c8bcfeb20363">
+      <Execution id="bfdee4d7-f28d-40a2-9790-b2932158e115" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="TimePrecisionRoundTripsAndTimeRangeCheckRemainsTrusted" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.BothFinancialUniqueIndexesRejectDuplicates" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="06fc2a84-bf66-3588-80fb-38448beebb45">
+      <Execution id="567e5e73-40af-4b36-bebe-0e20f620b89f" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="BothFinancialUniqueIndexesRejectDuplicates" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.ConcurrentAndRepeatedPayOsCallbacksActivateOnlyOnce" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="e98fe4d7-8b3e-d5a6-f383-02dd29f8bcc0">
+      <Execution id="ad481830-c07e-4ef0-a16f-402db9768a66" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="ConcurrentAndRepeatedPayOsCallbacksActivateOnlyOnce" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CareTaskTemplates&quot;, column: &quot;Description&quot;, oldLimit: 1000, newLimit: 2000, nullable: True)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="bc73098d-ea62-9c05-186a-f2131cc03554">
+      <Execution id="b95951b1-7d7f-4f51-8350-e21c04624632" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow(table: &quot;CareTaskStatusHistories&quot;, column: &quot;Note&quot;, oldLimit: 1000, newLimit: 2000, nullable: True)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="f7552cff-0c26-24de-0c03-6c105d6e2563">
+      <Execution id="138f9376-b1df-40b4-9f37-e34273e999a2" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="WidenedColumnsAcceptUnicodeBoundariesAndRejectOverflow" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="ea84097a-c4eb-133a-9c24-78b765a6ab2f">
+      <Execution id="05e49a2e-a8aa-4ad9-ba44-2c1b3a670d3b" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="BackendWeeklyRepeatPatternMustBeAcceptedBySqlConstraint" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.CreateReadAndScheduleEachValidPatternThroughControllerAndRealRepository(pattern: 1, expectedCount: 1)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="5f95fc79-a622-d558-c6b7-eb4b3d79f289">
+      <Execution id="73d42e05-6b5a-4b27-89fe-9231c6027778" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="CreateReadAndScheduleEachValidPatternThroughControllerAndRealRepository" />
+    </UnitTest>
+    <UnitTest name="SqlServerRehearsalTests.UndefinedRepeatPatternsRejectedByBackendAndSql(pattern: 0)" storage="d:\carenestwork\sep490g-dungvt-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\debug\net9.0\carenest.rehearsal.tests.dll" id="dfcd81f1-4f59-d645-fd77-80e9b2c90d99">
+      <Execution id="398ff09b-e039-423a-8119-3cc48c585b83" />
+      <TestMethod codeBase="D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\bin\Debug\net9.0\CareNest.Rehearsal.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SqlServerRehearsalTests" name="UndefinedRepeatPatternsRejectedByBackendAndSql" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="ea84097a-c4eb-133a-9c24-78b765a6ab2f" executionId="05e49a2e-a8aa-4ad9-ba44-2c1b3a670d3b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8c995113-2a77-358d-796c-9cfee6ed32bb" executionId="dcb4cf63-b71f-46fa-9e12-3e79664bc466" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="08c05cf8-7416-ba76-c611-44149c9fbc63" executionId="b394ef19-bbdd-4d73-b01d-c90bbbb03d2e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9d7c653e-6dd8-63a8-c49e-cbad8d00eaab" executionId="926b4790-9ad7-4fde-a568-66b88759136d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7fdb99b0-2d6f-c105-9372-3619737e6064" executionId="6d7f0519-1515-4776-84e6-041b590812be" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d5d8b460-a5b8-1363-47d5-df5b4c05fcfd" executionId="dfb87162-e78d-48ac-9f73-938448b88113" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e98fe4d7-8b3e-d5a6-f383-02dd29f8bcc0" executionId="ad481830-c07e-4ef0-a16f-402db9768a66" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2fe67f0c-1e19-a746-4660-e2be9213b6ae" executionId="314a16dc-26a7-4d27-b333-8c8c032cfea7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f9c785aa-daf3-d4ea-c598-2428afe44b57" executionId="f5b13e92-a78a-4956-8a39-3d901104fa61" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cd5859ec-6517-3504-dd3e-47c3be2238b6" executionId="85c39418-4b36-478a-ab4d-ffd6259446a6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5f95fc79-a622-d558-c6b7-eb4b3d79f289" executionId="73d42e05-6b5a-4b27-89fe-9231c6027778" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="395ba98a-f026-3f79-d770-f156d3953b12" executionId="5dbffd9d-8c2a-4206-ac6b-7e030b558b15" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="311286d9-625e-f13f-5427-7e311cb0f67b" executionId="2d80e28d-4de7-4bdf-98ae-4c8283d37452" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2d4503bb-c796-a2ae-984a-a719b0fb33d3" executionId="94e77d95-804d-4637-bb0d-a5e424b6714f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="83d722ba-db97-ffe6-e60e-ff34490995bc" executionId="e4993ab5-f0ac-4881-b170-2e696eafe196" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="06fc2a84-bf66-3588-80fb-38448beebb45" executionId="567e5e73-40af-4b36-bebe-0e20f620b89f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="782738f5-84a3-605c-1184-271ec6fe7ab7" executionId="34139b44-4ed3-4c89-be96-8ffe704b2d17" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d78622af-fc4b-dfa1-c4e7-c8bcfeb20363" executionId="bfdee4d7-f28d-40a2-9790-b2932158e115" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bc73098d-ea62-9c05-186a-f2131cc03554" executionId="b95951b1-7d7f-4f51-8350-e21c04624632" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f7552cff-0c26-24de-0c03-6c105d6e2563" executionId="138f9376-b1df-40b4-9f37-e34273e999a2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="99af54fb-e16d-7ac3-ea1c-0635e98bfe69" executionId="c2b05b7f-1066-44d4-a80c-7f77cd1b9d72" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9a4c44fd-49e4-4616-bc25-2248cf844870" executionId="16a9aff4-db10-47a4-b8e8-34dbb3b6b87f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="23598bf4-440d-88dc-7ef9-9b6165746a71" executionId="ffa9f394-4db4-43c8-b33f-a0eff026fec9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dfcd81f1-4f59-d645-fd77-80e9b2c90d99" executionId="398ff09b-e039-423a-8119-3cc48c585b83" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a5be831b-2b75-0a24-1c43-e6e0402150ed" executionId="73862aa8-8bdc-44e0-8be5-2547c31306ae" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="37224558-865b-ada2-8025-581ff501513b" executionId="1810c737-874f-464c-b3f9-e986ff3d3145" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bc72f28d-0e58-d8da-c846-21eb086568e2" executionId="bbf61c72-f52a-426b-a7c0-a72a0e82ab3c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="27" executed="27" passed="25" failed="2" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 9.0.13)&#xD;
+[xUnit.net 00:00:00.07]   Discovering: CareNest.Rehearsal.Tests&#xD;
+[xUnit.net 00:00:00.13]   Discovered:  CareNest.Rehearsal.Tests&#xD;
+[xUnit.net 00:00:00.13]   Starting:    CareNest.Rehearsal.Tests&#xD;
+[xUnit.net 00:00:04.05]       Assert.Equal() Failure: Values differ&#xD;
+[xUnit.net 00:00:04.05]       Expected: 8115&#xD;
+[xUnit.net 00:00:04.05]       Actual:   220&#xD;
+[xUnit.net 00:00:04.05]       Stack Trace:&#xD;
+[xUnit.net 00:00:04.05]         D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\RepeatPatternWorkflowTests.cs(94,0): at SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(Int32 pattern)&#xD;
+[xUnit.net 00:00:04.05]         D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\RepeatPatternWorkflowTests.cs(94,0): at SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(Int32 pattern)&#xD;
+[xUnit.net 00:00:04.05]         D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\RepeatPatternWorkflowTests.cs(94,0): at SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(Int32 pattern)&#xD;
+[xUnit.net 00:00:04.05]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:04.06]       Assert.Equal() Failure: Values differ&#xD;
+[xUnit.net 00:00:04.06]       Expected: 8115&#xD;
+[xUnit.net 00:00:04.06]       Actual:   220&#xD;
+[xUnit.net 00:00:04.06]       Stack Trace:&#xD;
+[xUnit.net 00:00:04.06]         D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\RepeatPatternWorkflowTests.cs(94,0): at SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(Int32 pattern)&#xD;
+[xUnit.net 00:00:04.06]         D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\RepeatPatternWorkflowTests.cs(94,0): at SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(Int32 pattern)&#xD;
+[xUnit.net 00:00:04.06]         D:\CareNestWork\SEP490G-DungVT-clean\docs\database-review-20261023\rehearsal\integration-tests\RepeatPatternWorkflowTests.cs(94,0): at SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(Int32 pattern)&#xD;
+[xUnit.net 00:00:04.06]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:04.25]   Finished:    CareNest.Rehearsal.Tests&#xD;
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="DUXGN" outcome="Error" timestamp="2026-10-23T21:43:18.3164066+07:00">
+        <Text>[xUnit.net 00:00:04.05]     SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(pattern: -1) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="DUXGN" outcome="Error" timestamp="2026-10-23T21:43:18.3257651+07:00">
+        <Text>[xUnit.net 00:00:04.06]     SqlServerRehearsalTests.ValuesOutsideByteRangeRejectedByJsonAndSql(pattern: 256) [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>
