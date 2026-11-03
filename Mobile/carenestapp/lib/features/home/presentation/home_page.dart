@@ -107,6 +107,14 @@ class _HomePageState extends State<HomePage> {
     ).showSnackBar(SnackBar(content: Text('$feature đang được hoàn thiện.')));
   }
 
+  void _handleAccountAction(String feature) {
+    if (feature == 'Tin nhắn') {
+      Navigator.of(context).pushNamed('/messages', arguments: widget.user);
+      return;
+    }
+    _showComingSoon(feature);
+  }
+
   Future<void> _logout() async {
     await _authService.logout();
     if (!mounted) return;
@@ -144,7 +152,7 @@ class _HomePageState extends State<HomePage> {
               onFindJobs: widget.user == null ? _openLogin : _openJobs,
               onOpenFaq: _openFaq,
               onLogout: _logout,
-              onAccountAction: _showComingSoon,
+              onAccountAction: _handleAccountAction,
               onNavigate: (section) {
                 if (section == _HomeSection.caregivers) {
                   _openCaregivers();

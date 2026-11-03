@@ -9,6 +9,7 @@ import 'features/caregivers/presentation/caregiver_discovery_page.dart';
 import 'features/faq/presentation/faq_page.dart';
 import 'features/home/presentation/home_page.dart';
 import 'features/jobs/presentation/jobs_page.dart';
+import 'features/messages/presentation/messages_page.dart';
 import 'features/moderator/presentation/moderator_shell.dart';
 
 void main() {
@@ -86,6 +87,19 @@ class CareNestApp extends StatelessWidget {
         _SessionRoute(
           initialUser: user,
           builder: (sessionUser) => FaqPage(user: sessionUser),
+        ),
+      );
+    }
+    if (uri.path == '/messages') {
+      return _pageRoute(
+        settings,
+        _SessionRoute(
+          initialUser: user,
+          requireUser: true,
+          builder: (sessionUser) => MessagesPage(
+            user: sessionUser!,
+            initialConversationId: uri.queryParameters['conversationId'],
+          ),
         ),
       );
     }
