@@ -1,0 +1,414 @@
+[
+  {
+    "id": "AUD-PRIV-01",
+    "severity": "CRITICAL",
+    "module": "Public profile",
+    "status": "CONFIRMED: runtime + regression FAIL",
+    "title": "Anonymous public profile exposes private elder-care data",
+    "locations": [
+      {
+        "file": "Backend/CareNest_API/Services/ProfileService.cs",
+        "line": 53
+      }
+    ],
+    "evidence": "PUBLIC_PROFILE_PRIVACY_CHECK.json: anonymous HTTP 200 includes email, dateOfBirth, elders and private care-field names; no private values retained. AuditPublicProfilePrivacyTests fails. ProfileController.cs has AllowAnonymous on public/{userId}.",
+    "reproduce": "Use only a seed account ID: GET /api/Profile/public/<seed-family-id> without Authorization. Inspect field presence, not actual private contents.",
+    "impact": "Anyone knowing a profile user ID can receive private family/elder care data. No access to non-test profiles was attempted.",
+    "fix": "Use a dedicated public DTO with an explicit field whitelist; restrict family/elder details to owner or an explicitly authorized relationship. Add anonymous/other-user/owner tests before reopening the endpoint."
+  },
+  {
+    "id": "AUD-AUTH-01",
+    "severity": "HIGH",
+    "module": "Password reset/change",
+    "status": "CONFIRMED: regression FAIL",
+    "title": "Password updates do not revoke issued sessions",
+    "locations": [
+      {
+        "file": "Backend/CareNest_API/Services/AuthService.cs",
+        "line": 455
+      }
+    ],
+    "evidence": "UpdatePasswordAsync saves PasswordHash only. Both ChangePasswordAsync and ResetPasswordAsync call it. PasswordResetMustRevokePreviouslyIssuedSessions fails (0 revocations).",
+    "reproduce": "Run AuditAuthenticationRegressionTests; all repositories/OTP/user data are in memory. No real password was changed.",
+    "impact": "Previously issued refresh/access sessions can remain usable after a password reset or change.",
+    "fix": "Update the password and revoke relevant sessions atomically; cover both change-password and reset-password with real JWT middleware integration tests."
+  },
+  {
+    "id": "AUD-AUTH-02",
+    "severity": "HIGH",
+    "module": "Email verification/account status",
+    "status": "CONFIRMED: two regression cases FAIL",
+    "title": "Valid verification OTP can reactivate disabled or banned accounts",
+    "locations": [
+      {
+        "file": "Backend/CareNest_API/Services/AuthService.cs",
+        "line": 269
+      }
+    ],
+    "evidence": "The method accepts a validated OTP and unconditionally sets Status=Active. In-memory cases status 2 and 4 become 1.",
+    "reproduce": "Model a pending OTP issued before an administrative ban/deactivation, then verify it. Run the two audit theory cases; no real OTP/email used.",
+    "impact": "Administrative account restrictions can be undone while a previously issued verification OTP remains valid.",
+    "fix": "Require an allowed pending verification state and OTP ownership; do not transition banned/inactive accounts through public email verification."
+  },
+  {
+    "id": "AUD-AUTH-03",
+    "severity": "HIGH",
+    "module": "Flutter logout",
+    "status": "CONFIRMED: source + runtime COUNT",
+    "title": "Flutter logout clears local storage but leaves server session active",
+    "locations": [
+      {
+        "file": "Mobile/carenestapp/lib/features/auth/data/auth_service.dart",
+        "line": 18
+      }
+    ],
+    "evidence": "FLUTTER_LOGOUT_CHECK.json: active seed server sessions 1 before and 1 after UI logout; UI is logged out. Backend API logout separately correctly revokes sessions.",
+    "reproduce": "Log in with a seed account, count active seed sessions using read-only SQL, click Flutter logout, count again. No token values read.",
+    "impact": "A copied token/session is not revoked by Flutter logout. The local UI state gives stronger assurance than the server state.",
+    "fix": "Call the existing Backend logout endpoint with the current refresh token and then clear local state; handle network failure explicitly. Audit sessions were subsequently revoked through normal Auth API."
+  },
+  {
+    "id": "AUD-RUN-01",
+    "severity": "HIGH",
+    "module": "Azure storage/DI/background tasks",
+    "status": "CONFIRMED: two authenticated HTTP 500",
+    "title": "Missing optional Development Blob configuration breaks read-only modules",
+    "locations": [
+      {
+        "file": "Backend/CareNest_API/Program.cs",
+        "line": 32
+      }
+    ],
+    "evidence": "RUNTIME_API_RESULTS.json: Family GET /api/care-tasks/family/contracts and Caregiver GET /api/caregiver-verifications/me return 500 with Azure configuration error. CareTaskService eagerly depends on storage; hosted task services resolve the same graph.",
+    "reproduce": "With current Development settings, use existing seed roles to GET those endpoints. No upload or task change is needed.",
+    "impact": "Care-task and verification reads fail even when no file is uploaded; related background workers repeatedly log errors. Database health 200 does not reflect this readiness failure.",
+    "fix": "Provide valid private test storage or separate storage-dependent operations behind an explicit unavailable capability; add startup/readiness checks and read-endpoint DI tests. Do not use publicly readable fake storage for private evidence."
+  },
+  {
+    "id": "AUD-SUB-01",
+    "severity": "HIGH",
+    "module": "Subscription configuration",
+    "status": "CONFIRMED: database read + source",
+    "title": "Both active paid plans map to Unknown target role",
+    "locations": [
+      {
+        "file": "Backend/CareNest_API/Services/SubscriptionService.cs",
+        "line": 64
+      }
+    ],
+    "evidence": "DATABASE_METADATA.json contains two active plans with legacy contactLimit/featured-only Features. Neither has targetRole/code/structured benefits; names and descriptions do not resolve Family/Caregiver. Filtering excludes both.",
+    "reproduce": "Read active SubscriptionPlans metadata and follow mapPlan -> inferTargetRole -> getContext role filter. No plan data was edited.",
+    "impact": "Paid plans do not appear for either supported public role; the UI configuration warning is accurate, not a network failure.",
+    "fix": "Prepare and review explicit per-role plan metadata through existing management paths or an approved data correction; keep existing subscription/transaction associations intact."
+  },
+  {
+    "id": "AUD-WEB-01",
+    "severity": "HIGH",
+    "module": "ASP.NET Subscription integration",
+    "status": "CONFIRMED: source + runtime 404",
+    "title": "ASP.NET Subscription controller still uses root legacy API paths",
+    "locations": [
+      {
+        "file": "UI/CareNest_Web/Controllers/SubscriptionsController.cs",
+        "line": 13
+      }
+    ],
+    "evidence": "Controller sends plans, me, history, transactions, create-payment, payment-status/{id}, mark-transferred/{id} to API root. Actual routes are /api/subscriptions/*. WEB_SUBSCRIPTION_ROUTE_CHECK.json confirms root /plans 404; frontend page itself returns 200.",
+    "reproduce": "GET /Subscriptions and compare its server-side paths to SubscriptionController routes/OpenAPI. Do not call payment POSTs.",
+    "impact": "ASP.NET plan/current/history/payment flows cannot reach their intended endpoints. Empty 404 body may produce an empty error message in CareNestApiClient.",
+    "fix": "Update the Web controller paths to existing /api/subscriptions endpoints, ensure non-success empty responses have a useful message, and test both read and mocked payment navigation."
+  },
+  {
+    "id": "AUD-DB-01",
+    "severity": "HIGH",
+    "module": "EF/SQL schema",
+    "status": "CONFIRMED: metadata; write failure NOT TESTED",
+    "title": "Fourteen column contracts differ between EF and live SQL",
+    "locations": [
+      {
+        "file": "Backend/CareNest_API/Data/CareNestDbContext.cs",
+        "line": 261
+      }
+    ],
+    "evidence": "SCHEMA_COMPARISON.json: 13 SQL text lengths are smaller than EF, including task Title 200 vs EF/DTO 400 and CompletionNote 1000 vs EF/DTO 2000; Contracts.ContractContent is SQL max vs EF 4000. rowversion/timestamp alias excluded.",
+    "reproduce": "Compare EF metadata exported without connection to sys.columns metadata. Values at larger DTO limits were not written to the database.",
+    "impact": "Requests accepted by validation may fail at persistence or be constrained inconsistently. Existing sample contracts are short; no current truncation was claimed.",
+    "fix": "Agree on canonical schema/DTO lengths, back up and review an explicit migration/data plan, then test boundary writes in an isolated database. Do not run migrations against this database during audit."
+  },
+  {
+    "id": "AUD-FE-01",
+    "severity": "HIGH",
+    "module": "Flutter account/business navigation",
+    "status": "CONFIRMED: browser + source",
+    "title": "Booking/contracts/reviews/contact/application account entries lead to placeholders",
+    "locations": [
+      {
+        "file": "Mobile/carenestapp/lib/features/home/presentation/account_screens.dart",
+        "line": 185
+      }
+    ],
+    "evidence": "Browser audit: Lịch sử thuê người chăm sóc opens ProfileDetailScreen with Màn hình ... rather than bookings. Six associated screen files are zero bytes; shared menu default routes to a construction placeholder. Screenshot: FLUTTER_BOOKING_PLACEHOLDER.jpg.",
+    "reproduce": "Log in as seed Family/Caregiver, open account menu and a non-profile/non-subscription business item. Read only.",
+    "impact": "Important business flows are not operable through these Flutter menus although Backend/ASP.NET counterparts exist.",
+    "fix": "Wire existing usable pages/services where present; implement missing Flutter pages in a later scoped task. Do not label these modules complete from API existence alone."
+  },
+  {
+    "id": "AUD-FE-02",
+    "severity": "HIGH",
+    "module": "Flutter registration/onboarding navigation",
+    "status": "CONFIRMED: static trace; new-user E2E NOT TESTED",
+    "title": "Current login/root flow bypasses the existing role/onboarding gate",
+    "locations": [
+      {
+        "file": "Mobile/carenestapp/lib/features/auth/presentation/auth_navigation.dart",
+        "line": 13
+      }
+    ],
+    "evidence": "Login navigates to / for every non-moderator user. main.dart restores user and builds HomePage without SessionGate. Existing SessionGate selects role/onboarding, but only older profile flows invoke it. Account menu treats non-caregiver as Family.",
+    "reproduce": "Trace login -> navigateAfterAuthentication -> _SessionEntry -> HomePage. No new account or real OTP was created.",
+    "impact": "An unassigned/incomplete account can reach the home UI without the intended role-selection/resume flow; onboarding completion is not established by existing isolated gate tests.",
+    "fix": "Integrate the existing gate into the actual entry/return routes with tests for roleless, incomplete Family/Caregiver, moderator and internal users. Keep Backend authorization unchanged."
+  },
+  {
+    "id": "AUD-DEP-01",
+    "severity": "HIGH",
+    "module": "Backend dependencies",
+    "status": "CONFIRMED: NuGet advisory; exploitability NOT TESTED",
+    "title": "Transitive System.Security.Cryptography.Pkcs 8.0.1 has published advisories",
+    "locations": [
+      {
+        "file": "Backend/CareNest_API/CareNest_API.csproj",
+        "line": 22
+      }
+    ],
+    "evidence": "NuGet vulnerable scan reports Pkcs 8.0.1 with High GHSA-846f-f764-76mx and Moderate GHSA-2fmv-rv2c-59x7. Advisory package fix for 8.x is 8.0.2. See carenest-audit-nuget-backend.json.",
+    "reproduce": "Run dotnet list Backend/CareNest_API/CareNest_API.csproj package --vulnerable --include-transitive --format json. No malicious CMS payload was sent.",
+    "impact": "Affected cryptographic dependency is present; network-reachable triggering path in CareNest has not been demonstrated.",
+    "fix": "Review a compatible patched dependency/parent-package update and regression-test mail/certificate handling. Do not silently upgrade during audit."
+  },
+  {
+    "id": "AUD-SUB-02",
+    "severity": "MEDIUM",
+    "module": "Subscription enums",
+    "status": "CONFIRMED: Dart regression FAIL",
+    "title": "Expired status zero is shown as unknown in Flutter",
+    "locations": [
+      {
+        "file": "Mobile/carenestapp/lib/features/subscription/models/subscription_models.dart",
+        "line": 154
+      }
+    ],
+    "evidence": "Backend Inactive=0 means expired; Flutter maps 3 to expired and lets 0 fall through. audit_subscription_status_test.dart fails: expected Hết hạn, got Chưa xác định. Live data contains status 0.",
+    "reproduce": "Run the new audit subscription status test using a minimal in-memory plan/subscription.",
+    "impact": "Historical subscription status is misleading even when the response is valid.",
+    "fix": "Align Flutter mapping with Backend enum and explicitly test every supported status and the unknown fallback."
+  },
+  {
+    "id": "AUD-DB-02",
+    "severity": "MEDIUM",
+    "module": "Migration/deployment reproducibility",
+    "status": "CONFIRMED: metadata; clean provisioning NOT TESTED",
+    "title": "Current EF model and migration snapshot diverge",
+    "locations": [
+      {
+        "file": "Backend/CareNest_API/Data/CareNestDbContext.cs",
+        "line": 1024
+      }
+    ],
+    "evidence": "Current model has Transactions.PaymentProvider and RowVersion absent from snapshot. Both columns exist in the inspected SQL database; no __EFMigrationsHistory table was found. Manual SQL patches are present.",
+    "reproduce": "Compare EF_MODEL.json Current vs Snapshot and DATABASE_METADATA.json migration-history table presence.",
+    "impact": "A fresh setup or future migration may not reproduce the current database; this is not evidence those two columns are missing now.",
+    "fix": "Document and test a canonical baseline plus ordered SQL/migration strategy in a disposable database before applying any change to current data."
+  },
+  {
+    "id": "AUD-AUTH-04",
+    "severity": "MEDIUM",
+    "module": "Refresh/OTP concurrency",
+    "status": "RISK: source; concurrent DB test NOT TESTED",
+    "title": "Refresh token consumption has no visible atomic guard",
+    "locations": [
+      {
+        "file": "Backend/CareNest_API/Services/AuthService.cs",
+        "line": 151
+      }
+    ],
+    "evidence": "Refresh reads IsUsed, later sets it and creates a replacement; RefreshToken has no concurrency token or atomic conditional consume. Sequential replay is correctly rejected in runtime tests. OTP validation likewise uses read/update without an explicit lock.",
+    "reproduce": "Review two independent requests/DbContexts at the read-before-save boundary; no concurrent replay/stress was run.",
+    "impact": "A race could issue multiple replacement sessions or consume a code twice; not presented as a reproduced SQL exploit.",
+    "fix": "Add an atomic consume/transaction/concurrency mechanism and a real-database parallel regression test."
+  },
+  {
+    "id": "AUD-SEC-01",
+    "severity": "MEDIUM",
+    "module": "Client token storage",
+    "status": "RISK: architecture; no token exfiltration attempted",
+    "title": "Long-lived credentials are stored in SharedPreferences",
+    "locations": [
+      {
+        "file": "Mobile/carenestapp/lib/core/network/session_store.dart",
+        "line": 25
+      }
+    ],
+    "evidence": "auth_session stores access and refresh token plus user data. Web preferences are browser-accessible storage; Android uses ordinary preferences. No XSS exploit or device compromise was tested.",
+    "reproduce": "Inspect SessionStore.save/read and platform-specific shared_preferences behavior. Do not print stored credentials.",
+    "impact": "A script execution/device-storage compromise could expose refresh credentials; logout revocation gap amplifies this risk.",
+    "fix": "Choose a documented platform-specific storage/session strategy, restrict token lifetime and ensure server revocation; harden CSP/output handling and test the chosen design."
+  },
+  {
+    "id": "AUD-SEC-02",
+    "severity": "MEDIUM",
+    "module": "CORS",
+    "status": "RISK: configuration; intended clients work",
+    "title": "REST CORS allows any origin in all environments",
+    "locations": [
+      {
+        "file": "Backend/CareNest_API/Program.cs",
+        "line": 312
+      }
+    ],
+    "evidence": "RestApi policy permits any origin/method/header without an environment-specific allowlist; bearer authentication remains enabled. SignalR has a separate origin allowlist.",
+    "reproduce": "Inspect policy registration/middleware. No cross-origin attack or production traffic test was performed.",
+    "impact": "Broader browser access surface than required. This does not bypass bearer token validation by itself.",
+    "fix": "Define intended per-environment origins and test REST/SignalR preflights. Do not weaken auth or disable browser security."
+  },
+  {
+    "id": "AUD-ENV-01",
+    "severity": "MEDIUM",
+    "module": "Web/Android configuration",
+    "status": "CONFIRMED: static configuration; Android NOT TESTED",
+    "title": "Web-only IDE API define overrides Android emulator fallback",
+    "locations": [
+      {
+        "file": "Mobile/carenestapp/.run/main.dart.run.xml",
+        "line": 3
+      }
+    ],
+    "evidence": "main.dart run configuration supplies API_BASE_URL=http://localhost:5005/api through generated JSON. ApiConfig returns any explicit define before its Android 10.0.2.2 fallback. No Android device/emulator is connected.",
+    "reproduce": "Select an Android device with the same main.dart run configuration: the explicit localhost define still takes precedence. Actual device execution not performed.",
+    "impact": "The successful Web configuration is not evidence of Android connectivity; localhost points to the emulator/device itself.",
+    "fix": "Provide separate platform run configurations; generate emulator host URL from the same Backend profile and use a reachable host address for a real device. Review release cleartext/debug signing separately."
+  },
+  {
+    "id": "AUD-TEST-01",
+    "severity": "MEDIUM",
+    "module": "Flutter test suite",
+    "status": "CONFIRMED: baseline test run FAIL",
+    "title": "Two existing widget tests fail in the full suite",
+    "locations": [
+      {
+        "file": "Mobile/carenestapp/test/widget_test.dart",
+        "line": 10
+      }
+    ],
+    "evidence": "Baseline full suite: 87 pass / 2 fail. Login render test pumpAndSettle times out; moderator test expects Quản lý bài viết while UI uses Quản lý blog and also reports Ahem-font layout overflows.",
+    "reproduce": "Run flutter test --no-pub --dart-define-from-file=.dart_tool/carenest-development.json before adding the audit enum test.",
+    "impact": "Selective 42-test PASS did not establish full-suite health. Test assumptions/fixtures need review; font-only overflow is not asserted as a proven production layout failure.",
+    "fix": "Update tests only after confirming intended route/UI behavior; inject preferences/network/font fixtures and keep meaningful navigation assertions."
+  },
+  {
+    "id": "AUD-PERF-01",
+    "severity": "MEDIUM",
+    "module": "SQL indexes/performance",
+    "status": "RISK: confirmed metadata; load test NOT TESTED",
+    "title": "Ten EF FK-index key prefixes are absent in SQL metadata",
+    "locations": [
+      {
+        "file": "Backend/CareNest_API/Data/CareNestDbContext.cs",
+        "line": 111
+      }
+    ],
+    "evidence": "13 EF indexes have no exact key equivalent; 3 have prefix coverage in other indexes, leaving 10 without a matching leading prefix, mainly task audit-user FKs. JWT middleware also does two DB checks per authenticated API request.",
+    "reproduce": "Inspect SCHEMA_COMPARISON.json and current index key order. No load/stress or execution-plan collection was performed.",
+    "impact": "Potential scans/degradation as history grows; severity does not claim current latency failure.",
+    "fix": "Measure real query plans/row counts and add only justified indexes through an approved migration; do not duplicate existing prefix-covered indexes."
+  },
+  {
+    "id": "AUD-FE-03",
+    "severity": "MEDIUM",
+    "module": "Moderator Flutter dashboard",
+    "status": "CONFIRMED: source",
+    "title": "Moderator default dashboard has no content/data request",
+    "locations": [
+      {
+        "file": "Mobile/carenestapp/lib/features/moderator/presentation/moderator_shell.dart",
+        "line": 33
+      }
+    ],
+    "evidence": "The default dashboard maps to an empty widget; blog and FAQ management are implemented separately. Backend /moderator/dashboard exists.",
+    "reproduce": "Sign in as a moderator or inspect the default _page switch; no moderation action needed.",
+    "impact": "A dashboard title/sidebar can appear while no overview is implemented.",
+    "fix": "Connect a scoped dashboard implementation to the existing endpoint or explicitly mark the section unavailable until ready."
+  },
+  {
+    "id": "AUD-LINT-01",
+    "severity": "LOW",
+    "module": "Static analysis/code maintenance",
+    "status": "CONFIRMED: analyze exit 1",
+    "title": "Flutter analyze has 16 warnings and 16 infos",
+    "locations": [
+      {
+        "file": "Mobile/carenestapp/lib/features/home/presentation/home_page.dart",
+        "line": 1
+      }
+    ],
+    "evidence": "Whole-project analysis reports 32 issues: unused imports/elements/parameters and deprecated/style uses; zero analyzer errors. Output summary is in ANALYZE_SUMMARY.json.",
+    "reproduce": "Run flutter analyze --no-pub.",
+    "impact": "Build can pass while quality gate fails; dead parallel menu/helper implementations increase ambiguity.",
+    "fix": "Remove or reconcile unused code in a dedicated change; address deprecated controls and make CI severity policy explicit."
+  },
+  {
+    "id": "AUD-LEGACY-01",
+    "severity": "LOW",
+    "module": "Duplicate Flutter clients/screens",
+    "status": "CONFIRMED: source; legacy screen not active",
+    "title": "Legacy Subscription client probes wrong roots and hides failures",
+    "locations": [
+      {
+        "file": "Mobile/carenestapp/lib/features/home/data/profile_service.dart",
+        "line": 546
+      }
+    ],
+    "evidence": "Legacy client probes /plans, /me, /transactions then falls back to /api/subscriptions; catch handlers return empty/null. MyPackagesScreen is no longer reachable from active menus. Separate profile services use different refresh/error behavior.",
+    "reproduce": "Inspect API_INTEGRATION_MATRIX unresolved legacy rows and current menu destinations.",
+    "impact": "Unnecessary 404s if legacy code is reused; empty UI can be confused with a confirmed no-data state.",
+    "fix": "Consolidate ownership of client contracts in a later scoped cleanup after navigation/API coverage; do not delete user code during audit."
+  },
+  {
+    "id": "AUD-DOC-01",
+    "severity": "LOW",
+    "module": "Documentation/test quality",
+    "status": "CONFIRMED: source",
+    "title": "README and empty test overstate/underdescribe actual system",
+    "locations": [
+      {
+        "file": "README.md",
+        "line": 10
+      }
+    ],
+    "evidence": "Root README still says Mobile is to be developed; Mobile README is Flutter boilerplate. UnitTest1.Test1 has an empty body. No repository E2E/real-DB automated test harness was found.",
+    "reproduce": "Read repository READMEs and Backend/CareNest_API.Tests/UnitTest1.cs.",
+    "impact": "New developers cannot reliably infer implemented modules, provisioning or test confidence from documentation/test count alone.",
+    "fix": "Replace boilerplate with environment/setup/module-state instructions and remove or replace tautological tests after this audit."
+  },
+  {
+    "id": "AUD-ANDROID-02",
+    "severity": "MEDIUM",
+    "module": "Android release packaging",
+    "status": "CONFIRMED: configuration; APK/release NOT TESTED",
+    "title": "Android release uses debug signing and globally permits cleartext",
+    "locations": [
+      {
+        "file": "Mobile/carenestapp/android/app/build.gradle.kts",
+        "line": 36
+      },
+      {
+        "file": "Mobile/carenestapp/android/app/src/main/AndroidManifest.xml",
+        "line": 7
+      }
+    ],
+    "evidence": "Release build type selects the debug signing config. Main manifest has usesCleartextTraffic=true, not only a Development manifest override. No release APK was built or distributed.",
+    "reproduce": "Inspect the release signing block and manifest; no device interaction or deployment required.",
+    "impact": "Current Android configuration is a development baseline, not a production release configuration.",
+    "fix": "Prepare private release signing outside Git and restrict cleartext allowances to approved Development targets before an Android release."
+  }
+]

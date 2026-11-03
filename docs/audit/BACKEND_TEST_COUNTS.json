@@ -1,0 +1,74 @@
+[
+  {
+    "Name": "CareNest_API.Tests.AuditAuthenticationRegressionTests",
+    "Count": 3
+  },
+  {
+    "Name": "CareNest_API.Tests.AuditPublicProfilePrivacyTests",
+    "Count": 1
+  },
+  {
+    "Name": "CareNest_API.Tests.AvatarValidationTests",
+    "Count": 3
+  },
+  {
+    "Name": "CareNest_API.Tests.CaregiverOnboardingTests",
+    "Count": 7
+  },
+  {
+    "Name": "CareNest_API.Tests.DevelopmentAvatarStorageTests",
+    "Count": 2
+  },
+  {
+    "Name": "CareNest_API.Tests.DevelopmentLocalAvatarTests",
+    "Count": 4
+  },
+  {
+    "Name": "CareNest_API.Tests.JwtServiceTests",
+    "Count": 1
+  },
+  {
+    "Name": "CareNest_API.Tests.LoginEmailFailureTests",
+    "Count": 1
+  },
+  {
+    "Name": "CareNest_API.Tests.OnboardingResponseTests",
+    "Count": 1
+  },
+  {
+    "Name": "CareNest_API.Tests.PaymentIdempotencyModelTests",
+    "Count": 3
+  },
+  {
+    "Name": "CareNest_API.Tests.PayOsSignatureTests",
+    "Count": 1
+  },
+  {
+    "Name": "CareNest_API.Tests.ProfileCompletenessTests",
+    "Count": 14
+  },
+  {
+    "Name": "CareNest_API.Tests.ReportEvidenceCodecTests",
+    "Count": 3
+  },
+  {
+    "Name": "CareNest_API.Tests.RoleAuthorizationTests",
+    "Count": 17
+  },
+  {
+    "Name": "CareNest_API.Tests.RoleSelectionTests",
+    "Count": 12
+  },
+  {
+    "Name": "CareNest_API.Tests.SubscriptionAuthorizationTests",
+    "Count": 292
+  },
+  {
+    "Name": "CareNest_API.Tests.SubscriptionFeatureTests",
+    "Count": 28
+  },
+  {
+    "Name": "CareNest_API.Tests.UnitTest1",
+    "Count": 1
+  }
+]

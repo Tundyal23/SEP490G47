@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CareNest_API.Helpers;
 using CareNest_API.DTOs.Verification;
 using CareNest_API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CareNest_API.Controllers;
 
 [ApiController]
-[Authorize(Roles = "Caregiver")]
+[Authorize(Roles = SystemRoles.Caregiver)]
 [Route("api/caregiver-verifications")]
 public sealed class CaregiverVerificationController : ControllerBase
 {
@@ -20,6 +21,32 @@ public sealed class CaregiverVerificationController : ControllerBase
     {
         try { return Ok(new { success = true, data = await _service.GetMyRequestsAsync(GetCurrentUserId()) }); }
         catch (UnauthorizedAccessException exception) { return Forbidden(exception.Message); }
+    }
+
+    [HttpGet("me/paged")]
+    public async Task<IActionResult> GetMyPage(int? status = null, int page = 1, int pageSize = 10)
+    {
+        try { return Ok(new { success = true, data = await _service.GetPageAsync(GetCurrentUserId(), status, page, pageSize) }); }
+        catch (UnauthorizedAccessException e) { return Forbidden(e.Message); }
+        catch (InvalidOperationException e) { return BadRequest(new { success = false, message = e.Message }); }
+    }
+
+    [HttpGet("{requestId:guid}")]
+    public async Task<IActionResult> GetDetail(Guid requestId)
+    {
+        try { return Ok(new { success = true, data = await _service.GetDetailAsync(GetCurrentUserId(), requestId) }); }
+        catch (UnauthorizedAccessException e) { return Forbidden(e.Message); }
+        catch (KeyNotFoundException e) { return NotFound(new { success = false, message = e.Message }); }
+    }
+
+    [HttpGet("{requestId:guid}/documents/{documentId:guid}/read-url")]
+    public async Task<IActionResult> GetDocumentUrl(Guid requestId, Guid documentId)
+    {
+        Response.Headers.CacheControl = "no-store";
+        try { return Ok(new { success = true, data = await _service.GetDocumentUrlAsync(GetCurrentUserId(), requestId, documentId) }); }
+        catch (UnauthorizedAccessException e) { return Forbidden(e.Message); }
+        catch (KeyNotFoundException e) { return NotFound(new { success = false, message = e.Message }); }
+        catch (InvalidOperationException) { return StatusCode(503, new { success = false, message = "Kho tài liệu chưa sẵn sàng." }); }
     }
 
     [HttpPost("identity/draft")]
@@ -69,6 +96,8 @@ public sealed class CaregiverVerificationController : ControllerBase
         }
         catch (UnauthorizedAccessException exception) { return Forbidden(exception.Message); }
         catch (KeyNotFoundException exception) { return NotFound(new { success = false, message = exception.Message }); }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("AzureBlob"))
+        { return StatusCode(503, new { success = false, message = "Kho tài liệu chưa được cấu hình." }); }
         catch (InvalidOperationException exception) { return BadRequest(new { success = false, message = exception.Message }); }
     }
 

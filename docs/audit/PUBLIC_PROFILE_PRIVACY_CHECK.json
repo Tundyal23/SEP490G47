@@ -1,0 +1,16 @@
+{
+  "Role": "Anonymous",
+  "Endpoint": "/api/Profile/public/<seed-family-id>",
+  "Status": 200,
+  "EmailReturned": true,
+  "DateOfBirthReturned": true,
+  "EldersReturned": 1,
+  "ElderPrivateFieldNames": [
+    "specialNeeds",
+    "notes",
+    "characteristic",
+    "elderCareLevel"
+  ],
+  "HasMaskedPhone": true,
+  "AddressRemoved": true
+}

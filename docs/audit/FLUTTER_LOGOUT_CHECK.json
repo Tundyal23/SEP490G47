@@ -1,0 +1,7 @@
+{
+  "Method": "read-only COUNT query; token values never read",
+  "Account": "documented seed Family only",
+  "BeforeUiLogoutActiveSessions": 1,
+  "AfterUiLogoutActiveSessions": 1,
+  "LocalUiLoggedOut": true
+}

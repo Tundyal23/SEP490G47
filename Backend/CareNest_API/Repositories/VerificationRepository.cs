@@ -88,6 +88,16 @@ public sealed class VerificationRepository : IVerificationRepository
         return (items, totalCount);
     }
 
+    public async Task<(List<VerificationRequest> Items, int TotalCount)> GetCaregiverPageAsync(Guid profileId, int? status, int page, int pageSize)
+    {
+        var query = QueryWithDetails().AsNoTracking().Where(r => r.CaregiverProfileId == profileId && !r.IsDeleted);
+        if (status.HasValue) query = query.Where(r => r.Status == status.Value);
+        var count = await query.CountAsync();
+        var items = await query.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        return (items, count);
+    }
+
     public void AddRequest(VerificationRequest request) => _db.VerificationRequests.Add(request);
     public void AddDocument(VerificationDocument document) => _db.VerificationDocuments.Add(document);
     public void UpdateDocument(VerificationDocument document) => _db.VerificationDocuments.Update(document);

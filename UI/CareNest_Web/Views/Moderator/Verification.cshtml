@@ -7,7 +7,7 @@
     <div class="col-lg-8"><section class="cn-surface"><h2>Giấy tờ đã gửi</h2>
         @if (Model.Documents.Count == 0) { <p>Chưa có giấy tờ.</p> }
         else { <div class="cn-list">@foreach (var document in Model.Documents) {
-            var documentLabel = document.DocumentType switch { 1 => "Mặt trước CCCD", 2 => "Mặt sau CCCD", 3 => "Ảnh cầm CCCD", 4 => "Chứng chỉ", 5 => "Giấy khám sức khỏe", _ => "Tài liệu khác" };
+            var documentLabel = document.DocumentType switch { 1 => "Mặt trước CCCD", 2 => "Mặt sau CCCD", 3 => "Ảnh cầm CCCD", 4 => "Chứng chỉ", 5 => "Giấy khám sức khỏe", 6 => "Ảnh khuôn mặt", _ => "Tài liệu khác" };
             <div class="cn-list-row"><div><h3>@document.FileName</h3><small>@documentLabel@if (document.ExpiryDate.HasValue) { <text> · Hạn đến @document.ExpiryDate.Value.ToString("dd/MM/yyyy")</text> }</small></div>@if (!string.IsNullOrWhiteSpace(document.DocumentUrl)) { <a href="@document.DocumentUrl" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary">Xem giấy tờ</a> }</div>
         }</div> }
     </section></div>

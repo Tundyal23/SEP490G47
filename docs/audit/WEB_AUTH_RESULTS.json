@@ -1,0 +1,11 @@
+{
+  "LoginFormStatus": 200,
+  "LoginPostStatus": 302,
+  "Redirect": "/Family",
+  "AntiForgeryIncluded": true,
+  "FamilyPageStatus": 200,
+  "LogoutPostStatus": 302,
+  "ProtectedPageAfterLogoutStatus": 302,
+  "ProtectedPageAfterLogoutRedirect": "/Auth/Login",
+  "Evidence": "Observed HTTP responses in audit execution; no cookies or token values retained."
+}

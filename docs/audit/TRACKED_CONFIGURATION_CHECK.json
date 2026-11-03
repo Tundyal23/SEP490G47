@@ -1,0 +1,14 @@
+[
+  {
+    "file": "Backend/CareNest_API/appsettings.json",
+    "key": "ConnectionStrings:DefaultConnection",
+    "present": true,
+    "looksPlaceholder": false
+  },
+  {
+    "file": "Backend/CareNest_API/appsettings.json",
+    "key": "Google:ClientId",
+    "present": true,
+    "looksPlaceholder": true
+  }
+]

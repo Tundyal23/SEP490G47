@@ -1,0 +1,11 @@
+{
+  "comparedOriginalFiles": 699,
+  "changedOriginalFiles": [],
+  "missingOriginalFiles": [],
+  "newAuditTestFiles": [
+    "Backend/CareNest_API.Tests/AuditAuthenticationRegressionTests.cs",
+    "Backend/CareNest_API.Tests/AuditPublicProfilePrivacyTests.cs",
+    "Mobile/carenestapp/test/audit_subscription_status_test.dart"
+  ],
+  "scope": "Hashes captured during audit before adding the audit tests. Includes existing API/Web/Flutter lib and tests; does not retroactively hash every file present at start. No business source or original configuration was edited by the audit."
+}

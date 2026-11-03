@@ -1,0 +1,345 @@
+{
+  "missingColumns": [],
+  "columnDifferences": [
+    {
+      "table": "CareTaskEvidences",
+      "column": "FileName",
+      "EFType": "nvarchar(510)",
+      "DBType": "nvarchar(255)",
+      "EFNullable": false,
+      "DBNullable": false
+    },
+    {
+      "table": "CareTaskEvidences",
+      "column": "MimeType",
+      "EFType": "nvarchar(200)",
+      "DBType": "nvarchar(100)",
+      "EFNullable": false,
+      "DBNullable": false
+    },
+    {
+      "table": "CareTaskEvidences",
+      "column": "StorageKey",
+      "EFType": "nvarchar(1000)",
+      "DBType": "nvarchar(500)",
+      "EFNullable": false,
+      "DBNullable": false
+    },
+    {
+      "table": "CareTaskEvidences",
+      "column": "StorageProvider",
+      "EFType": "nvarchar(100)",
+      "DBType": "nvarchar(50)",
+      "EFNullable": false,
+      "DBNullable": false
+    },
+    {
+      "table": "CareTaskOccurrences",
+      "column": "CompletionNote",
+      "EFType": "nvarchar(2000)",
+      "DBType": "nvarchar(1000)",
+      "EFNullable": true,
+      "DBNullable": true
+    },
+    {
+      "table": "CareTaskStatusHistories",
+      "column": "ActionType",
+      "EFType": "nvarchar(100)",
+      "DBType": "nvarchar(50)",
+      "EFNullable": false,
+      "DBNullable": false
+    },
+    {
+      "table": "CareTaskStatusHistories",
+      "column": "Note",
+      "EFType": "nvarchar(2000)",
+      "DBType": "nvarchar(1000)",
+      "EFNullable": true,
+      "DBNullable": true
+    },
+    {
+      "table": "CareTaskTemplates",
+      "column": "Description",
+      "EFType": "nvarchar(2000)",
+      "DBType": "nvarchar(1000)",
+      "EFNullable": true,
+      "DBNullable": true
+    },
+    {
+      "table": "CareTaskTemplates",
+      "column": "TimeZoneId",
+      "EFType": "nvarchar(200)",
+      "DBType": "nvarchar(100)",
+      "EFNullable": false,
+      "DBNullable": false
+    },
+    {
+      "table": "CareTaskTemplates",
+      "column": "Title",
+      "EFType": "nvarchar(400)",
+      "DBType": "nvarchar(200)",
+      "EFNullable": false,
+      "DBNullable": false
+    },
+    {
+      "table": "Contracts",
+      "column": "ContractContent",
+      "EFType": "nvarchar(4000)",
+      "DBType": "nvarchar(max)",
+      "EFNullable": false,
+      "DBNullable": false
+    },
+    {
+      "table": "CustomerSupportRequests",
+      "column": "Category",
+      "EFType": "nvarchar(100)",
+      "DBType": "nvarchar(50)",
+      "EFNullable": false,
+      "DBNullable": false
+    },
+    {
+      "table": "CustomerSupportRequests",
+      "column": "RelatedEntityType",
+      "EFType": "nvarchar(100)",
+      "DBType": "nvarchar(50)",
+      "EFNullable": true,
+      "DBNullable": true
+    },
+    {
+      "table": "CustomerSupportRequests",
+      "column": "Subject",
+      "EFType": "nvarchar(400)",
+      "DBType": "nvarchar(200)",
+      "EFNullable": false,
+      "DBNullable": false
+    }
+  ],
+  "indexesWithoutEquivalent": [
+    {
+      "table": "CareTaskEvidences",
+      "Name": "IX_CareTaskEvidences_UploadedByUserId",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "UploadedByUserId"
+      ]
+    },
+    {
+      "table": "CareTaskOccurrences",
+      "Name": "IX_CareTaskOccurrences_CompletedByUserId",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "CompletedByUserId"
+      ]
+    },
+    {
+      "table": "CareTaskOccurrences",
+      "Name": "IX_CareTaskOccurrences_CreatedBy",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "CreatedBy"
+      ]
+    },
+    {
+      "table": "CareTaskOccurrences",
+      "Name": "IX_CareTaskOccurrences_UpdatedBy",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "UpdatedBy"
+      ]
+    },
+    {
+      "table": "CareTaskStatusHistories",
+      "Name": "IX_CareTaskStatusHistories_PerformedByUserId",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "PerformedByUserId"
+      ]
+    },
+    {
+      "table": "CareTaskTemplates",
+      "Name": "IX_CareTaskTemplates_CreatedBy",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "CreatedBy"
+      ]
+    },
+    {
+      "table": "CareTaskTemplates",
+      "Name": "IX_CareTaskTemplates_UpdatedBy",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "UpdatedBy"
+      ]
+    },
+    {
+      "table": "CareTaskTemplates",
+      "Name": "IX_CareTaskTemplates_ContractId",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "ContractId"
+      ]
+    },
+    {
+      "table": "ContractScheduleSlots",
+      "Name": "IX_ContractScheduleSlots_CreatedBy",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "CreatedBy"
+      ]
+    },
+    {
+      "table": "ContractScheduleSlots",
+      "Name": "IX_ContractScheduleSlots_UpdatedBy",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "UpdatedBy"
+      ]
+    },
+    {
+      "table": "CustomerSupportRequests",
+      "Name": "IX_CustomerSupportRequests_AssignedSupportUserId",
+      "Unique": false,
+      "Filter": "([IsDeleted]=(0))",
+      "Columns": [
+        "AssignedSupportUserId"
+      ]
+    },
+    {
+      "table": "CustomerSupportRequests",
+      "Name": "IX_CustomerSupportRequests_RequesterUserId",
+      "Unique": false,
+      "Filter": "([IsDeleted]=(0))",
+      "Columns": [
+        "RequesterUserId"
+      ]
+    },
+    {
+      "table": "CustomerSupportRequestNotes",
+      "Name": "IX_CustomerSupportRequestNotes_AuthorUserId",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "AuthorUserId"
+      ]
+    }
+  ],
+  "currentOnlyColumns": [
+    "Transactions.PaymentProvider",
+    "Transactions.RowVersion"
+  ],
+  "snapshotOnlyColumns": [],
+  "tablesInEF": 46,
+  "tablesInDatabase": 50,
+  "typeAliases": [
+    {
+      "table": "Transactions",
+      "column": "RowVersion",
+      "EFType": "rowversion",
+      "DBType": "timestamp",
+      "EFNullable": false,
+      "DBNullable": false
+    }
+  ],
+  "indexesWithoutPrefixCoverage": [
+    {
+      "table": "CareTaskEvidences",
+      "Name": "IX_CareTaskEvidences_UploadedByUserId",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "UploadedByUserId"
+      ]
+    },
+    {
+      "table": "CareTaskOccurrences",
+      "Name": "IX_CareTaskOccurrences_CompletedByUserId",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "CompletedByUserId"
+      ]
+    },
+    {
+      "table": "CareTaskOccurrences",
+      "Name": "IX_CareTaskOccurrences_CreatedBy",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "CreatedBy"
+      ]
+    },
+    {
+      "table": "CareTaskOccurrences",
+      "Name": "IX_CareTaskOccurrences_UpdatedBy",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "UpdatedBy"
+      ]
+    },
+    {
+      "table": "CareTaskStatusHistories",
+      "Name": "IX_CareTaskStatusHistories_PerformedByUserId",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "PerformedByUserId"
+      ]
+    },
+    {
+      "table": "CareTaskTemplates",
+      "Name": "IX_CareTaskTemplates_CreatedBy",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "CreatedBy"
+      ]
+    },
+    {
+      "table": "CareTaskTemplates",
+      "Name": "IX_CareTaskTemplates_UpdatedBy",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "UpdatedBy"
+      ]
+    },
+    {
+      "table": "ContractScheduleSlots",
+      "Name": "IX_ContractScheduleSlots_CreatedBy",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "CreatedBy"
+      ]
+    },
+    {
+      "table": "ContractScheduleSlots",
+      "Name": "IX_ContractScheduleSlots_UpdatedBy",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "UpdatedBy"
+      ]
+    },
+    {
+      "table": "CustomerSupportRequestNotes",
+      "Name": "IX_CustomerSupportRequestNotes_AuthorUserId",
+      "Unique": false,
+      "Filter": null,
+      "Columns": [
+        "AuthorUserId"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "role": "Anonymous",
+    "method": "GET",
+    "path": "/api/blogs",
+    "status": 404,
+    "durationMs": 1,
+    "success": null,
+    "dataKind": "None",
+    "azureConfigurationError": false,
+    "sqlError": false
+  },
+  {
+    "role": "Anonymous",
+    "method": "GET",
+    "path": "/api/faqs",
+    "status": 404,
+    "durationMs": 0,
+    "success": null,
+    "dataKind": "None",
+    "azureConfigurationError": false,
+    "sqlError": false
+  },
+  {
+    "role": "Anonymous",
+    "method": "GET",
+    "path": "/api/address/provinces",
+    "status": 404,
+    "durationMs": 1,
+    "success": null,
+    "dataKind": "None",
+    "azureConfigurationError": false,
+    "sqlError": false
+  }
+]

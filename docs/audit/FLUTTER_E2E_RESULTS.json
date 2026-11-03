@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-30",
+  "environment": "Development",
+  "browser": "Chrome-launched Flutter dev server, verified in in-app browser",
+  "api": "http://localhost:5005/api",
+  "flutterOrigin": "http://localhost:59630",
+  "account": "documented Family seed; no personal credentials used",
+  "login": "PASS: login form -> authenticated HomePage/account control",
+  "accountMenu": "PASS",
+  "bookingMenu": "FAIL: routes to ProfileDetailScreen placeholder",
+  "logoutLocal": "PASS: guest header restored",
+  "logoutServer": "FAIL: seed active session COUNT remained 1 before/after UI logout",
+  "cleanup": "Normal Auth API login/logout revoked audit seed sessions; temporary browser tab closed; audit-started frontends stopped",
+  "writes": "Only normal seed authentication/session effects; no business mutation or direct SQL writes",
+  "notTested": [
+    "OTP/email/new user",
+    "profile/elder mutations",
+    "booking create/respond/cancel",
+    "agreement signing",
+    "real payments/callbacks/refunds",
+    "file uploads/moderation writes",
+    "Android/iOS",
+    "realtime message/notification send"
+  ]
+}

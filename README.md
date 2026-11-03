@@ -19,6 +19,10 @@ CareNest is a web and mobile platform that connects families with caregivers for
 
 ## Run Backend
 
+For synchronized Windows Development startup (API + Flutter Web or ASP.NET Web),
+see [scripts/README.md](scripts/README.md). The launcher derives the Frontend API
+URL from the Backend launch profile instead of duplicating ports in source code.
+
 1. Open `Backend/CareNest_BackEnd.sln`.
 2. Configure the local database connection in `appsettings.Development.json`.
 3. Run the CareNest_API project.

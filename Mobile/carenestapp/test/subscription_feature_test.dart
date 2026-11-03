@@ -293,6 +293,30 @@ void main() {
     expect(find.text('Không tải được gói hiện tại'), findsOneWidget);
     expect(find.text('Quyền lợi miễn phí'), findsNothing);
   });
+  testWidgets('loading waits for context and error can be retried', (t) async {
+    final pending = Completer<SubscriptionContext>();
+    final backend = Backend();
+    t.view.physicalSize = const Size(1200, 1100);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(
+      app(
+        SubscriptionScreen(
+          service: _PendingContextService(backend.service, pending.future),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Quyền lợi miễn phí'), findsNothing);
+    pending.completeError(const ApiException('Không tải được gói hiện tại'));
+    await t.pumpAndSettle();
+    expect(find.text('Không tải được gói hiện tại'), findsOneWidget);
+    await tap(t, 'Thử lại');
+    expect(find.text('Quyền lợi miễn phí'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
   testWidgets(
     'unmapped plans show configuration dependency without fake prices',
     (t) async {
@@ -559,4 +583,26 @@ void main() {
       expect(backend.reads, isEmpty);
     },
   );
+}
+
+class _PendingContextService extends SubscriptionService {
+  _PendingContextService(this.delegate, this.pending);
+  final SubscriptionService delegate;
+  final Future<SubscriptionContext> pending;
+  bool first = true;
+
+  @override
+  Future<SubscriptionContext> context() {
+    if (first) {
+      first = false;
+      return pending;
+    }
+    return delegate.context();
+  }
+
+  @override
+  Future<TransactionPage> transactions(int page) => delegate.transactions(page);
+
+  @override
+  Future<List<OwnSubscription>> history() => delegate.history();
 }
