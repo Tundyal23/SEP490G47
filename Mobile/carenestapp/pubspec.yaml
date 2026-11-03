@@ -34,6 +34,11 @@ dependencies:
   cupertino_icons: ^1.0.8
   http: ^1.5.0
   shared_preferences: ^2.5.4
+<<<<<<< Updated upstream
+=======
+  image_picker: ^1.2.4
+  camera: ^0.12.2
+>>>>>>> Stashed changes
   file_selector: ^1.1.0
   http_parser: ^4.1.2
   url_launcher: ^6.3.3
