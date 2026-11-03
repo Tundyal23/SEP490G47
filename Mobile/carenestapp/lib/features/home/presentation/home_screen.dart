@@ -4,6 +4,7 @@ import 'screen/change_password_screen.dart';
 import 'screen/favorite_caregivers_screen.dart';
 import 'screen/my_packages_screen.dart';
 import 'screen/profile_screen.dart';
+import 'screen/saved_posts_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -121,6 +122,19 @@ class HomeScreen extends StatelessWidget {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => const MyPackagesScreen(),
+        ),
+      );
+      return;
+    }
+
+    if (title == 'Bài đăng đã lưu') {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => SavedPostsScreen(
+            fullName: fullName,
+            email: email,
+            role: role,
+          ),
         ),
       );
       return;

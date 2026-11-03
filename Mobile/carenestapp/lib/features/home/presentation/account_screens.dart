@@ -6,6 +6,7 @@ import '../../subscription/presentation/subscription_screen.dart';
 import 'screen/change_password_screen.dart';
 import 'screen/favorite_caregivers_screen.dart';
 import 'screen/profile_screen.dart';
+import 'screen/saved_posts_screen.dart';
 
 class ProfileDetailScreen extends StatelessWidget {
   const ProfileDetailScreen({
@@ -234,6 +235,11 @@ class AccountMenuDropdown extends StatelessWidget {
       ),
       'Gói của tôi' => const SubscriptionScreen(),
       'Người chăm sóc yêu thích' => const FavoriteCaregiversScreen(),
+      'Bài đăng đã lưu' => SavedPostsScreen(
+        fullName: fullName,
+        email: email,
+        role: role,
+      ),
       _ => ProfileDetailScreen(
         title: title,
         fullName: fullName,
