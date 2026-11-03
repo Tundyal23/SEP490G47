@@ -13,6 +13,7 @@ public sealed class CareRequestElderResponse
     public Guid Id { get; set; }
     public string? Characteristic { get; set; }
     public string? SpecialNeeds { get; set; }
+    public string? Notes { get; set; }
     public byte? ElderCareLevel { get; set; }
 }
 

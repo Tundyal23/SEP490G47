@@ -4,10 +4,13 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/auth_shell.dart';
 import '../data/auth_service.dart';
+import '../data/google_auth_service.dart';
+import '../models/auth_result.dart';
+import 'auth_navigation.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 import 'verification_pending_screen.dart';
-import 'session_gate.dart';
+import 'widgets/google_login_control.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.successMessage});
@@ -23,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _authService = AuthService();
+  final _googleAuthService = GoogleAuthService();
 
   bool _obscurePassword = true;
   bool _isLoading = false;
@@ -82,17 +86,17 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    Navigator.of(
-      context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => const SessionGate()));
+    navigateAfterAuthentication(context, result);
   }
 
-  void _showComingSoon(String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature đang được cấu hình cho ứng dụng CareNest.'),
-      ),
-    );
+  void _handleGoogleResult(AuthResult result) {
+    if (!result.success) {
+      setState(() => _errorMessage = result.message);
+      return;
+    }
+
+    setState(() => _errorMessage = null);
+    navigateAfterAuthentication(context, result);
   }
 
   @override
@@ -180,14 +184,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 20),
                 const AuthDivider(),
                 const SizedBox(height: 20),
-                GoogleAuthButton(
+                GoogleLoginControl(
+                  service: _googleAuthService,
                   label: 'Tiếp tục với Google',
-                  onPressed: () => _showComingSoon('Đăng nhập Google'),
+                  disabled: _isLoading,
+                  onResult: _handleGoogleResult,
                 ),
                 const SizedBox(height: 20),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       'Chưa có tài khoản?',

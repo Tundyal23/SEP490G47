@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
-<<<<<<< Updated upstream
 import 'features/auth/presentation/session_gate.dart';
 import 'features/subscription/presentation/subscription_screen.dart';
 import 'features/subscription/presentation/payment_result_screen.dart';
-=======
-import 'features/home/presentation/screen/verification_requests_screen.dart';
 import 'features/auth/data/auth_service.dart';
 import 'features/auth/models/authenticated_user.dart';
 import 'features/auth/presentation/login_screen.dart';
@@ -17,7 +14,7 @@ import 'features/home/presentation/home_page.dart';
 import 'features/jobs/presentation/jobs_page.dart';
 import 'features/moderator/presentation/moderator_shell.dart';
 import 'features/subscription/presentation/subscription_screen.dart';
->>>>>>> Stashed changes
+
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,7 +30,6 @@ class CareNestApp extends StatelessWidget {
       title: 'CareNest',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-<<<<<<< Updated upstream
       home: const SessionGate(),
       onGenerateRoute: (settings) {
         final uri = Uri.tryParse(settings.name ?? '/');
@@ -43,7 +39,6 @@ class CareNestApp extends StatelessWidget {
             builder: (_) => const SessionGate(
               authenticatedDestination: SubscriptionScreen(),
             ),
-=======
       onGenerateRoute: _generateRoute,
       onUnknownRoute: (settings) => _pageRoute(settings, const _SessionEntry()),
     );
@@ -175,30 +170,53 @@ class _SessionEntryState extends State<_SessionEntry> {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
->>>>>>> Stashed changes
+
           );
         }
-        if (uri?.path == '/payment-result') {
-          final id =
-              uri?.queryParameters['transactionId'] ??
-              Uri.base.queryParameters['transactionId'];
-          if (id != null &&
-              RegExp(r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$')
-                  .hasMatch(id)) {
-            return MaterialPageRoute(
-              settings: settings,
-              builder: (_) => SessionGate(
-                authenticatedDestination: PaymentResultScreen(
-                  transactionId: id,
-                ),
-              ),
-            );
-          }
+
+        final user = snapshot.data;
+        if (user?.hasRole('moderator') == true) {
+          return ModeratorShell(moderatorName: user!.displayName);
         }
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => const SessionGate(),
-        );
+        return HomePage(user: user);
+      },
+    );
+  }
+}
+
+class _SessionRoute extends StatefulWidget {
+  const _SessionRoute({
+    required this.builder,
+    this.initialUser,
+    this.requireUser = false,
+  });
+
+  final AuthenticatedUser? initialUser;
+  final bool requireUser;
+  final Widget Function(AuthenticatedUser? user) builder;
+
+  @override
+  State<_SessionRoute> createState() => _SessionRouteState();
+}
+
+class _SessionRouteState extends State<_SessionRoute> {
+  late final Future<AuthenticatedUser?> _user = widget.initialUser == null
+      ? AuthService().restoreUser()
+      : Future.value(widget.initialUser);
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<AuthenticatedUser?>(
+      future: _user,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final user = snapshot.data;
+        if (widget.requireUser && user == null) return const LoginScreen();
+        return widget.builder(user);
       },
     );
   }
