@@ -56,6 +56,12 @@ public class ProfileService : IProfileService
         if (requesterUserId == targetUserId)
             return profile;
 
+        // Elder care information belongs to the owner, including for signed-in visitors.
+        profile.Elders = null;
+        profile.Notes = null;
+        profile.SpecialNeeds = null;
+        profile.Characteristic = null;
+        profile.ElderCareLevel = null;
         profile.PhoneNumber = MaskPhone(profile.PhoneNumber);
         profile.Address = null;
         profile.Ward = null;
