@@ -13,21 +13,47 @@ Future<void> showAccountMenuForUser(
   AuthenticatedUser user, {
   Future<void> Function()? onLogout,
 }) async {
-  final menu = _AccountMenu(
-    user: user,
-    onSelect: (action) =>
-        _handleAccountAction(context, user, action, onLogout: onLogout),
-  );
+  void handleAction(_AccountAction action) =>
+      _handleAccountAction(context, user, action, onLogout: onLogout);
 
   if (MediaQuery.sizeOf(context).width < 700) {
-    await showModalBottomSheet<void>(
+    await showGeneralDialog<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => FractionallySizedBox(heightFactor: 0.7, child: menu),
+      barrierDismissible: true,
+      barrierLabel: 'Đóng menu tài khoản',
+      barrierColor: Colors.black.withValues(alpha: 0.58),
+      transitionDuration: const Duration(milliseconds: 280),
+      pageBuilder: (_, _, _) => Align(
+        alignment: Alignment.centerRight,
+        child: FractionallySizedBox(
+          widthFactor: 0.7,
+          heightFactor: 1,
+          child: _AccountMenu(
+            user: user,
+            sidePanel: true,
+            onSelect: handleAction,
+          ),
+        ),
+      ),
+      transitionBuilder: (_, animation, secondaryAnimation, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        );
+      },
     );
     return;
   }
+
+  final menu = _AccountMenu(user: user, onSelect: handleAction);
 
   await showDialog<void>(
     context: context,
@@ -106,23 +132,30 @@ enum _AccountAction {
 }
 
 class _AccountMenu extends StatelessWidget {
-  const _AccountMenu({required this.user, required this.onSelect});
+  const _AccountMenu({
+    required this.user,
+    required this.onSelect,
+    this.sidePanel = false,
+  });
 
   final AuthenticatedUser user;
   final ValueChanged<_AccountAction> onSelect;
+  final bool sidePanel;
 
   @override
   Widget build(BuildContext context) {
     final caregiver = user.hasRole('caregiver');
     return Material(
       color: const Color(0xFFFFFCF8),
-      borderRadius: const BorderRadius.vertical(
-        top: Radius.circular(26),
-        bottom: Radius.circular(26),
-      ),
+      borderRadius: sidePanel
+          ? const BorderRadius.only(
+              topLeft: Radius.circular(24),
+              bottomLeft: Radius.circular(24),
+            )
+          : BorderRadius.circular(26),
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
-        top: false,
+        top: sidePanel,
         child: Column(
           children: [
             Padding(
