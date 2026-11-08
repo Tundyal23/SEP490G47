@@ -14,6 +14,7 @@ class ProfileScreen extends StatefulWidget {
     this.initialProfileData,
     this.initialElders = const [],
     this.readOnly = false,
+    this.onMessage,
   });
 
   final String fullName;
@@ -23,6 +24,7 @@ class ProfileScreen extends StatefulWidget {
   final Map<String, dynamic>? initialProfileData;
   final List<Map<String, dynamic>> initialElders;
   final bool readOnly;
+  final Future<void> Function()? onMessage;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -35,6 +37,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Map<String, dynamic>? _profileData;
   List<Map<String, dynamic>> _elders = [];
+  bool _openingMessage = false;
 
   // Màu sắc chủ đạo chuẩn CareNest (Trắng - Xanh)
   static const Color _primaryGreen = Color(0xFF006A4E);
@@ -133,6 +136,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     // Khi quay trở lại thì tải lại dữ liệu mới nhất
     _fetchProfileData();
+  }
+
+  Future<void> _onMessage() async {
+    final callback = widget.onMessage;
+    if (callback == null || _openingMessage) return;
+    setState(() => _openingMessage = true);
+    try {
+      await callback();
+    } finally {
+      if (mounted) setState(() => _openingMessage = false);
+    }
   }
 
   String _getCareLevelLabel(dynamic level) {
@@ -433,6 +447,56 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ),
+          ] else if (_isCaregiver && widget.onMessage != null) ...[
+            const SizedBox(width: 12),
+            if (MediaQuery.sizeOf(context).width < 600)
+              IconButton.filled(
+                onPressed: _openingMessage ? null : _onMessage,
+                style: IconButton.styleFrom(
+                  backgroundColor: _primaryGreen,
+                  foregroundColor: Colors.white,
+                ),
+                tooltip: 'Nhắn tin',
+                icon: _openingMessage
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.chat_bubble_outline_rounded),
+              )
+            else
+              FilledButton.icon(
+                onPressed: _openingMessage ? null : _onMessage,
+                style: FilledButton.styleFrom(
+                  backgroundColor: _primaryGreen,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 13,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                ),
+                icon: _openingMessage
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                label: const Text(
+                  'Nhắn tin',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
           ],
         ],
       ),

@@ -950,15 +950,7 @@ class _CaregiverPageHeader extends StatelessWidget {
                       )
                     : Row(
                         mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            onPressed: () {},
-                            tooltip: 'Thông báo',
-                            icon: const Icon(Icons.notifications_none_rounded),
-                          ),
-                          const SizedBox(width: 5),
-                          CareNestAccountTrigger(user: user!),
-                        ],
+                        children: [CareNestAccountTrigger(user: user!)],
                       ),
               ),
             ],

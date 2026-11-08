@@ -3,6 +3,15 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import 'carenest_brand.dart';
 
+void _openPublicPage(BuildContext context, String route) {
+  final navigator = Navigator.of(context);
+  if (route == '/') {
+    navigator.pushNamedAndRemoveUntil('/', (route) => false);
+    return;
+  }
+  navigator.pushNamed(route);
+}
+
 class AuthShell extends StatelessWidget {
   const AuthShell({
     required this.child,
@@ -109,7 +118,17 @@ class _AuthHeader extends StatelessWidget {
 
           return Row(
             children: [
-              const CareNestBrand(compact: true),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => _openPublicPage(context, '/'),
+                  borderRadius: BorderRadius.circular(14),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 4),
+                    child: CareNestBrand(compact: true),
+                  ),
+                ),
+              ),
               if (showNavigation) ...[
                 const Spacer(),
                 const _NavigationPill(),
@@ -162,13 +181,13 @@ class _NavigationPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const items = [
-      'Trang chủ',
-      'Tìm việc chăm sóc',
-      'Tìm người chăm sóc',
-      'Blog',
-      'Hỏi đáp',
-    ];
+    const items = {
+      'Trang chủ': '/',
+      'Tìm việc chăm sóc': '/jobs',
+      'Tìm người chăm sóc': '/caregivers',
+      'Blog': '/blog',
+      'Hỏi đáp': '/faq',
+    };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -187,9 +206,9 @@ class _NavigationPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final item in items)
+          for (final item in items.entries)
             TextButton(
-              onPressed: () {},
+              onPressed: () => _openPublicPage(context, item.value),
               style: TextButton.styleFrom(
                 foregroundColor: CareNestColors.muted,
                 padding: const EdgeInsets.symmetric(horizontal: 13),
@@ -198,7 +217,7 @@ class _NavigationPill extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              child: Text(item),
+              child: Text(item.key),
             ),
         ],
       ),
@@ -281,9 +300,7 @@ class GoogleAuthButton extends StatelessWidget {
           foregroundColor: const Color(0xFF3C4043),
           disabledBackgroundColor: Colors.white,
           side: const BorderSide(color: Color(0xFFDADCE0)),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(4),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
           textStyle: const TextStyle(
             fontFamily: 'Roboto',
             fontSize: 14,

@@ -1,8 +1,10 @@
 ﻿using CareNest_API.DTOs.Notification;
 using CareNest_API.Helpers;
+using CareNest_API.Hubs;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using CareNest_API.Services.Interfaces;
+using Microsoft.AspNetCore.SignalR;
 
 namespace CareNest_API.Services;
     public class NotificationService : INotificationService
@@ -11,15 +13,21 @@ namespace CareNest_API.Services;
     private readonly ISubscriptionRepository _subscriptionRepo;
     private readonly IUserRepository _userRepo;
     private readonly IAuditLogService _auditLogService;
+    private readonly IHubContext<NotificationHub> _notificationHub;
+    private readonly ILogger<NotificationService> _logger;
 
     public NotificationService(
         ISubscriptionRepository subscriptionRepo,
         IUserRepository userRepo,
-        IAuditLogService auditLogService)
+        IAuditLogService auditLogService,
+        IHubContext<NotificationHub> notificationHub,
+        ILogger<NotificationService> logger)
     {
         _subscriptionRepo = subscriptionRepo;
         _userRepo = userRepo;
         _auditLogService = auditLogService;
+        _notificationHub = notificationHub;
+        _logger = logger;
     }
 
     public async Task<NotificationListResponse> getMyNotifications(Guid userId, int page, int pageSize)
@@ -57,6 +65,7 @@ namespace CareNest_API.Services;
             notification.UpdatedAt = DateTime.UtcNow;
             notification.UpdatedBy = userId;
             await _subscriptionRepo.saveChanges();
+            await publishToUser(notification.UserId, "NotificationRead", notification.Id);
         }
 
         var senderMap = new Dictionary<Guid, string>();
@@ -85,6 +94,7 @@ namespace CareNest_API.Services;
         }
 
         await _subscriptionRepo.saveChanges();
+        await publishToUser(userId, "NotificationsRead");
         return unreadNotifications.Count;
     }
 
@@ -105,7 +115,7 @@ namespace CareNest_API.Services;
         string? relatedEntityType = null,
         Guid? createdBy = null)
     {
-        _subscriptionRepo.addNotification(new Notification
+        var notification = new Notification
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -118,9 +128,12 @@ namespace CareNest_API.Services;
             CreatedAt = DateTime.UtcNow,
             CreatedBy = createdBy,
             IsDeleted = false
-        });
+        };
+
+        _subscriptionRepo.addNotification(notification);
 
         await _subscriptionRepo.saveChanges();
+        await publishCreated(notification);
     }
 
     public async Task createNotificationForUsers(
@@ -140,9 +153,10 @@ namespace CareNest_API.Services;
         if (distinctUserIds.Count == 0)
             return;
 
+        var notifications = new List<Notification>(distinctUserIds.Count);
         foreach (var userId in distinctUserIds)
         {
-            _subscriptionRepo.addNotification(new Notification
+            var notification = new Notification
             {
                 Id = Guid.NewGuid(),
                 UserId = userId,
@@ -155,10 +169,13 @@ namespace CareNest_API.Services;
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = createdBy,
                 IsDeleted = false
-            });
+            };
+            notifications.Add(notification);
+            _subscriptionRepo.addNotification(notification);
         }
 
         await _subscriptionRepo.saveChanges();
+        await publishCreated(notifications);
     }
 
     public virtual async Task createNotificationForModerators(
@@ -271,6 +288,7 @@ namespace CareNest_API.Services;
                 notificationType = notification.Type
             });
         await _subscriptionRepo.saveChanges();
+        await publishCreated(notification);
 
         notification.User = recipient;
         return mapModeratorNotification(notification);
@@ -392,6 +410,7 @@ namespace CareNest_API.Services;
         }
 
         await _subscriptionRepo.saveChanges();
+        await publishUpdated(rows);
         return (await getAdminNotificationDetail(broadcastId))!;
     }
 
@@ -410,6 +429,7 @@ namespace CareNest_API.Services;
         }
 
         await _subscriptionRepo.saveChanges();
+        await publishUpdated(rows);
     }
 
     private async Task<int> createSubscriptionExpiryReminders(int daysBeforeExpiry)
@@ -420,6 +440,7 @@ namespace CareNest_API.Services;
             return 0;
 
         var createdCount = 0;
+        var notifications = new List<Notification>();
         foreach (var subscription in subscriptions)
         {
             var title = daysBeforeExpiry == 1
@@ -434,7 +455,7 @@ namespace CareNest_API.Services;
             var content =
                 $"Gói {planName} của bạn sẽ hết hạn vào ngày {subscription.EndDate:dd/MM/yyyy}. Vui lòng gia hạn nếu bạn muốn tiếp tục sử dụng quyền lợi hiện tại.";
 
-            _subscriptionRepo.addNotification(new Notification
+            var notification = new Notification
             {
                 Id = Guid.NewGuid(),
                 UserId = subscription.UserId,
@@ -447,12 +468,18 @@ namespace CareNest_API.Services;
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = null,
                 IsDeleted = false
-            });
+            };
+
+            notifications.Add(notification);
+            _subscriptionRepo.addNotification(notification);
 
             createdCount++;
         }
         if (createdCount > 0)
+        {
             await _subscriptionRepo.saveChanges();
+            await publishCreated(notifications);
+        }
 
         return createdCount;
     }
@@ -635,6 +662,34 @@ namespace CareNest_API.Services;
                 $"/care-tasks/occurrences/{notification.RelatedEntityId.Value}",
             _ => null
         };
+    }
+
+    private Task publishCreated(Notification notification) =>
+        publishToUser(notification.UserId, "NotificationReceived", notification.Id);
+
+    private Task publishCreated(IEnumerable<Notification> notifications) =>
+        Task.WhenAll(notifications.Select(publishCreated));
+
+    private Task publishUpdated(IEnumerable<Notification> notifications) =>
+        Task.WhenAll(notifications
+            .GroupBy(notification => notification.UserId)
+            .Select(group => publishToUser(group.Key, "NotificationUpdated")));
+
+    private async Task publishToUser(Guid userId, string eventName, Guid? notificationId = null)
+    {
+        try
+        {
+            await _notificationHub.Clients.Group(userId.ToString()).SendAsync(eventName, new
+            {
+                notificationId,
+                occurredAt = DateTime.UtcNow
+            });
+        }
+        catch (Exception exception)
+        {
+            // Notification persistence remains authoritative; polling will recover missed events.
+            _logger.LogWarning(exception, "Could not publish {EventName} to user {UserId}.", eventName, userId);
+        }
     }
 
     private sealed class AdminNotificationGroupProjection

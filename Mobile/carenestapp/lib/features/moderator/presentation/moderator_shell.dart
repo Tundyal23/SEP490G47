@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/carenest_brand.dart';
+import '../../../shared/widgets/carenest_notification_button.dart';
 import '../../auth/data/auth_service.dart';
+import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
 import 'blog_management_page.dart';
 import 'faq_management_page.dart';
@@ -10,8 +12,13 @@ import 'faq_management_page.dart';
 enum ModeratorSection { dashboard, blogs, faqs }
 
 class ModeratorShell extends StatefulWidget {
-  const ModeratorShell({super.key, this.moderatorName = 'Kiểm duyệt viên'});
+  const ModeratorShell({
+    super.key,
+    required this.user,
+    this.moderatorName = 'Kiểm duyệt viên',
+  });
 
+  final AuthenticatedUser user;
   final String moderatorName;
 
   @override
@@ -91,6 +98,7 @@ class _ModeratorShellState extends State<ModeratorShell> {
                     _ModeratorTopBar(
                       title: _pageTitle,
                       name: widget.moderatorName,
+                      user: widget.user,
                       onMenu: desktop
                           ? () => setState(
                               () => _sidebarCollapsed = !_sidebarCollapsed,
@@ -324,11 +332,13 @@ class _ModeratorTopBar extends StatelessWidget {
   const _ModeratorTopBar({
     required this.title,
     required this.name,
+    required this.user,
     this.onMenu,
   });
 
   final String title;
   final String name;
+  final AuthenticatedUser user;
   final VoidCallback? onMenu;
 
   @override
@@ -380,11 +390,7 @@ class _ModeratorTopBar extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            IconButton(
-              tooltip: 'Thông báo',
-              onPressed: () {},
-              icon: const Icon(Icons.notifications_none_rounded),
-            ),
+            CareNestNotificationButton(user: user),
             const SizedBox(width: 6),
             _Avatar(name: name, size: 34),
             if (desktop) ...[
