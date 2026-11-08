@@ -1,3 +1,4 @@
+import 'package:carenestapp/core/network/session_store.dart';
 import 'package:carenestapp/features/auth/models/auth_result.dart';
 import 'package:carenestapp/features/auth/presentation/auth_navigation.dart';
 import 'package:carenestapp/features/auth/presentation/login_screen.dart';
@@ -71,6 +72,31 @@ void main() {
     route.dispose();
   });
 
+  testWidgets('restored moderator session opens the moderator shell', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await SessionStore.save({
+      'accessToken': 'test-token',
+      'refreshToken': 'test-refresh',
+      'user': {
+        'id': 'moderator',
+        'email': 'moderator@example.invalid',
+        'roles': ['Moderator'],
+      },
+    });
+    await tester.pumpWidget(const CareNestApp());
+    await tester.pumpAndSettle();
+    expect(find.byType(ModeratorShell), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('successful moderator authentication keeps role navigation', (
     tester,
   ) async {
@@ -103,6 +129,8 @@ void main() {
     expect(find.byType(ModeratorShell), findsOneWidget);
     expect(find.text('Quản lý blog'), findsOneWidget);
     expect(find.text('Quản lý hỏi đáp'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
     expect(tester.takeException(), isNull);
   });
 }

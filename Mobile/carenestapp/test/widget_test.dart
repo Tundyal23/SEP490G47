@@ -1,3 +1,4 @@
+import 'package:carenestapp/features/auth/models/authenticated_user.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,7 +55,16 @@ void main() {
 
     await tester.pumpWidget(
       const CareNestAppForTest(
-        child: ModeratorShell(moderatorName: 'Moderator CareNest'),
+        child: ModeratorShell(
+          moderatorName: 'Moderator CareNest',
+          user: AuthenticatedUser(
+            id: 'moderator',
+            email: 'moderator@example.invalid',
+            firstName: 'Moderator',
+            lastName: 'CareNest',
+            roles: {'moderator'},
+          ),
+        ),
       ),
     );
 
@@ -63,6 +73,8 @@ void main() {
     expect(find.text('Quản lý hỏi đáp'), findsOneWidget);
     expect(find.text('Moderator CareNest'), findsWidgets);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
   });
 }
 

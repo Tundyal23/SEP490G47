@@ -14,6 +14,7 @@ Future<void> showAccountMenuForUser(
   Future<void> Function()? onLogout,
 }) async {
   final menu = _AccountMenu(
+    key: const ValueKey('account-menu'),
     user: user,
     onSelect: (action) =>
         _handleAccountAction(context, user, action, onLogout: onLogout),
@@ -106,7 +107,7 @@ enum _AccountAction {
 }
 
 class _AccountMenu extends StatelessWidget {
-  const _AccountMenu({required this.user, required this.onSelect});
+  const _AccountMenu({super.key, required this.user, required this.onSelect});
 
   final AuthenticatedUser user;
   final ValueChanged<_AccountAction> onSelect;

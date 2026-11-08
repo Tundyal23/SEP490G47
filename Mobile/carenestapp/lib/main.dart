@@ -43,10 +43,7 @@ class CareNestApp extends StatelessWidget {
         : null;
 
     if (uri.path == '/') {
-      return _pageRoute(
-        settings,
-        user == null ? const SessionGate() : _SessionEntry(initialUser: user),
-      );
+      return _pageRoute(settings, _SessionEntry(initialUser: user));
     }
     if (uri.path == '/payment-result') {
       final id =
@@ -222,7 +219,7 @@ class _SessionEntryState extends State<_SessionEntry> {
         if (user?.hasRole('moderator') == true) {
           return ModeratorShell(user: user!, moderatorName: user.displayName);
         }
-        return HomePage(user: user);
+        return const SessionGate();
       },
     );
   }
