@@ -152,6 +152,7 @@ class OwnSubscription {
   final bool active;
   final SubscriptionPlan plan;
   String get statusLabel => switch (status) {
+    0 => 'Hết hạn',
     1 => active ? 'Đang sử dụng' : 'Hết hạn',
     2 => 'Đã hủy',
     3 => 'Hết hạn',

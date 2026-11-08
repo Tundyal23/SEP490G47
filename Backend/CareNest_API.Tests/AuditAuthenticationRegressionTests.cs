@@ -79,8 +79,6 @@ public class AuditAuthenticationRegressionTests
                 NullLogger<AuthService>.Instance,
                 Stub<IAvatarUrlResolver>.Create((method, _) => throw new NotSupportedException(method.Name)),
                 settings, new SessionConnectionRegistry());
-<<<<<<< HEAD
-=======
         }
 
         private readonly SemaphoreSlim credentialLock = new(1, 1);
@@ -99,7 +97,6 @@ public class AuditAuthenticationRegressionTests
                 throw;
             }
             finally { credentialLock.Release(); }
->>>>>>> origin/develop
         }
 
         private Task Revoke() { Revocations++; return Task.CompletedTask; }

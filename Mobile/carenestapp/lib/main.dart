@@ -4,6 +4,7 @@ import 'core/theme/app_theme.dart';
 import 'features/auth/data/auth_service.dart';
 import 'features/auth/models/authenticated_user.dart';
 import 'features/auth/presentation/login_screen.dart';
+import 'features/auth/presentation/session_gate.dart';
 import 'features/blog/presentation/blog_page.dart';
 import 'features/caregivers/presentation/caregiver_discovery_page.dart';
 import 'features/faq/presentation/faq_page.dart';
@@ -12,6 +13,7 @@ import 'features/jobs/presentation/jobs_page.dart';
 import 'features/messages/presentation/messages_page.dart';
 import 'features/moderator/presentation/moderator_shell.dart';
 import 'features/notifications/presentation/notifications_page.dart';
+import 'features/subscription/presentation/payment_result_screen.dart';
 import 'features/subscription/presentation/subscription_screen.dart';
 import 'features/verification/presentation/verification_requests_page.dart';
 
@@ -41,7 +43,26 @@ class CareNestApp extends StatelessWidget {
         : null;
 
     if (uri.path == '/') {
-      return _pageRoute(settings, _SessionEntry(initialUser: user));
+      return _pageRoute(
+        settings,
+        user == null ? const SessionGate() : _SessionEntry(initialUser: user),
+      );
+    }
+    if (uri.path == '/payment-result') {
+      final id =
+          uri.queryParameters['transactionId'] ??
+          Uri.base.queryParameters['transactionId'];
+      if (id != null &&
+          RegExp(r'^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$')
+              .hasMatch(id)) {
+        return _pageRoute(
+          settings,
+          SessionGate(
+            authenticatedDestination: PaymentResultScreen(transactionId: id),
+          ),
+        );
+      }
+      return _pageRoute(settings, const SessionGate());
     }
     if (uri.path == '/verifications') {
       return _pageRoute(
