@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_text_field.dart';
@@ -25,11 +26,14 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _emailFocusNode = FocusNode();
+  final _passwordFocusNode = FocusNode();
   final _authService = AuthService();
   final _googleAuthService = GoogleAuthService();
 
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _hasSubmitted = false;
   String? _errorMessage;
 
   @override
@@ -48,11 +52,14 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _emailFocusNode.dispose();
+    _passwordFocusNode.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     FocusManager.instance.primaryFocus?.unfocus();
+    if (!_hasSubmitted) setState(() => _hasSubmitted = true);
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -82,11 +89,18 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     if (!result.success) {
+      TextInput.finishAutofillContext(shouldSave: false);
       setState(() => _errorMessage = result.message);
       return;
     }
 
+    TextInput.finishAutofillContext();
     navigateAfterAuthentication(context, result);
+  }
+
+  void _onCredentialsChanged(String _) {
+    if (_errorMessage == null) return;
+    setState(() => _errorMessage = null);
   }
 
   void _handleGoogleResult(AuthResult result) {
@@ -139,6 +153,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
+                  focusNode: _emailFocusNode,
+                  onChanged: _onCredentialsChanged,
+                  onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
+                  autovalidateMode: _hasSubmitted
+                      ? AutovalidateMode.onUserInteraction
+                      : AutovalidateMode.disabled,
                   validator: _validateEmail,
                 ),
                 const SizedBox(height: 16),
@@ -147,8 +167,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   label: 'Mật khẩu',
                   hint: 'Nhập mật khẩu',
                   obscureText: _obscurePassword,
+                  keyboardType: TextInputType.visiblePassword,
                   textInputAction: TextInputAction.done,
                   autofillHints: const [AutofillHints.password],
+                  focusNode: _passwordFocusNode,
+                  onChanged: _onCredentialsChanged,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  autovalidateMode: _hasSubmitted
+                      ? AutovalidateMode.onUserInteraction
+                      : AutovalidateMode.disabled,
                   onToggleObscure: () =>
                       setState(() => _obscurePassword = !_obscurePassword),
                   onFieldSubmitted: (_) => _submit(),

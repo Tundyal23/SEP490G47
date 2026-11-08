@@ -54,13 +54,15 @@ public class AuditAuthenticationRegressionTests
                 Id = Guid.NewGuid(), Email = "audit@example.invalid", Status = status,
                 EmailConfirmed = false, PasswordHash = "unused-test-only"
             };
-            var users = Stub<IUserRepository>.Create((method, _) => method.Name switch
+            var users = Stub<IUserRepository>.Create((method, args) => method.Name switch
             {
                 "FindByEmailAsync" => Task.FromResult<User?>(User),
+                "WithCredentialLockAsync" => typeof(Fixture).GetMethod(nameof(Locked), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+                    .MakeGenericMethod(method.GetGenericArguments()).Invoke(this, [args![1]]),
                 "SaveChangesAsync" => Task.CompletedTask,
                 _ => throw new NotSupportedException(method.Name)
             });
-            var tokens = Stub<IRefreshTokenRepository>.Create((method, _) => method.Name switch
+            var tokens = Stub<IRefreshTokenRepository>.Create((method, args) => method.Name switch
             {
                 "RevokeAllForUserAsync" => Revoke(),
                 "SaveChangesAsync" => Task.CompletedTask,
@@ -77,6 +79,27 @@ public class AuditAuthenticationRegressionTests
                 NullLogger<AuthService>.Instance,
                 Stub<IAvatarUrlResolver>.Create((method, _) => throw new NotSupportedException(method.Name)),
                 settings, new SessionConnectionRegistry());
+<<<<<<< HEAD
+=======
+        }
+
+        private readonly SemaphoreSlim credentialLock = new(1, 1);
+        private async Task<T> Locked<T>(Func<User, Task<T>> action)
+        {
+            await credentialLock.WaitAsync();
+            var hash = User.PasswordHash;
+            var updated = User.UpdatedAt;
+            var revocations = Revocations;
+            try { return await action(User); }
+            catch
+            {
+                User.PasswordHash = hash;
+                User.UpdatedAt = updated;
+                Revocations = revocations;
+                throw;
+            }
+            finally { credentialLock.Release(); }
+>>>>>>> origin/develop
         }
 
         private Task Revoke() { Revocations++; return Task.CompletedTask; }

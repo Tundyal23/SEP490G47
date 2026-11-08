@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
-import 'features/auth/presentation/session_gate.dart';
-import 'features/subscription/presentation/subscription_screen.dart';
-import 'features/subscription/presentation/payment_result_screen.dart';
 import 'features/auth/data/auth_service.dart';
 import 'features/auth/models/authenticated_user.dart';
 import 'features/auth/presentation/login_screen.dart';
@@ -12,9 +9,11 @@ import 'features/caregivers/presentation/caregiver_discovery_page.dart';
 import 'features/faq/presentation/faq_page.dart';
 import 'features/home/presentation/home_page.dart';
 import 'features/jobs/presentation/jobs_page.dart';
+import 'features/messages/presentation/messages_page.dart';
 import 'features/moderator/presentation/moderator_shell.dart';
+import 'features/notifications/presentation/notifications_page.dart';
 import 'features/subscription/presentation/subscription_screen.dart';
-
+import 'features/verification/presentation/verification_requests_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,15 +29,6 @@ class CareNestApp extends StatelessWidget {
       title: 'CareNest',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const SessionGate(),
-      onGenerateRoute: (settings) {
-        final uri = Uri.tryParse(settings.name ?? '/');
-        if (uri?.path == '/subscriptions') {
-          return MaterialPageRoute(
-            settings: settings,
-            builder: (_) => const SessionGate(
-              authenticatedDestination: SubscriptionScreen(),
-            ),
       onGenerateRoute: _generateRoute,
       onUnknownRoute: (settings) => _pageRoute(settings, const _SessionEntry()),
     );
@@ -85,7 +75,12 @@ class CareNestApp extends StatelessWidget {
         _SessionRoute(
           initialUser: user,
           requireUser: true,
-          builder: (sessionUser) => JobsPage(user: sessionUser!),
+          builder: (sessionUser) => JobsPage(
+            user: sessionUser!,
+            initialViewMode: uri.queryParameters['view'],
+            initialCareRequestId: uri.queryParameters['careRequestId'],
+            openApplications: uri.queryParameters['openApplications'] == 'true',
+          ),
         ),
       );
     }
@@ -129,6 +124,32 @@ class CareNestApp extends StatelessWidget {
         ),
       );
     }
+    if (uri.path == '/messages') {
+      return _pageRoute(
+        settings,
+        _SessionRoute(
+          initialUser: user,
+          requireUser: true,
+          builder: (sessionUser) => MessagesPage(
+            user: sessionUser!,
+            initialConversationId: uri.queryParameters['conversationId'],
+          ),
+        ),
+      );
+    }
+    if (uri.path == '/notifications') {
+      return _pageRoute(
+        settings,
+        _SessionRoute(
+          initialUser: user,
+          requireUser: true,
+          builder: (sessionUser) => NotificationsPage(
+            user: sessionUser!,
+            initialNotificationId: uri.queryParameters['notificationId'],
+          ),
+        ),
+      );
+    }
     if (uri.path == '/moderator') {
       return _pageRoute(
         settings,
@@ -136,7 +157,10 @@ class CareNestApp extends StatelessWidget {
           initialUser: user,
           requireUser: true,
           builder: (sessionUser) => sessionUser!.hasRole('moderator')
-              ? ModeratorShell(moderatorName: sessionUser.displayName)
+              ? ModeratorShell(
+                  user: sessionUser,
+                  moderatorName: sessionUser.displayName,
+                )
               : HomePage(user: sessionUser),
         ),
       );
@@ -170,13 +194,12 @@ class _SessionEntryState extends State<_SessionEntry> {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
-
           );
         }
 
         final user = snapshot.data;
         if (user?.hasRole('moderator') == true) {
-          return ModeratorShell(moderatorName: user!.displayName);
+          return ModeratorShell(user: user!, moderatorName: user.displayName);
         }
         return HomePage(user: user);
       },

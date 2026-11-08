@@ -328,59 +328,22 @@ class _FaqHeader extends StatelessWidget {
           if (!desktop) {
             return Row(
               children: [
-                InkWell(
-                  onTap: onHome,
-                  child: const CareNestBrand(compact: true),
+                IconButton(
+                  onPressed: onHome,
+                  tooltip: 'Quay lại',
+                  icon: const Icon(Icons.arrow_back_rounded),
                 ),
+                const SizedBox(width: 6),
+                const CareNestBrand(compact: true),
                 const Spacer(),
-                if (user != null) ...[
-                  CareNestAccountTrigger(user: user!, compact: true),
-                  const SizedBox(width: 6),
-                ],
-                PopupMenuButton<String>(
-                  icon: const Icon(Icons.menu_rounded),
-                  onSelected: (value) {
-                    if (value == 'login') {
-                      onLogin();
-                      return;
-                    }
-                    if (value == 'register') {
-                      onRegister();
-                      return;
-                    }
-                    switch (value) {
-                      case 'home':
-                        onHome();
-                      case 'jobs':
-                        onJobs();
-                      case 'caregiver':
-                        onCaregivers();
-                      case 'blog':
-                        onBlog();
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(
-                      value: 'home',
-                      child: Text('Trang chủ'),
-                    ),
-                    const PopupMenuItem(
-                      value: 'jobs',
-                      child: Text('Tìm công việc'),
-                    ),
-                    const PopupMenuItem(
-                      value: 'caregiver',
-                      child: Text('Tìm người chăm sóc'),
-                    ),
-                    const PopupMenuItem(value: 'blog', child: Text('Blog')),
-                    const PopupMenuItem(value: 'faq', child: Text('Hỏi đáp')),
-                    if (user == null) ...const [
-                      PopupMenuDivider(),
-                      PopupMenuItem(value: 'login', child: Text('Đăng nhập')),
-                      PopupMenuItem(value: 'register', child: Text('Đăng ký')),
-                    ],
-                  ],
-                ),
+                if (user != null)
+                  CareNestAccountTrigger(user: user!, compact: true)
+                else
+                  IconButton(
+                    onPressed: onLogin,
+                    tooltip: 'Đăng nhập',
+                    icon: const Icon(Icons.login_rounded),
+                  ),
               ],
             );
           }

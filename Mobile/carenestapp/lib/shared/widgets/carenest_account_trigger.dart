@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../features/auth/models/authenticated_user.dart';
 import '../../features/home/presentation/account_screens.dart';
+import 'carenest_notification_button.dart';
 
 class CareNestAccountTrigger extends StatelessWidget {
   const CareNestAccountTrigger({
@@ -18,6 +19,17 @@ class CareNestAccountTrigger extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CareNestNotificationButton(user: user, compact: compact),
+        SizedBox(width: compact ? 5 : 9),
+        _buildAccountButton(context),
+      ],
+    );
+  }
+
+  Widget _buildAccountButton(BuildContext context) {
     return InkWell(
       onTap: () => showAccountMenuForUser(context, user, onLogout: onLogout),
       borderRadius: BorderRadius.circular(999),

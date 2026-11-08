@@ -307,7 +307,8 @@ namespace CareNest_API.Services;
                 ?? throw new InvalidOperationException("Người dùng không tồn tại.");
 
             user.EmailConfirmed = true;
-            user.Status = (int)UserStatus.Active;
+            if (user.Status == (int)UserStatus.Pending)
+                user.Status = (int)UserStatus.Active;
             user.UpdatedAt = DateTime.UtcNow;
             await _userRepo.SaveChangesAsync();
         }

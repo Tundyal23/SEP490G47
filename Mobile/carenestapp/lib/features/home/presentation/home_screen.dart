@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../subscription/presentation/subscription_screen.dart';
 import 'account_screens.dart';
 import 'screen/change_password_screen.dart';
@@ -112,29 +113,24 @@ class HomeScreen extends StatelessWidget {
     if (title == 'Xem hồ sơ') {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => ProfileScreen(
-            fullName: fullName,
-            email: email,
-            role: role,
-          ),
+          builder: (_) =>
+              ProfileScreen(fullName: fullName, email: email, role: role),
         ),
       );
       return;
     }
 
     if (title == 'Gói của tôi') {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => const SubscriptionScreen(),
-        ),
-      );
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
       return;
     }
 
     if (title == 'Hộ lý yêu thích' || title == 'Người chăm sóc yêu thích') {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => const FavoriteCaregiversScreen(title: 'Người chăm sóc yêu thích'),
+          builder: (_) =>
+              const FavoriteCaregiversScreen(title: 'Người chăm sóc yêu thích'),
         ),
       );
       return;
@@ -259,7 +255,8 @@ class HomeScreen extends StatelessWidget {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF006A4E).withValues(alpha: 0.15),
+                                    color: const Color(0xFF006A4E)
+                                        .withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
@@ -294,9 +291,7 @@ class HomeScreen extends StatelessWidget {
                     // Danh sách Menu theo vai trò (Gia đình hoặc Hộ lý)
                     Flexible(
                       child: SingleChildScrollView(
-                        child: Column(
-                          children: _buildRoleMenuItems(context),
-                        ),
+                        child: Column(children: _buildRoleMenuItems(context)),
                       ),
                     ),
                   ],
@@ -311,19 +306,13 @@ class HomeScreen extends StatelessWidget {
 
   void _navigateToChangePassword(BuildContext context) {
     Navigator.pop(context); // Đóng Account Menu
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const ChangePasswordScreen(),
-      ),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen()));
   }
 
   void _handleLogout(BuildContext context) {
     Navigator.pop(context);
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      '/login',
-      (route) => false,
-    );
+    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
   }
 
   List<Widget> _buildRoleMenuItems(BuildContext context) {
@@ -378,10 +367,7 @@ class HomeScreen extends StatelessWidget {
           onTap: () => _navigateToPage(context, 'Lịch sử yêu cầu liên hệ'),
         ),
         const SizedBox(height: 12),
-        _buildLogoutItem(
-          context,
-          onTap: () => _handleLogout(context),
-        ),
+        _buildLogoutItem(context, onTap: () => _handleLogout(context)),
       ];
     } else {
       // Menu cho vai trò "Hộ lý" (Ảnh 3)
@@ -426,16 +412,14 @@ class HomeScreen extends StatelessWidget {
           title: 'Yêu cầu liên hệ đã nhận',
           onTap: () => _navigateToPage(context, 'Yêu cầu liên hệ đã nhận'),
         ),
-        if (role.toLowerCase() == 'caregiver') AccountMenuItemHover(
-          icon: Icons.verified_user_outlined,
-          title: 'Yêu cầu xác minh',
-          onTap: () => _navigateToPage(context, 'Yêu cầu xác minh'),
-        ),
+        if (role.toLowerCase() == 'caregiver')
+          AccountMenuItemHover(
+            icon: Icons.verified_user_outlined,
+            title: 'Yêu cầu xác minh',
+            onTap: () => _navigateToPage(context, 'Yêu cầu xác minh'),
+          ),
         const SizedBox(height: 12),
-        _buildLogoutItem(
-          context,
-          onTap: () => _handleLogout(context),
-        ),
+        _buildLogoutItem(context, onTap: () => _handleLogout(context)),
       ];
     }
   }
@@ -451,7 +435,10 @@ class HomeScreen extends StatelessWidget {
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(16),
         child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 0,
+          ),
           dense: true,
           leading: Container(
             padding: const EdgeInsets.all(6),
@@ -479,7 +466,9 @@ class HomeScreen extends StatelessWidget {
             color: Color(0xFFD93838),
           ),
           onTap: onTap,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
       ),
     );
@@ -529,7 +518,10 @@ class _AccountMenuItemHoverState extends State<AccountMenuItemHover> {
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(16),
           child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 0,
+            ),
             dense: true,
             leading: Container(
               padding: const EdgeInsets.all(6),
@@ -559,7 +551,9 @@ class _AccountMenuItemHoverState extends State<AccountMenuItemHover> {
               color: _isHovered ? primaryGreen : Colors.black45,
             ),
             onTap: widget.onTap,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
           ),
         ),
       ),

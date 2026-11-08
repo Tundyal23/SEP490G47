@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../auth/data/auth_service.dart';
 import '../../auth/models/authenticated_user.dart';
 import '../../subscription/presentation/subscription_screen.dart';
@@ -7,13 +8,279 @@ import 'screen/change_password_screen.dart';
 import 'screen/favorite_caregivers_screen.dart';
 import 'screen/profile_screen.dart';
 
+Future<void> showAccountMenuForUser(
+  BuildContext context,
+  AuthenticatedUser user, {
+  Future<void> Function()? onLogout,
+}) async {
+  final menu = _AccountMenu(
+    user: user,
+    onSelect: (action) =>
+        _handleAccountAction(context, user, action, onLogout: onLogout),
+  );
+
+  if (MediaQuery.sizeOf(context).width < 700) {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => FractionallySizedBox(heightFactor: 0.7, child: menu),
+    );
+    return;
+  }
+
+  await showDialog<void>(
+    context: context,
+    barrierColor: Colors.black.withValues(alpha: 0.18),
+    builder: (_) => Align(
+      alignment: Alignment.topRight,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 76, right: 24, bottom: 24),
+        child: SizedBox(width: 370, child: menu),
+      ),
+    ),
+  );
+}
+
+Future<void> _handleAccountAction(
+  BuildContext context,
+  AuthenticatedUser user,
+  _AccountAction action, {
+  Future<void> Function()? onLogout,
+}) async {
+  Navigator.of(context, rootNavigator: true).pop();
+
+  switch (action) {
+    case _AccountAction.profile:
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ProfileScreen(
+            fullName: user.displayName,
+            email: user.email,
+            role: user.hasRole('caregiver') ? 'Caregiver' : 'Family',
+          ),
+        ),
+      );
+    case _AccountAction.changePassword:
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const ChangePasswordScreen()),
+      );
+    case _AccountAction.subscription:
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const SubscriptionScreen()),
+      );
+    case _AccountAction.postHistory:
+      await Navigator.of(context)
+          .pushNamed('/jobs?view=history', arguments: user);
+    case _AccountAction.favorites:
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const FavoriteCaregiversScreen(),
+        ),
+      );
+    case _AccountAction.messages:
+      await Navigator.of(context).pushNamed('/messages', arguments: user);
+    case _AccountAction.verification:
+      await Navigator.of(context).pushNamed('/verifications', arguments: user);
+    case _AccountAction.logout:
+      if (onLogout != null) {
+        await onLogout();
+      } else {
+        await AuthService().logout();
+        if (context.mounted) {
+          Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
+        }
+      }
+  }
+}
+
+enum _AccountAction {
+  profile,
+  changePassword,
+  subscription,
+  postHistory,
+  favorites,
+  messages,
+  verification,
+  logout,
+}
+
+class _AccountMenu extends StatelessWidget {
+  const _AccountMenu({required this.user, required this.onSelect});
+
+  final AuthenticatedUser user;
+  final ValueChanged<_AccountAction> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final caregiver = user.hasRole('caregiver');
+    return Material(
+      color: const Color(0xFFFFFCF8),
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(26),
+        bottom: Radius.circular(26),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 25,
+                    backgroundColor: CareNestColors.mist,
+                    backgroundImage: user.avatarUrl == null
+                        ? null
+                        : NetworkImage(user.avatarUrl!),
+                    child: user.avatarUrl == null
+                        ? Text(
+                            user.initial,
+                            style: const TextStyle(
+                              color: CareNestColors.forest,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: CareNestColors.ink,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${user.roleLabel} · ${user.email}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: CareNestColors.muted,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: CareNestColors.border),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
+                children: [
+                  AccountMenuItemHover(
+                    icon: Icons.person_outline_rounded,
+                    title: 'Xem hồ sơ',
+                    onTap: () => onSelect(_AccountAction.profile),
+                  ),
+                  AccountMenuItemHover(
+                    icon: Icons.password_rounded,
+                    title: 'Đổi mật khẩu',
+                    onTap: () => onSelect(_AccountAction.changePassword),
+                  ),
+                  AccountMenuItemHover(
+                    icon: Icons.workspace_premium_outlined,
+                    title: 'Gói của tôi',
+                    onTap: () => onSelect(_AccountAction.subscription),
+                  ),
+                  if (!caregiver)
+                    AccountMenuItemHover(
+                      icon: Icons.history_rounded,
+                      title: 'Lịch sử bài đăng',
+                      onTap: () => onSelect(_AccountAction.postHistory),
+                    ),
+                  if (!caregiver)
+                    AccountMenuItemHover(
+                      icon: Icons.favorite_border_rounded,
+                      title: 'Người chăm sóc yêu thích',
+                      onTap: () => onSelect(_AccountAction.favorites),
+                    ),
+                  AccountMenuItemHover(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    title: 'Tin nhắn',
+                    onTap: () => onSelect(_AccountAction.messages),
+                  ),
+                  if (caregiver)
+                    AccountMenuItemHover(
+                      icon: Icons.verified_user_outlined,
+                      title: 'Yêu cầu xác minh',
+                      onTap: () => onSelect(_AccountAction.verification),
+                    ),
+                  const Divider(height: 24, color: CareNestColors.border),
+                  AccountMenuItemHover(
+                    icon: Icons.logout_rounded,
+                    title: 'Đăng xuất',
+                    danger: true,
+                    onTap: () => onSelect(_AccountAction.logout),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AccountMenuItemHover extends StatelessWidget {
+  const AccountMenuItemHover({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    onTap: onTap,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    leading: Icon(
+      icon,
+      color: danger ? CareNestColors.danger : CareNestColors.forest,
+    ),
+    title: Text(
+      title,
+      style: TextStyle(
+        color: danger ? CareNestColors.danger : CareNestColors.ink,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+    trailing: const Icon(Icons.chevron_right_rounded, size: 19),
+  );
+}
+
 class ProfileDetailScreen extends StatelessWidget {
   const ProfileDetailScreen({
     super.key,
     required this.title,
     required this.fullName,
     required this.email,
-    this.role = 'Family',
+    required this.role,
   });
 
   final String title;
@@ -21,567 +288,37 @@ class ProfileDetailScreen extends StatelessWidget {
   final String email;
   final String role;
 
-  String get roleDisplayName =>
-      role.toLowerCase() == 'caregiver' ? 'Người chăm sóc' : 'Gia đình';
-
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF9F6F0),
-      appBar: AppBar(
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.account_circle, size: 32),
-            tooltip: 'Tài khoản',
-            onPressed: () {
-              showAccountMenuModal(
-                context,
-                fullName: fullName,
-                email: email,
-                role: role,
-              );
-            },
-          ),
-          const SizedBox(width: 12),
-        ],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.construction_rounded,
-                size: 64,
-                color: Color(0xFF006A4E),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title)),
+    body: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.construction_rounded,
+              size: 54,
+              color: CareNestColors.forest,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: const TextStyle(
+                color: CareNestColors.ink,
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Màn hình $title',
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Đang đăng nhập với: $fullName ($email)',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.black54),
-              ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF006A4E).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'Vai trò: $roleDisplayName',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF006A4E),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Tính năng đang được hoàn thiện.',
+              style: TextStyle(color: CareNestColors.muted),
+            ),
+          ],
         ),
       ),
-    );
-  }
-}
-
-// Hàm hỗ trợ mở Menu Popup Tài khoản từ bất kỳ màn hình nào
-Future<void> showAccountMenuForUser(
-  BuildContext context,
-  AuthenticatedUser user, {
-  Future<void> Function()? onLogout,
-}) {
-  final role = user.hasRole('caregiver') ? 'Caregiver' : 'Family';
-  return showAccountMenuModal(
-    context,
-    fullName: user.displayName,
-    email: user.email,
-    role: role,
-    isGoogleAccount: user.isGoogleAccount,
-    onLogout: onLogout,
+    ),
   );
-}
-
-Future<void> showAccountMenuModal(
-  BuildContext context, {
-  required String fullName,
-  required String email,
-  String role = 'Family',
-  bool isGoogleAccount = false,
-  Future<void> Function()? onLogout,
-}) {
-  return showDialog<void>(
-    context: context,
-    barrierColor: Colors.black26,
-    builder: (dialogContext) {
-      return Stack(
-        children: [
-          Positioned(
-            top: 60,
-            right: 20,
-            child: Material(
-              color: Colors.transparent,
-              child: AccountMenuDropdown(
-                fullName: fullName,
-                email: email,
-                role: role,
-                isGoogleAccount: isGoogleAccount,
-                onLogout: onLogout,
-              ),
-            ),
-          ),
-        ],
-      );
-    },
-  );
-}
-
-// Widget Dialog Account Menu
-class AccountMenuDropdown extends StatelessWidget {
-  final String fullName;
-  final String email;
-  final String role;
-  final bool isGoogleAccount;
-  final Future<void> Function()? onLogout;
-
-  const AccountMenuDropdown({
-    super.key,
-    required this.fullName,
-    required this.email,
-    this.role = 'Family',
-    this.isGoogleAccount = false,
-    this.onLogout,
-  });
-
-  String get roleDisplayName =>
-      role.toLowerCase() == 'caregiver' ? 'Người chăm sóc' : 'Gia đình';
-
-  void _navigateTo(BuildContext context, String title) {
-    if (title == 'Yêu cầu xác minh') {
-      final navigator = Navigator.of(context);
-      navigator.pop();
-      navigator.pushNamed('/verifications');
-      return;
-    }
-    final page = switch (title) {
-      'Xem hồ sơ' => ProfileScreen(
-        fullName: fullName,
-        email: email,
-        role: role,
-      ),
-      'Gói của tôi' => const SubscriptionScreen(),
-      'Người chăm sóc yêu thích' => const FavoriteCaregiversScreen(),
-      _ => ProfileDetailScreen(
-        title: title,
-        fullName: fullName,
-        email: email,
-        role: role,
-      ),
-    };
-    final navigator = Navigator.of(context);
-    navigator.pop();
-    navigator.push(MaterialPageRoute<void>(builder: (_) => page));
-  }
-
-  void _openChangePassword(BuildContext context) {
-    Navigator.of(context).pop();
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen()));
-  }
-
-  Future<void> _logout(BuildContext context) async {
-    final navigator = Navigator.of(context, rootNavigator: true);
-    navigator.pop();
-    if (onLogout != null) {
-      await onLogout!();
-      return;
-    }
-    await AuthService().logout();
-    navigator.pushNamedAndRemoveUntil('/', (route) => false);
-  }
-
-  List<Widget> _buildMenuItems(BuildContext context) {
-    final isFamily = role.toLowerCase() == 'family';
-
-    if (isFamily) {
-      // Menu cho vai trò "Gia đình" (Ảnh 1 & Ảnh 2)
-      return [
-        AccountMenuItem(
-          icon: Icons.person_outline_rounded,
-          title: 'Xem hồ sơ',
-          onTap: () => _navigateTo(context, 'Xem hồ sơ'),
-        ),
-        if (!isGoogleAccount)
-          AccountMenuItem(
-            icon: Icons.password_rounded,
-            title: 'Đổi mật khẩu',
-            onTap: () => _openChangePassword(context),
-          ),
-        AccountMenuItem(
-          icon: Icons.workspace_premium_outlined,
-          title: 'Gói của tôi',
-          onTap: () => _navigateTo(context, 'Gói của tôi'),
-        ),
-        AccountMenuItem(
-          icon: Icons.history_rounded,
-          title: 'Lịch sử bài đăng',
-          onTap: () => _navigateTo(context, 'Lịch sử bài đăng'),
-        ),
-        AccountMenuItem(
-          icon: Icons.schedule_rounded,
-          title: 'Lịch sử thuê người chăm sóc',
-          onTap: () => _navigateTo(context, 'Lịch sử thuê người chăm sóc'),
-        ),
-        AccountMenuItem(
-          icon: Icons.folder_open_rounded,
-          title: 'Quản lí hợp đồng',
-          onTap: () => _navigateTo(context, 'Quản lí hợp đồng'),
-        ),
-        AccountMenuItem(
-          icon: Icons.star_outline_rounded,
-          title: 'Đánh giá của tôi',
-          onTap: () => _navigateTo(context, 'Đánh giá của tôi'),
-        ),
-        AccountMenuItem(
-          icon: Icons.favorite_border_rounded,
-          title: 'Người chăm sóc yêu thích',
-          onTap: () => _navigateTo(context, 'Người chăm sóc yêu thích'),
-        ),
-        AccountMenuItem(
-          icon: Icons.badge_outlined,
-          title: 'Lịch sử yêu cầu liên hệ',
-          onTap: () => _navigateTo(context, 'Lịch sử yêu cầu liên hệ'),
-        ),
-        const SizedBox(height: 10),
-        _buildLogoutItem(context),
-      ];
-    } else {
-      // Menu cho vai trò "Người chăm sóc" (Ảnh 3)
-      return [
-        AccountMenuItem(
-          icon: Icons.person_outline_rounded,
-          title: 'Xem hồ sơ',
-          onTap: () => _navigateTo(context, 'Xem hồ sơ'),
-        ),
-        if (!isGoogleAccount)
-          AccountMenuItem(
-            icon: Icons.password_rounded,
-            title: 'Đổi mật khẩu',
-            onTap: () => _openChangePassword(context),
-          ),
-        AccountMenuItem(
-          icon: Icons.workspace_premium_outlined,
-          title: 'Gói của tôi',
-          onTap: () => _navigateTo(context, 'Gói của tôi'),
-        ),
-        AccountMenuItem(
-          icon: Icons.schedule_rounded,
-          title: 'Lịch sử được thuê',
-          onTap: () => _navigateTo(context, 'Lịch sử được thuê'),
-        ),
-        AccountMenuItem(
-          icon: Icons.folder_open_rounded,
-          title: 'Quản lí hợp đồng',
-          onTap: () => _navigateTo(context, 'Quản lí hợp đồng'),
-        ),
-        AccountMenuItem(
-          icon: Icons.bookmark_border_rounded,
-          title: 'Bài đăng đã lưu',
-          onTap: () => _navigateTo(context, 'Bài đăng đã lưu'),
-        ),
-        AccountMenuItem(
-          icon: Icons.work_outline_rounded,
-          title: 'Lịch sử ứng tuyển',
-          onTap: () => _navigateTo(context, 'Lịch sử ứng tuyển'),
-        ),
-        AccountMenuItem(
-          icon: Icons.mark_as_unread_outlined,
-          title: 'Yêu cầu liên hệ đã nhận',
-          onTap: () => _navigateTo(context, 'Yêu cầu liên hệ đã nhận'),
-        ),
-        if (role.toLowerCase() == 'caregiver')
-          AccountMenuItem(
-            icon: Icons.verified_user_outlined,
-            title: 'Yêu cầu xác minh',
-            onTap: () => _navigateTo(context, 'Yêu cầu xác minh'),
-          ),
-        const SizedBox(height: 10),
-        _buildLogoutItem(context),
-      ];
-    }
-  }
-
-  Widget _buildLogoutItem(BuildContext context) {
-    return Material(
-      color: const Color(0xFFFFF0F0),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFFFD6D6)),
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
-        dense: true,
-        leading: Container(
-          padding: const EdgeInsets.all(6),
-          decoration: const BoxDecoration(
-            color: Color(0xFFFFE0E0),
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.logout_rounded,
-            size: 18,
-            color: Color(0xFFD93838),
-          ),
-        ),
-        title: const Text(
-          'Đăng xuất',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFFD93838),
-          ),
-        ),
-        trailing: const Icon(
-          Icons.chevron_right_rounded,
-          size: 20,
-          color: Color(0xFFD93838),
-        ),
-        onTap: () => _logout(context),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final firstLetter = fullName.trim().isNotEmpty
-        ? fullName.trim()[0].toUpperCase()
-        : 'U';
-
-    return Container(
-      width: (MediaQuery.sizeOf(context).width - 40).clamp(0.0, 350.0),
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.85,
-      ),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFAF7F2),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Nút Đóng (X)
-          Align(
-            alignment: Alignment.topRight,
-            child: InkWell(
-              onTap: () => Navigator.of(context).pop(),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.black12),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.close, size: 18, color: Colors.black54),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          // Thẻ Thông tin người dùng
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE6F4EA),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: const Color(0xFF006A4E),
-                  child: Text(
-                    firstLetter,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        fullName,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                          color: Colors.black87,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        email,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.black54,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF006A4E)
-                              .withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          roleDisplayName,
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF006A4E),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          const Padding(
-            padding: EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              'TÀI KHOẢN',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey,
-                letterSpacing: 0.8,
-              ),
-            ),
-          ),
-
-          // Danh sách các mục theo vai trò
-          Flexible(
-            child: SingleChildScrollView(
-              child: Column(children: _buildMenuItems(context)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// Widget Item lắng nghe sự kiện di chuột (MouseRegion) để chuyển đổi màu sắc
-class AccountMenuItem extends StatefulWidget {
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-
-  const AccountMenuItem({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.onTap,
-  });
-
-  @override
-  State<AccountMenuItem> createState() => _AccountMenuItemState();
-}
-
-class _AccountMenuItemState extends State<AccountMenuItem> {
-  bool _isHovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF006A4E);
-    const hoverBgColor = Color(0xFFE6F4EA);
-    const hoverBorderColor = Color(0xFFA8E0C4);
-
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 100),
-          margin: const EdgeInsets.only(bottom: 6),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: _isHovered ? hoverBgColor : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: _isHovered ? hoverBorderColor : Colors.transparent,
-              width: 1.2,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                widget.icon,
-                size: 20,
-                color: _isHovered ? primaryColor : Colors.black87,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  widget.title,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: _isHovered ? FontWeight.bold : FontWeight.w500,
-                    color: _isHovered ? primaryColor : Colors.black87,
-                  ),
-                ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: _isHovered ? primaryColor : Colors.grey[400],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
