@@ -220,6 +220,12 @@ class AccountMenuDropdown extends StatelessWidget {
       role.toLowerCase() == 'caregiver' ? 'Người chăm sóc' : 'Gia đình';
 
   void _navigateTo(BuildContext context, String title) {
+    if (title == 'Thông báo') {
+      final navigator = Navigator.of(context);
+      navigator.pop();
+      navigator.pushNamed('/notifications');
+      return;
+    }
     if (title == 'Tin nhắn') {
       final navigator = Navigator.of(context);
       navigator.pop();
@@ -269,6 +275,11 @@ class AccountMenuDropdown extends StatelessWidget {
     if (isFamily) {
       // Menu cho vai trò "Gia đình" (Ảnh 1 & Ảnh 2)
       return [
+        AccountMenuItem(
+          icon: Icons.notifications_none_rounded,
+          title: 'Thông báo',
+          onTap: () => _navigateTo(context, 'Thông báo'),
+        ),
         AccountMenuItem(
           icon: Icons.chat_bubble_outline_rounded,
           title: 'Tin nhắn',
@@ -326,6 +337,11 @@ class AccountMenuDropdown extends StatelessWidget {
     } else {
       // Menu cho vai trò "Người chăm sóc" (Ảnh 3)
       return [
+        AccountMenuItem(
+          icon: Icons.notifications_none_rounded,
+          title: 'Thông báo',
+          onTap: () => _navigateTo(context, 'Thông báo'),
+        ),
         AccountMenuItem(
           icon: Icons.chat_bubble_outline_rounded,
           title: 'Tin nhắn',

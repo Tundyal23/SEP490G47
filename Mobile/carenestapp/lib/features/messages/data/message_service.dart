@@ -19,6 +19,15 @@ class MessageService {
         .toList(growable: false);
   }
 
+  Future<ChatConversation> getOrCreateConversation(String otherUserId) async {
+    final data = await _client.request(
+      'POST',
+      '$_base/conversations',
+      body: {'otherUserId': otherUserId},
+    );
+    return ChatConversation.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
   Future<ChatHistory> messages(String conversationId) async {
     final data = await _client.request(
       'GET',

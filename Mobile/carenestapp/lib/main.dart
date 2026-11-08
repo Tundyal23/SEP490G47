@@ -11,6 +11,7 @@ import 'features/home/presentation/home_page.dart';
 import 'features/jobs/presentation/jobs_page.dart';
 import 'features/messages/presentation/messages_page.dart';
 import 'features/moderator/presentation/moderator_shell.dart';
+import 'features/notifications/presentation/notifications_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,7 +47,12 @@ class CareNestApp extends StatelessWidget {
         _SessionRoute(
           initialUser: user,
           requireUser: true,
-          builder: (sessionUser) => JobsPage(user: sessionUser!),
+          builder: (sessionUser) => JobsPage(
+            user: sessionUser!,
+            initialViewMode: uri.queryParameters['view'],
+            initialCareRequestId: uri.queryParameters['careRequestId'],
+            openApplications: uri.queryParameters['openApplications'] == 'true',
+          ),
         ),
       );
     }
@@ -103,6 +109,19 @@ class CareNestApp extends StatelessWidget {
         ),
       );
     }
+    if (uri.path == '/notifications') {
+      return _pageRoute(
+        settings,
+        _SessionRoute(
+          initialUser: user,
+          requireUser: true,
+          builder: (sessionUser) => NotificationsPage(
+            user: sessionUser!,
+            initialNotificationId: uri.queryParameters['notificationId'],
+          ),
+        ),
+      );
+    }
     if (uri.path == '/moderator') {
       return _pageRoute(
         settings,
@@ -110,7 +129,10 @@ class CareNestApp extends StatelessWidget {
           initialUser: user,
           requireUser: true,
           builder: (sessionUser) => sessionUser!.hasRole('moderator')
-              ? ModeratorShell(moderatorName: sessionUser.displayName)
+              ? ModeratorShell(
+                  user: sessionUser,
+                  moderatorName: sessionUser.displayName,
+                )
               : HomePage(user: sessionUser),
         ),
       );
@@ -149,7 +171,7 @@ class _SessionEntryState extends State<_SessionEntry> {
 
         final user = snapshot.data;
         if (user?.hasRole('moderator') == true) {
-          return ModeratorShell(moderatorName: user!.displayName);
+          return ModeratorShell(user: user!, moderatorName: user.displayName);
         }
         return HomePage(user: user);
       },

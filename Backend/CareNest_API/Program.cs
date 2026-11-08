@@ -311,7 +311,16 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("RestApi", policy => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
     options.AddPolicy("SignalR", policy => policy
-        .WithOrigins(frontendOrigins)
+        .SetIsOriginAllowed(origin =>
+        {
+            if (frontendOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase))
+                return true;
+
+            if (!builder.Environment.IsDevelopment() || !Uri.TryCreate(origin, UriKind.Absolute, out var uri))
+                return false;
+
+            return uri.Host is "localhost" or "127.0.0.1";
+        })
         .AllowAnyMethod()
         .AllowAnyHeader()
         .AllowCredentials());
@@ -355,6 +364,7 @@ app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHub<CareNest_API.Hubs.ChatHub>("/hubs/chat").RequireCors("SignalR");
+app.MapHub<CareNest_API.Hubs.NotificationHub>("/hubs/notifications").RequireCors("SignalR");
 
 app.MapGet("/health/db", async (CareNestDbContext dbContext) =>
 {
