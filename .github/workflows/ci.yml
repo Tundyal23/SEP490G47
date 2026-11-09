@@ -38,7 +38,8 @@ jobs:
       - name: Build UI
         run: dotnet build UI/CareNest_Web.sln --no-restore --configuration Release
   flutter-quality:
-    runs-on: ubuntu-latest
+    # Golden references are authored and verified on Windows; keep exact pixel checks.
+    runs-on: windows-latest
     defaults:
       run:
         working-directory: Mobile/carenestapp

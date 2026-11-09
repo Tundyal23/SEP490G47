@@ -47,7 +47,7 @@ Existing tests cover anonymous/private routing, moderator login/restoration, sub
 - Added a separate flutter-quality job using the locally verified Flutter version, with pub get, analyze, all tests and Web build. Existing .NET job and triggers are preserved.
 - Existing PR #18 is reused: https://github.com/Tundyal23/SEP490G/pull/18. Requested title: Fix Flutter integration, routing and regression tests.
 - GitHub reported develop protected=false and required status-check enforcement off with no required contexts. Rules endpoint returned HTTP 403 (plan restriction). Branch policy was not changed.
-- CI for the final commit is checked live on the PR and reported in the final response; local results are not presented as GitHub Actions results.
+- First new CI run 42560662357: .NET job passed; Flutter had 127 passing tests and 4 golden test failures on Linux (1.25–2.91% pixel differences across the eight existing Windows reference images). The Flutter job now runs on Windows to match the reference rendering platform, keeping exact pixel comparisons, every test and all golden files unchanged. The final run is checked live on the PR and reported in the final response.
 - No automatic merge was requested or enabled.
 
 ## Unverified E2E and remaining limitations
