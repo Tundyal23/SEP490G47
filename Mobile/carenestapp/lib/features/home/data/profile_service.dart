@@ -32,13 +32,15 @@ class ProfileService {
       final token = await _getToken();
       if (token == null || token.isEmpty) return null;
 
-      final response = await _client.get(
-        Uri.parse('${ApiConfig.baseUrl}/Profile'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            Uri.parse('${ApiConfig.baseUrl}/Profile'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body) as Map<String, dynamic>;
@@ -89,7 +91,9 @@ class ProfileService {
         ),
       );
 
-      final streamedResponse = await request.send().timeout(const Duration(seconds: 25));
+      final streamedResponse = await request.send().timeout(
+        const Duration(seconds: 25),
+      );
       final responseBody = await streamedResponse.stream.bytesToString();
 
       if (streamedResponse.statusCode == 200) {
@@ -148,7 +152,7 @@ class ProfileService {
           'avatarUrl': avatarUrl.trim(),
         if (dateOfBirth != null && dateOfBirth.trim().isNotEmpty)
           'dateOfBirth': dateOfBirth.trim(),
-        if (gender != null) 'gender': gender,
+        'gender': ?gender,
         if (address != null && address.trim().isNotEmpty)
           'address': address.trim(),
         if (city != null && city.trim().isNotEmpty) 'city': city.trim(),
@@ -170,7 +174,8 @@ class ProfileService {
 
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       final isSuccess = response.statusCode == 200 && json['success'] == true;
-      final msg = json['message'] as String? ??
+      final msg =
+          json['message'] as String? ??
           (isSuccess ? 'Cập nhật thành công.' : 'Cập nhật thất bại.');
 
       if (isSuccess) {
@@ -183,7 +188,8 @@ class ProfileService {
     } catch (_) {
       return (
         success: false,
-        message: 'Không thể kết nối đến máy chủ CareNest. Vui lòng thử lại sau.',
+        message:
+            'Không thể kết nối đến máy chủ CareNest. Vui lòng thử lại sau.',
       );
     }
   }
@@ -221,7 +227,8 @@ class ProfileService {
 
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       final isSuccess = response.statusCode == 200 && json['success'] == true;
-      final msg = json['message'] as String? ??
+      final msg =
+          json['message'] as String? ??
           (isSuccess
               ? 'Cập nhật hồ sơ gia đình thành công.'
               : 'Cập nhật thất bại.');
@@ -230,7 +237,8 @@ class ProfileService {
     } catch (_) {
       return (
         success: false,
-        message: 'Không thể kết nối đến máy chủ CareNest. Vui lòng thử lại sau.',
+        message:
+            'Không thể kết nối đến máy chủ CareNest. Vui lòng thử lại sau.',
       );
     }
   }
@@ -256,11 +264,11 @@ class ProfileService {
 
       final body = <String, dynamic>{
         if (bio != null && bio.trim().isNotEmpty) 'bio': bio.trim(),
-        if (yearsOfExperience != null) 'yearsOfExperience': yearsOfExperience,
-        if (educationLevel != null) 'educationLevel': educationLevel,
-        if (expectedRateMin != null) 'expectedRateMin': expectedRateMin,
-        if (expectedRateMax != null) 'expectedRateMax': expectedRateMax,
-        if (maxTravelDistance != null) 'maxTravelDistance': maxTravelDistance,
+        'yearsOfExperience': ?yearsOfExperience,
+        'educationLevel': ?educationLevel,
+        'expectedRateMin': ?expectedRateMin,
+        'expectedRateMax': ?expectedRateMax,
+        'maxTravelDistance': ?maxTravelDistance,
       };
 
       final response = await _client
@@ -280,21 +288,19 @@ class ProfileService {
       } catch (_) {}
 
       final isSuccess = response.statusCode == 200 && json?['success'] == true;
-      final msg = json?['message'] as String? ??
+      final msg =
+          json?['message'] as String? ??
           (isSuccess
               ? 'Cập nhật hồ sơ kinh nghiệm thành công.'
               : (response.statusCode == 401
-                  ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-                  : (response.statusCode == 403
-                      ? 'Bạn không có quyền thực hiện chức năng này.'
-                      : 'Lỗi máy chủ (${response.statusCode}): ${response.body}')));
+                    ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+                    : (response.statusCode == 403
+                          ? 'Bạn không có quyền thực hiện chức năng này.'
+                          : 'Lỗi máy chủ (${response.statusCode}): ${response.body}')));
 
       return (success: isSuccess, message: msg);
     } catch (e) {
-      return (
-        success: false,
-        message: _formatNetworkErrorMessage(e),
-      );
+      return (success: false, message: _formatNetworkErrorMessage(e));
     }
   }
 
@@ -305,13 +311,15 @@ class ProfileService {
       final token = await _getToken();
       if (token == null || token.isEmpty) return [];
 
-      final response = await _client.get(
-        Uri.parse('${ApiConfig.baseUrl}/onboarding/skills'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            Uri.parse('${ApiConfig.baseUrl}/onboarding/skills'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body) as Map<String, dynamic>;
@@ -340,9 +348,7 @@ class ProfileService {
         );
       }
 
-      final body = <String, dynamic>{
-        'skills': skills,
-      };
+      final body = <String, dynamic>{'skills': skills};
 
       final response = await _client
           .put(
@@ -361,21 +367,19 @@ class ProfileService {
       } catch (_) {}
 
       final isSuccess = response.statusCode == 200 && json?['success'] == true;
-      final msg = json?['message'] as String? ??
+      final msg =
+          json?['message'] as String? ??
           (isSuccess
               ? 'Cập nhật kỹ năng thành công.'
               : (response.statusCode == 401
-                  ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-                  : (response.statusCode == 403
-                      ? 'Bạn không có quyền thực hiện chức năng này.'
-                      : 'Lỗi máy chủ (${response.statusCode}): ${response.body}')));
+                    ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+                    : (response.statusCode == 403
+                          ? 'Bạn không có quyền thực hiện chức năng này.'
+                          : 'Lỗi máy chủ (${response.statusCode}): ${response.body}')));
 
       return (success: isSuccess, message: msg);
     } catch (e) {
-      return (
-        success: false,
-        message: _formatNetworkErrorMessage(e),
-      );
+      return (success: false, message: _formatNetworkErrorMessage(e));
     }
   }
 
@@ -393,9 +397,7 @@ class ProfileService {
         );
       }
 
-      final body = <String, dynamic>{
-        'availability': availability,
-      };
+      final body = <String, dynamic>{'availability': availability};
 
       final response = await _client
           .put(
@@ -414,21 +416,19 @@ class ProfileService {
       } catch (_) {}
 
       final isSuccess = response.statusCode == 200 && json?['success'] == true;
-      final msg = json?['message'] as String? ??
+      final msg =
+          json?['message'] as String? ??
           (isSuccess
               ? 'Cập nhật lịch làm việc thành công.'
               : (response.statusCode == 401
-                  ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-                  : (response.statusCode == 403
-                      ? 'Bạn không có quyền thực hiện chức năng này.'
-                      : 'Lỗi máy chủ (${response.statusCode}): ${response.body}')));
+                    ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+                    : (response.statusCode == 403
+                          ? 'Bạn không có quyền thực hiện chức năng này.'
+                          : 'Lỗi máy chủ (${response.statusCode}): ${response.body}')));
 
       return (success: isSuccess, message: msg);
     } catch (e) {
-      return (
-        success: false,
-        message: _formatNetworkErrorMessage(e),
-      );
+      return (success: false, message: _formatNetworkErrorMessage(e));
     }
   }
 
@@ -472,8 +472,9 @@ class ProfileService {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       final isSuccess =
           (response.statusCode == 200 || response.statusCode == 201) &&
-              json['success'] == true;
-      final msg = json['message'] as String? ??
+          json['success'] == true;
+      final msg =
+          json['message'] as String? ??
           (isSuccess
               ? 'Thêm hồ sơ người cao tuổi thành công.'
               : 'Thêm hồ sơ thất bại.');
@@ -482,7 +483,8 @@ class ProfileService {
     } catch (_) {
       return (
         success: false,
-        message: 'Không thể kết nối đến máy chủ CareNest. Vui lòng thử lại sau.',
+        message:
+            'Không thể kết nối đến máy chủ CareNest. Vui lòng thử lại sau.',
       );
     }
   }
@@ -494,13 +496,15 @@ class ProfileService {
       final token = await _getToken();
       if (token == null || token.isEmpty) return [];
 
-      final response = await _client.get(
-        Uri.parse('${ApiConfig.baseUrl}/Profile/elderly'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            Uri.parse('${ApiConfig.baseUrl}/Profile/elderly'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body) as Map<String, dynamic>;
@@ -520,12 +524,12 @@ class ProfileService {
   /// Endpoint: GET /api/address/location-tree
   Future<List<Map<String, dynamic>>> getLocationTree() async {
     try {
-      final response = await _client.get(
-        Uri.parse('${ApiConfig.baseUrl}/address/location-tree'),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            Uri.parse('${ApiConfig.baseUrl}/address/location-tree'),
+            headers: {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body) as Map<String, dynamic>;
@@ -546,16 +550,20 @@ class ProfileService {
   Future<List<Map<String, dynamic>>> getSubscriptionPlans() async {
     try {
       // First try root endpoint /plans as configured in SubscriptionController
-      var response = await _client.get(
-        Uri.parse('${ApiConfig.hostUrl}/plans'),
-        headers: {'Content-Type': 'application/json'},
-      ).timeout(const Duration(seconds: 15));
+      var response = await _client
+          .get(
+            Uri.parse('${ApiConfig.hostUrl}/plans'),
+            headers: {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
-        response = await _client.get(
-          Uri.parse('${ApiConfig.baseUrl}/subscriptions/plans'),
-          headers: {'Content-Type': 'application/json'},
-        ).timeout(const Duration(seconds: 15));
+        response = await _client
+            .get(
+              Uri.parse('${ApiConfig.baseUrl}/subscriptions/plans'),
+              headers: {'Content-Type': 'application/json'},
+            )
+            .timeout(const Duration(seconds: 15));
       }
 
       if (response.statusCode == 200) {
@@ -579,22 +587,26 @@ class ProfileService {
       final token = await _getToken();
       if (token == null || token.isEmpty) return null;
 
-      var response = await _client.get(
-        Uri.parse('${ApiConfig.hostUrl}/me'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 15));
+      var response = await _client
+          .get(
+            Uri.parse('${ApiConfig.hostUrl}/me'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
-        response = await _client.get(
-          Uri.parse('${ApiConfig.baseUrl}/subscriptions/me'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $token',
-          },
-        ).timeout(const Duration(seconds: 15));
+        response = await _client
+            .get(
+              Uri.parse('${ApiConfig.baseUrl}/subscriptions/me'),
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $token',
+              },
+            )
+            .timeout(const Duration(seconds: 15));
       }
 
       if (response.statusCode == 200) {
@@ -616,22 +628,26 @@ class ProfileService {
       final token = await _getToken();
       if (token == null || token.isEmpty) return [];
 
-      var response = await _client.get(
-        Uri.parse('${ApiConfig.hostUrl}/transactions'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 15));
+      var response = await _client
+          .get(
+            Uri.parse('${ApiConfig.hostUrl}/transactions'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode != 200) {
-        response = await _client.get(
-          Uri.parse('${ApiConfig.baseUrl}/subscriptions/transactions'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $token',
-          },
-        ).timeout(const Duration(seconds: 15));
+        response = await _client
+            .get(
+              Uri.parse('${ApiConfig.baseUrl}/subscriptions/transactions'),
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $token',
+              },
+            )
+            .timeout(const Duration(seconds: 15));
       }
 
       if (response.statusCode == 200) {
@@ -650,31 +666,38 @@ class ProfileService {
 
   /// Lấy danh sách hộ lý yêu thích của gia đình
   /// Endpoint: GET /api/caregivers/favorites/me?page=1&pageSize=50
-  Future<({List<Map<String, dynamic>> items, int totalCount})> getFavoriteCaregivers({
-    int page = 1,
-    int pageSize = 50,
-  }) async {
+  Future<({List<Map<String, dynamic>> items, int totalCount})>
+  getFavoriteCaregivers({int page = 1, int pageSize = 50}) async {
     try {
       final token = await _getToken();
-      if (token == null || token.isEmpty) return (items: <Map<String, dynamic>>[], totalCount: 0);
+      if (token == null || token.isEmpty) {
+        return (items: <Map<String, dynamic>>[], totalCount: 0);
+      }
 
-      final response = await _client.get(
-        Uri.parse('${ApiConfig.baseUrl}/caregivers/favorites/me?page=$page&pageSize=$pageSize'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .get(
+            Uri.parse(
+              '${ApiConfig.baseUrl}/caregivers/favorites/me?page=$page&pageSize=$pageSize',
+            ),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body) as Map<String, dynamic>;
         if (json['success'] == true && json['data'] is Map<String, dynamic>) {
           final data = json['data'] as Map<String, dynamic>;
-          final itemsList = (data['items'] as List?)
+          final itemsList =
+              (data['items'] as List?)
                   ?.map((e) => e as Map<String, dynamic>)
                   .toList() ??
               <Map<String, dynamic>>[];
-          final total = (data['totalCount'] is num) ? (data['totalCount'] as num).toInt() : itemsList.length;
+          final total = (data['totalCount'] is num)
+              ? (data['totalCount'] as num).toInt()
+              : itemsList.length;
           return (items: itemsList, totalCount: total);
         }
       }
@@ -691,13 +714,17 @@ class ProfileService {
       final token = await _getToken();
       if (token == null || token.isEmpty) return false;
 
-      final response = await _client.post(
-        Uri.parse('${ApiConfig.baseUrl}/caregivers/$caregiverProfileId/favorite/toggle'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final response = await _client
+          .post(
+            Uri.parse(
+              '${ApiConfig.baseUrl}/caregivers/$caregiverProfileId/favorite/toggle',
+            ),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body) as Map<String, dynamic>;
@@ -711,6 +738,3 @@ class ProfileService {
     }
   }
 }
-
-
-

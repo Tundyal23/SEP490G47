@@ -66,14 +66,16 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AccountMenuDropdown(
-              fullName: 'Test',
-              email: 'test@example.test',
-              role: role,
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showAccountMenuForUser(context, user(role)),
+                child: const Text('Open account'),
+              ),
             ),
           ),
         ),
       );
+      await tester.tap(find.text('Open account'));
       await tester.pumpAndSettle();
       expect(
         find.text('Yêu cầu xác minh'),

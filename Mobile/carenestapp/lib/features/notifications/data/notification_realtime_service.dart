@@ -35,6 +35,7 @@ class NotificationRealtimeService {
   void release() {
     if (_references > 0) _references--;
     if (_references != 0) return;
+    _retryTimer?.cancel();
 
     _disconnectTimer?.cancel();
     _disconnectTimer = Timer(const Duration(seconds: 2), () {

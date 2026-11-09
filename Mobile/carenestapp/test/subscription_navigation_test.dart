@@ -6,7 +6,6 @@ import 'package:carenestapp/core/network/session_store.dart';
 import 'package:carenestapp/core/theme/app_theme.dart';
 import 'package:carenestapp/features/auth/models/authenticated_user.dart';
 import 'package:carenestapp/features/auth/presentation/login_screen.dart';
-import 'package:carenestapp/features/home/presentation/account_screens.dart';
 import 'package:carenestapp/features/home/presentation/home_screen.dart';
 import 'package:carenestapp/features/subscription/data/subscription_service.dart';
 import 'package:carenestapp/features/subscription/presentation/subscription_screen.dart';
@@ -71,20 +70,24 @@ void main() {
           );
           await tester.tap(find.byType(CareNestAccountTrigger));
           await tester.pumpAndSettle();
-          expect(find.byType(AccountMenuDropdown), findsOneWidget);
-          final menuRect = tester.getRect(find.byType(AccountMenuDropdown));
+          expect(find.byKey(const ValueKey('account-menu')), findsOneWidget);
+          final menuRect = tester.getRect(
+            find.byKey(const ValueKey('account-menu')),
+          );
           expect(menuRect.left, greaterThanOrEqualTo(0));
           expect(menuRect.right, lessThanOrEqualTo(width));
           await tester.tap(find.text('Gói của tôi'));
           await tester.pumpAndSettle();
           expect(find.byType(SubscriptionScreen), findsOneWidget);
-          expect(find.byType(AccountMenuDropdown), findsNothing);
+          expect(find.byKey(const ValueKey('account-menu')), findsNothing);
           expect(find.byType(BackButton), findsOneWidget);
           await tester.tap(find.byType(BackButton));
           await tester.pumpAndSettle();
           expect(find.byType(CareNestAccountTrigger), findsOneWidget);
           expect(find.byType(SubscriptionScreen), findsNothing);
           expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 3));
         },
       );
     }
@@ -112,6 +115,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
   });
 
   for (final signedIn in [false, true]) {
@@ -143,6 +148,7 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
     });
   }
 
@@ -152,6 +158,17 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
+        onGenerateRoute: (settings) {
+          expect(settings.name, '/jobs?view=history');
+          expect(
+            (settings.arguments as AuthenticatedUser).hasRole('family'),
+            isTrue,
+          );
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => const Scaffold(body: Text('History route')),
+          );
+        },
         home: Scaffold(
           appBar: AppBar(
             actions: [CareNestAccountTrigger(user: user('Family'))],
@@ -163,10 +180,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lịch sử bài đăng'));
     await tester.pumpAndSettle();
-    expect(find.byType(ProfileDetailScreen), findsOneWidget);
-    expect(find.text('Màn hình Lịch sử bài đăng'), findsOneWidget);
+    expect(find.text('History route'), findsOneWidget);
     expect(find.byType(SubscriptionScreen), findsNothing);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
   });
 
   test(

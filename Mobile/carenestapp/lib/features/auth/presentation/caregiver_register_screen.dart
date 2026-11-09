@@ -20,7 +20,8 @@ class CaregiverRegisterScreen extends StatefulWidget {
   final ProfileService? profileService;
 
   @override
-  State<CaregiverRegisterScreen> createState() => _CaregiverRegisterScreenState();
+  State<CaregiverRegisterScreen> createState() =>
+      _CaregiverRegisterScreenState();
 }
 
 class _CaregiverRegisterScreenState extends State<CaregiverRegisterScreen> {
@@ -85,9 +86,13 @@ class _CaregiverRegisterScreenState extends State<CaregiverRegisterScreen> {
       if (profile != null) {
         final firstName = (profile['firstName'] as String?)?.trim() ?? '';
         final lastName = (profile['lastName'] as String?)?.trim() ?? '';
-        final combinedName = [lastName, firstName].where((s) => s.isNotEmpty).join(' ');
+        final combinedName = [
+          lastName,
+          firstName,
+        ].where((s) => s.isNotEmpty).join(' ');
 
-        if (combinedName.isNotEmpty && _fullNameController.text.trim().isEmpty) {
+        if (combinedName.isNotEmpty &&
+            _fullNameController.text.trim().isEmpty) {
           _fullNameController.text = combinedName;
         }
         if (profile['phoneNumber'] != null && _phoneController.text.isEmpty) {
@@ -206,7 +211,8 @@ class _CaregiverRegisterScreenState extends State<CaregiverRegisterScreen> {
       orElse: () => <String, dynamic>{},
     );
 
-    final districts = (province['districts'] as List?)
+    final districts =
+        (province['districts'] as List?)
             ?.map((e) => e as Map<String, dynamic>)
             .toList() ??
         [];
@@ -324,7 +330,8 @@ class _CaregiverRegisterScreenState extends State<CaregiverRegisterScreen> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
-    final initial = _selectedDate ?? DateTime(now.year - 25, now.month, now.day);
+    final initial =
+        _selectedDate ?? DateTime(now.year - 25, now.month, now.day);
 
     final picked = await showDatePicker(
       context: context,
@@ -375,7 +382,8 @@ class _CaregiverRegisterScreenState extends State<CaregiverRegisterScreen> {
   Future<void> _onSubmit() async {
     if (!_formKey.currentState!.validate()) {
       setState(() {
-        _errorMessage = 'Vui lòng kiểm tra và điền đầy đủ các thông tin bắt buộc.';
+        _errorMessage =
+            'Vui lòng kiểm tra và điền đầy đủ các thông tin bắt buộc.';
       });
       return;
     }
@@ -590,8 +598,13 @@ class _CaregiverRegisterScreenState extends State<CaregiverRegisterScreen> {
                             _buildLabel('Họ và tên *'),
                             TextFormField(
                               controller: _fullNameController,
-                              style: const TextStyle(color: _inkColor, fontSize: 14),
-                              decoration: _inputDecoration(hint: 'Nhập họ và tên'),
+                              style: const TextStyle(
+                                color: _inkColor,
+                                fontSize: 14,
+                              ),
+                              decoration: _inputDecoration(
+                                hint: 'Nhập họ và tên',
+                              ),
                               validator: (val) {
                                 if (val == null || val.trim().isEmpty) {
                                   return 'Họ và tên không được để trống.';
@@ -607,7 +620,10 @@ class _CaregiverRegisterScreenState extends State<CaregiverRegisterScreen> {
                             const SizedBox(height: 6),
                             const Text(
                               'Nên dùng ảnh rõ mặt, đúng định dạng jpg, jpeg, png.',
-                              style: TextStyle(fontSize: 11.5, color: _mutedColor),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: _mutedColor,
+                              ),
                             ),
                             const SizedBox(height: 18),
 
@@ -628,10 +644,15 @@ class _CaregiverRegisterScreenState extends State<CaregiverRegisterScreen> {
                             const SizedBox(height: 18),
 
                             // Địa chỉ chi tiết
-                            _buildLabel('Địa chỉ chi tiết (có thể nhập hoặc không)'),
+                            _buildLabel(
+                              'Địa chỉ chi tiết (có thể nhập hoặc không)',
+                            ),
                             TextFormField(
                               controller: _addressController,
-                              style: const TextStyle(color: _inkColor, fontSize: 14),
+                              style: const TextStyle(
+                                color: _inkColor,
+                                fontSize: 14,
+                              ),
                               decoration: _inputDecoration(
                                 hint: 'Số nhà, tên đường... (có thể bỏ trống)',
                               ),
@@ -722,7 +743,9 @@ class _CaregiverRegisterScreenState extends State<CaregiverRegisterScreen> {
                                     height: 18,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
                                     ),
                                   )
                                 : const Text(
@@ -842,13 +865,22 @@ class _CaregiverRegisterScreenState extends State<CaregiverRegisterScreen> {
 
   Widget _buildGenderDropdown() {
     return DropdownButtonFormField<int>(
-      value: _selectedGender,
+      initialValue: _selectedGender,
       decoration: _inputDecoration(hint: 'Chọn giới tính'),
       icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _mutedColor),
       items: const [
-        DropdownMenuItem(value: 1, child: Text('Nam', style: TextStyle(color: _inkColor, fontSize: 14))),
-        DropdownMenuItem(value: 2, child: Text('Nữ', style: TextStyle(color: _inkColor, fontSize: 14))),
-        DropdownMenuItem(value: 0, child: Text('Khác', style: TextStyle(color: _inkColor, fontSize: 14))),
+        DropdownMenuItem(
+          value: 1,
+          child: Text('Nam', style: TextStyle(color: _inkColor, fontSize: 14)),
+        ),
+        DropdownMenuItem(
+          value: 2,
+          child: Text('Nữ', style: TextStyle(color: _inkColor, fontSize: 14)),
+        ),
+        DropdownMenuItem(
+          value: 0,
+          child: Text('Khác', style: TextStyle(color: _inkColor, fontSize: 14)),
+        ),
       ],
       onChanged: (val) {
         setState(() {
@@ -965,9 +997,10 @@ class _CaregiverRegisterScreenState extends State<CaregiverRegisterScreen> {
             child: Text(
               _selectedImage != null
                   ? _selectedImage!.name
-                  : (_existingAvatarUrl != null && _existingAvatarUrl!.isNotEmpty
-                      ? 'Đã có ảnh đại diện'
-                      : 'Chưa chọn tệp'),
+                  : (_existingAvatarUrl != null &&
+                            _existingAvatarUrl!.isNotEmpty
+                        ? 'Đã có ảnh đại diện'
+                        : 'Chưa chọn tệp'),
               style: TextStyle(
                 fontSize: 13,
                 color: _selectedImage != null ? _primaryGreen : _mutedColor,
@@ -993,11 +1026,8 @@ class _CaregiverRegisterScreenState extends State<CaregiverRegisterScreen> {
                 width: 34,
                 height: 34,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => const Icon(
-                  Icons.person,
-                  size: 24,
-                  color: _mutedColor,
-                ),
+                errorBuilder: (context, error, stackTrace) =>
+                    const Icon(Icons.person, size: 24, color: _mutedColor),
               ),
             ),
         ],

@@ -37,3 +37,25 @@ jobs:
 
       - name: Build UI
         run: dotnet build UI/CareNest_Web.sln --no-restore --configuration Release
+  flutter-quality:
+    # Golden references are authored and verified on Windows; keep exact pixel checks.
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: Mobile/carenestapp
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+      - name: Restore Flutter
+        run: flutter pub get
+      - name: Analyze Flutter
+        run: flutter analyze
+      - name: Test Flutter
+        run: flutter test
+      - name: Build Flutter Web
+        run: flutter build web --dart-define-from-file=config/carenest-web-development.json

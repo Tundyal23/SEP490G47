@@ -145,7 +145,8 @@ class _CaregiverScheduleRegisterScreenState
 
     if (!hasAnySlot) {
       setState(() {
-        _errorMessage = 'Vui lòng chọn ít nhất 1 khung giờ bạn có thể nhận việc.';
+        _errorMessage =
+            'Vui lòng chọn ít nhất 1 khung giờ bạn có thể nhận việc.';
       });
       return;
     }
@@ -279,10 +280,7 @@ class _CaregiverScheduleRegisterScreenState
                     // Dòng mô tả
                     const Text(
                       'Giao diện đồng bộ với lịch trên danh sách bài đăng.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: _mutedColor,
-                      ),
+                      style: TextStyle(fontSize: 14, color: _mutedColor),
                     ),
                     const SizedBox(height: 24),
 
@@ -328,7 +326,7 @@ class _CaregiverScheduleRegisterScreenState
                           const SizedBox(height: 8),
 
                           DropdownButtonFormField<String>(
-                            value: _selectedQuickTemplate,
+                            initialValue: _selectedQuickTemplate,
                             isExpanded: true,
                             decoration: InputDecoration(
                               hintText: '-- Chọn mẫu lịch nhanh --',
@@ -344,11 +342,15 @@ class _CaregiverScheduleRegisterScreenState
                               ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: _borderColor),
+                                borderSide: const BorderSide(
+                                  color: _borderColor,
+                                ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: _borderColor),
+                                borderSide: const BorderSide(
+                                  color: _borderColor,
+                                ),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
@@ -367,42 +369,60 @@ class _CaregiverScheduleRegisterScreenState
                                 value: 'weekdays_daytime',
                                 child: Text(
                                   'Thứ 2 - Thứ 6: Cả sáng & chiều (Giờ hành chính)',
-                                  style: TextStyle(fontSize: 13.5, color: _inkColor),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: _inkColor,
+                                  ),
                                 ),
                               ),
                               DropdownMenuItem(
                                 value: 'weekdays_morning',
                                 child: Text(
                                   'Thứ 2 - Thứ 6: Buổi sáng',
-                                  style: TextStyle(fontSize: 13.5, color: _inkColor),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: _inkColor,
+                                  ),
                                 ),
                               ),
                               DropdownMenuItem(
                                 value: 'weekdays_afternoon',
                                 child: Text(
                                   'Thứ 2 - Thứ 6: Buổi chiều',
-                                  style: TextStyle(fontSize: 13.5, color: _inkColor),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: _inkColor,
+                                  ),
                                 ),
                               ),
                               DropdownMenuItem(
                                 value: 'weekend_only',
                                 child: Text(
                                   'Cuối tuần: Thứ 7 & Chủ nhật (Cả ngày)',
-                                  style: TextStyle(fontSize: 13.5, color: _inkColor),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: _inkColor,
+                                  ),
                                 ),
                               ),
                               DropdownMenuItem(
                                 value: 'night_only',
                                 child: Text(
                                   'Ca đêm: Tất cả các ngày trong tuần',
-                                  style: TextStyle(fontSize: 13.5, color: _inkColor),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: _inkColor,
+                                  ),
                                 ),
                               ),
                               DropdownMenuItem(
                                 value: 'all_week',
                                 child: Text(
                                   'Tất cả các ca (Toàn thời gian cả tuần)',
-                                  style: TextStyle(fontSize: 13.5, color: _inkColor),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: _inkColor,
+                                  ),
                                 ),
                               ),
                             ],
@@ -411,10 +431,7 @@ class _CaregiverScheduleRegisterScreenState
                           const SizedBox(height: 6),
                           const Text(
                             'Chọn mẫu để tự động tích lịch, sau đó bạn vẫn có thể chỉnh tay bên dưới.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: _mutedColor,
-                            ),
+                            style: TextStyle(fontSize: 12, color: _mutedColor),
                           ),
                           const SizedBox(height: 20),
 
@@ -534,7 +551,9 @@ class _CaregiverScheduleRegisterScreenState
           child: Table(
             defaultColumnWidth: const FixedColumnWidth(64),
             columnWidths: const {
-              0: FixedColumnWidth(96), // Cột tên buổi (Buổi sáng, Buổi chiều...)
+              0: FixedColumnWidth(
+                96,
+              ), // Cột tên buổi (Buổi sáng, Buổi chiều...)
             },
             defaultVerticalAlignment: TableCellVerticalAlignment.middle,
             children: [
@@ -589,15 +608,21 @@ class _CaregiverScheduleRegisterScreenState
                               height: 34,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: isSelected ? _primaryGreen : const Color(0xFFF9FBF9),
+                                color: isSelected
+                                    ? _primaryGreen
+                                    : const Color(0xFFF9FBF9),
                                 border: Border.all(
-                                  color: isSelected ? _primaryGreen : const Color(0xFFD2E3DA),
+                                  color: isSelected
+                                      ? _primaryGreen
+                                      : const Color(0xFFD2E3DA),
                                   width: 1.5,
                                 ),
                                 boxShadow: isSelected
                                     ? [
                                         BoxShadow(
-                                          color: _primaryGreen.withValues(alpha: 0.25),
+                                          color: _primaryGreen.withValues(
+                                            alpha: 0.25,
+                                          ),
                                           blurRadius: 6,
                                           offset: const Offset(0, 2),
                                         ),

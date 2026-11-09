@@ -29,6 +29,7 @@ Future<void> showAccountMenuForUser(
           widthFactor: 0.7,
           heightFactor: 1,
           child: _AccountMenu(
+            key: const ValueKey('account-menu'),
             user: user,
             sidePanel: true,
             onSelect: handleAction,
@@ -53,7 +54,11 @@ Future<void> showAccountMenuForUser(
     return;
   }
 
-  final menu = _AccountMenu(user: user, onSelect: handleAction);
+  final menu = _AccountMenu(
+    key: const ValueKey('account-menu'),
+    user: user,
+    onSelect: handleAction,
+  );
 
   await showDialog<void>(
     context: context,
@@ -133,6 +138,7 @@ enum _AccountAction {
 
 class _AccountMenu extends StatelessWidget {
   const _AccountMenu({
+    super.key,
     required this.user,
     required this.onSelect,
     this.sidePanel = false,
