@@ -4,12 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/carenest_account_trigger.dart';
 import '../../../shared/widgets/carenest_brand.dart';
 import '../../auth/models/authenticated_user.dart';
-import '../../home/presentation/screen/profile_screen.dart';
 import '../../jobs/data/care_request_service.dart';
-import '../../messages/data/message_service.dart';
 import '../../subscription/presentation/subscription_screen.dart';
 import '../data/notification_realtime_service.dart';
 import '../data/notification_service.dart';
@@ -31,8 +28,6 @@ class NotificationsPage extends StatefulWidget {
 
 class _NotificationsPageState extends State<NotificationsPage> {
   final _service = NotificationService();
-  final _careRequestService = CareRequestService();
-  final _messageService = MessageService();
   final _realtime = NotificationRealtimeService.shared;
   Timer? _timer;
   StreamSubscription<void>? _realtimeSubscription;
@@ -224,173 +219,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
           ),
         ),
       );
-
-  bool _canManageApplication(AppNotification item) =>
-      item.type == 23 && widget.user.hasRole('family');
-
-  Future<Map<String, dynamic>?> _findRelatedApplication(
-    AppNotification notification,
-  ) async {
-    final careRequestId = notification.relatedEntityId;
-    if (careRequestId == null || careRequestId.isEmpty) return null;
-
-    final data = await _careRequestService.familyApplications(careRequestId);
-    final raw = data['applications'];
-    final applications = raw is List
-        ? raw
-              .whereType<Map>()
-              .map((item) => Map<String, dynamic>.from(item))
-              .toList(growable: false)
-        : <Map<String, dynamic>>[];
-    if (applications.isEmpty) return null;
-
-    final sender = notification.senderLabel?.trim().toLowerCase();
-    if (sender?.isNotEmpty == true) {
-      for (final application in applications) {
-        final caregiver = application['caregiver'];
-        if (caregiver is! Map) continue;
-        final name = caregiver['fullName']?.toString().trim().toLowerCase();
-        if (name == sender) return application;
-      }
-    }
-
-    for (final application in applications) {
-      if (application['canReview'] == true) return application;
-    }
-    return applications.first;
-  }
-
-  Future<void> _showApplicationDetail(AppNotification notification) async {
-    try {
-      final application = await _findRelatedApplication(notification);
-      if (!mounted) return;
-      if (application == null) {
-        _notify('Không tìm thấy đơn ứng tuyển liên quan.', error: true);
-        return;
-      }
-      await showDialog<void>(
-        context: context,
-        barrierColor: Colors.black.withValues(alpha: 0.48),
-        builder: (_) => _CareApplicationDetailDialog(
-          application: application,
-          careRequestTitle: _careRequestTitle(notification, application),
-          service: _careRequestService,
-          onOpenProfile: _openCaregiverProfile,
-        ),
-      );
-    } catch (error) {
-      if (mounted) _notify(_applicationError(error), error: true);
-    }
-  }
-
-  Future<void> _approveRelatedApplication(AppNotification notification) async {
-    try {
-      final application = await _findRelatedApplication(notification);
-      if (!mounted) return;
-      if (application == null) {
-        _notify('Không tìm thấy đơn ứng tuyển liên quan.', error: true);
-        return;
-      }
-      if (application['canReview'] != true) {
-        await _showApplicationDetail(notification);
-        return;
-      }
-      final caregiver = application['caregiver'] is Map
-          ? Map<String, dynamic>.from(application['caregiver'] as Map)
-          : <String, dynamic>{};
-      final accepted = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Chấp nhận đơn ứng tuyển?'),
-          content: Text(
-            'Bạn có chắc muốn chấp nhận đơn của '
-            '${caregiver['fullName'] ?? 'người chăm sóc này'} không?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Đóng'),
-            ),
-            FilledButton.icon(
-              onPressed: () => Navigator.pop(context, true),
-              icon: const Icon(Icons.check_circle_outline_rounded),
-              label: const Text('Đồng ý'),
-            ),
-          ],
-        ),
-      );
-      if (accepted != true) return;
-      final result = await _careRequestService.reviewApplication(
-        applicationId: application['id']?.toString() ?? '',
-        approve: true,
-      );
-      if (!mounted) return;
-      _notify(result.message, error: !result.success);
-    } catch (error) {
-      if (mounted) _notify(_applicationError(error), error: true);
-    }
-  }
-
-  String _careRequestTitle(
-    AppNotification notification,
-    Map<String, dynamic> application,
-  ) => application['careRequestTitle']?.toString() ?? notification.title;
-
-  Future<void> _openCaregiverProfile(
-    Map<String, dynamic> caregiver,
-    bool canMessage,
-  ) {
-    final fullName = caregiver['fullName']?.toString() ?? 'Người chăm sóc';
-    final caregiverUserId = caregiver['userId']?.toString().trim() ?? '';
-    final profile = <String, dynamic>{
-      'firstName': fullName,
-      'lastName': '',
-      'avatarUrl': caregiver['avatarUrl'],
-      'phoneNumber': caregiver['phoneNumber'],
-      'city': caregiver['city'],
-      'district': caregiver['district'],
-      'yearsOfExperience': caregiver['yearsOfExperience'],
-      'expectedSalaryMin': caregiver['expectedRateMin'],
-      'expectedSalaryMax': caregiver['expectedRateMax'],
-      'verificationStatusCode': caregiver['verificationStatus'],
-    };
-    return Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ProfileScreen(
-          fullName: fullName,
-          email: '',
-          role: 'Caregiver',
-          initialProfileData: profile,
-          readOnly: true,
-          onMessage: canMessage && caregiverUserId.isNotEmpty
-              ? () => _openConversation(caregiverUserId)
-              : null,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openConversation(String caregiverUserId) async {
-    try {
-      final conversation = await _messageService.getOrCreateConversation(
-        caregiverUserId,
-      );
-      if (!mounted) return;
-      await Navigator.of(context).pushNamed(
-        '/messages?conversationId=${Uri.encodeComponent(conversation.id)}',
-      );
-    } catch (error) {
-      if (mounted) _notify(_messageError(error), error: true);
-    }
-  }
-
-  String _messageError(Object error) => error is ApiException
-      ? error.message
-      : 'Không thể mở cuộc trò chuyện. Vui lòng thử lại.';
-
-  String _applicationError(Object error) => error is CareRequestApiException
-      ? error.message
-      : 'Không thể tải chi tiết đơn ứng tuyển.';
 
   Future<void> _openRelated(AppNotification item) async {
     if (item.type == 23 &&

@@ -2014,54 +2014,6 @@ class _DetailSection extends StatelessWidget {
   }
 }
 
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({
-    required this.label,
-    required this.value,
-    this.last = false,
-  });
-
-  final String label;
-  final String value;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        border: last
-            ? null
-            : const Border(bottom: BorderSide(color: CareNestColors.border)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 150,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: CareNestColors.muted,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(
-                color: CareNestColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _SmartSuggestionBanner extends StatelessWidget {
   const _SmartSuggestionBanner();
 
@@ -2213,22 +2165,3 @@ class _ErrorPanel extends StatelessWidget {
     );
   }
 }
-
-String _dayVietnamese(int day) => switch (day) {
-  0 => 'Thứ 2',
-  1 => 'Thứ 3',
-  2 => 'Thứ 4',
-  3 => 'Thứ 5',
-  4 => 'Thứ 6',
-  5 => 'Thứ 7',
-  6 => 'Chủ nhật',
-  _ => 'Ngày ${day + 1}',
-};
-
-String _slotVietnamese(int slot) => switch (slot) {
-  0 => 'Buổi sáng',
-  1 => 'Buổi chiều',
-  2 => 'Buổi tối',
-  3 => 'Qua đêm',
-  _ => 'Khung giờ $slot',
-};

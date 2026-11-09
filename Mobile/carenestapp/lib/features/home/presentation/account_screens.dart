@@ -54,7 +54,11 @@ Future<void> showAccountMenuForUser(
     return;
   }
 
-  final menu = _AccountMenu(key: const ValueKey('account-menu'), user: user, onSelect: handleAction);
+  final menu = _AccountMenu(
+    key: const ValueKey('account-menu'),
+    user: user,
+    onSelect: handleAction,
+  );
 
   await showDialog<void>(
     context: context,

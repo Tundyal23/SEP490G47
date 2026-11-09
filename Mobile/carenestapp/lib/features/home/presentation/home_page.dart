@@ -8,10 +8,6 @@ import '../../auth/data/auth_service.dart';
 import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../auth/presentation/register_screen.dart';
-import '../../blog/presentation/blog_page.dart';
-import '../../caregivers/presentation/caregiver_discovery_page.dart';
-import '../../faq/presentation/faq_page.dart';
-import '../../jobs/presentation/jobs_page.dart';
 import 'account_screens.dart';
 import '../data/home_caregiver_service.dart';
 import '../models/home_caregiver.dart';
@@ -350,9 +346,7 @@ class _MobileHomePage extends StatelessWidget {
           ],
         ),
       ),
-      bottomNavigationBar: _MobileHomeBottomBar(
-        onMessages: onOpenMessages,
-      ),
+      bottomNavigationBar: _MobileHomeBottomBar(onMessages: onOpenMessages),
     );
   }
 }
@@ -1097,60 +1091,8 @@ class _MobileInfoCard extends StatelessWidget {
   );
 }
 
-class _MobileWideLink extends StatelessWidget {
-  const _MobileWideLink({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(18),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: CareNestColors.border),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: CareNestColors.forest, size: 20),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  color: CareNestColors.ink,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: CareNestColors.muted,
-              size: 18,
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 class _MobileHomeBottomBar extends StatelessWidget {
-  const _MobileHomeBottomBar({
-    required this.onMessages,
-  });
+  const _MobileHomeBottomBar({required this.onMessages});
 
   final VoidCallback onMessages;
 
@@ -1597,117 +1539,6 @@ class _AccountIconButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _UserAvatar extends StatelessWidget {
-  const _UserAvatar({required this.user, required this.size});
-
-  final AuthenticatedUser user;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final fallback = Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [CareNestColors.forest, Color(0xFF79A981)],
-        ),
-      ),
-      child: Text(
-        user.initial,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-
-    final avatarUrl = user.avatarUrl;
-    if (avatarUrl == null) return fallback;
-    return ClipOval(
-      child: Image.network(
-        avatarUrl,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => fallback,
-      ),
-    );
-  }
-}
-
-List<PopupMenuEntry<_AccountAction>> _accountMenuItems(AuthenticatedUser user) {
-  final items = <PopupMenuEntry<_AccountAction>>[
-    _accountMenuItem(_AccountAction.profile, Icons.person_outline_rounded),
-    if (!user.isGoogleAccount)
-      _accountMenuItem(_AccountAction.changePassword, Icons.password_rounded),
-    _accountMenuItem(
-      _AccountAction.subscription,
-      Icons.workspace_premium_outlined,
-    ),
-  ];
-
-  if (user.hasRole('family')) {
-    items.addAll([
-      _accountMenuItem(_AccountAction.careRequests, Icons.assignment_outlined),
-      _accountMenuItem(_AccountAction.bookings, Icons.event_note_outlined),
-      _accountMenuItem(_AccountAction.contracts, Icons.folder_outlined),
-      _accountMenuItem(_AccountAction.reviews, Icons.star_outline_rounded),
-      _accountMenuItem(_AccountAction.favorites, Icons.favorite_border_rounded),
-    ]);
-  } else if (user.hasRole('caregiver')) {
-    items.addAll([
-      _accountMenuItem(
-        _AccountAction.applications,
-        Icons.work_history_outlined,
-      ),
-      _accountMenuItem(_AccountAction.bookings, Icons.event_note_outlined),
-      _accountMenuItem(_AccountAction.contracts, Icons.folder_outlined),
-      _accountMenuItem(
-        _AccountAction.verification,
-        Icons.verified_user_outlined,
-      ),
-    ]);
-  } else if (user.roles.isEmpty) {
-    items.add(
-      _accountMenuItem(_AccountAction.chooseRole, Icons.switch_account_rounded),
-    );
-  }
-
-  items.add(const PopupMenuDivider());
-  items.add(
-    _accountMenuItem(
-      _AccountAction.logout,
-      Icons.logout_rounded,
-      destructive: true,
-    ),
-  );
-  return items;
-}
-
-PopupMenuItem<_AccountAction> _accountMenuItem(
-  _AccountAction action,
-  IconData icon, {
-  bool destructive = false,
-}) {
-  final color = destructive ? Colors.red.shade600 : CareNestColors.ink;
-  return PopupMenuItem(
-    value: action,
-    child: Row(
-      children: [
-        Icon(icon, size: 19, color: color),
-        const SizedBox(width: 11),
-        Text(
-          _actionLabel(action),
-          style: TextStyle(color: color, fontWeight: FontWeight.w600),
-        ),
-      ],
-    ),
-  );
 }
 
 String _actionLabel(_AccountAction action) => switch (action) {

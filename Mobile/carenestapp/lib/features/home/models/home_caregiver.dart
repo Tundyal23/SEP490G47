@@ -72,7 +72,7 @@ class HomeCaregiver {
 
   String get location {
     final parts = <String>[
-      if (district != null) district!,
+      ?district,
       if (city != null && city != district) city!,
     ];
     return parts.isEmpty ? 'Chưa cập nhật khu vực' : parts.join(', ');
