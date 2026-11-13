@@ -1,0 +1,115 @@
+@model CareNest_Web.Models.Caregiver.CaregiverVerificationPage
+@{
+    ViewData["Title"] = "Xác minh Caregiver";
+    var certificates = Model.Certificates ?? [];
+    var requests = Model.Requests ?? [];
+}
+
+<div class="cn-page-head">
+    <div><span class="cn-kicker">HỒ SƠ CAREGIVER</span><h1>Xác minh hồ sơ</h1><p>Hoàn tất xác minh CCCD, giấy khám sức khỏe và ít nhất một chứng chỉ để ứng tuyển công việc chăm sóc.</p></div>
+    <a asp-action="Profile" class="btn btn-outline-secondary">← Về hồ sơ</a>
+</div>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-warning">@Model.Error</div> }
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <section class="cn-surface">
+            <h2>1. Xác minh danh tính</h2>
+            <p class="cn-muted">Tải mặt trước, mặt sau và ảnh cầm CCCD.</p>
+            <form asp-action="CreateVerification" method="post" class="d-grid gap-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="requestType" value="1" />
+                <button type="submit" class="btn btn-primary">Tạo yêu cầu CCCD</button>
+            </form>
+        </section>
+
+        <section class="cn-surface mt-3">
+            <h2>2. Giấy khám sức khỏe</h2>
+            <p class="cn-muted">Tạo yêu cầu riêng, sau đó tải ảnh hoặc PDF giấy khám sức khỏe được cấp trong 12 tháng gần nhất.</p>
+            <form asp-action="CreateVerification" method="post" class="d-grid gap-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="requestType" value="3" />
+                <button type="submit" class="btn btn-outline-primary">Tạo yêu cầu giấy khám sức khỏe</button>
+            </form>
+        </section>
+
+        <section class="cn-surface mt-3">
+            <h2>3. Thêm chứng chỉ</h2>
+            <p class="cn-muted">Thêm tên chứng chỉ trước, sau đó tạo yêu cầu xác minh và tải ảnh hoặc PDF chứng chỉ.</p>
+            <form asp-action="AddCertificate" method="post" class="d-grid gap-2">
+                @Html.AntiForgeryToken()
+                <label for="certificateName" class="form-label mb-0">Tên chứng chỉ <span class="text-danger">*</span></label>
+                <input id="certificateName" name="name" class="form-control" maxlength="200" required placeholder="Ví dụ: Chứng chỉ chăm sóc người cao tuổi" />
+                <label for="issuingOrganization" class="form-label mb-0">Tổ chức cấp</label>
+                <input id="issuingOrganization" name="issuingOrganization" class="form-control" maxlength="200" placeholder="Tên đơn vị cấp chứng chỉ" />
+                <button type="submit" class="btn btn-outline-primary">Thêm chứng chỉ</button>
+            </form>
+        </section>
+
+        <section class="cn-surface mt-3">
+            <h2>4. Xác minh chứng chỉ</h2>
+            @if (certificates.Count == 0)
+            {
+                <p class="cn-muted mb-0">Bạn chưa thêm chứng chỉ. Hãy hoàn thành bước 3 để tạo yêu cầu xác minh.</p>
+            }
+            else
+            {
+                <form asp-action="CreateVerification" method="post" class="d-grid gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="requestType" value="2" />
+                    <label for="certificateId" class="form-label mb-0">Chọn chứng chỉ</label>
+                    <select id="certificateId" name="certificateId" class="form-select" required>
+                        <option value="">Chọn chứng chỉ</option>
+                        @foreach (var certificate in certificates)
+                        {
+                            <option value="@certificate.Id">@certificate.Name @(string.IsNullOrWhiteSpace(certificate.IssuingOrganization) ? "" : $"· {certificate.IssuingOrganization}")</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-outline-primary">Tạo yêu cầu chứng chỉ</button>
+                </form>
+            }
+        </section>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="cn-list">
+            @if (requests.Count == 0)
+            {
+                <div class="cn-empty"><span>✓</span><h2>Chưa có yêu cầu xác minh</h2></div>
+            }
+            @foreach (var item in requests)
+            {
+                <article class="cn-surface">
+                    <div class="d-flex justify-content-between gap-2">
+                        <div><span class="cn-pill">@(item.Status == 0 ? "Bản nháp" : item.Status == 1 ? "Chờ duyệt" : item.Status == 2 ? "Đã duyệt" : "Từ chối")</span><h2 class="mt-2">@(item.RequestType == 2 ? item.CertificateName ?? "Xác minh chứng chỉ" : item.RequestType == 3 ? "Giấy khám sức khỏe" : "Xác minh danh tính")</h2></div>
+                        <small>@item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</small>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(item.RejectionReason)) { <p class="text-danger">Lý do từ chối: @item.RejectionReason</p> }
+                    <div class="cn-chip-list mb-3">@foreach (var document in item.Documents ?? []) { <span class="cn-chip">@document.FileName@if (document.ExpiryDate.HasValue) { <text> · Hạn @document.ExpiryDate.Value.ToString("dd/MM/yyyy")</text> }</span> }</div>
+                    @if (item.Status == 0)
+                    {
+                        <form asp-action="UploadVerificationDocument" asp-route-id="@item.Id" method="post" enctype="multipart/form-data" class="cn-filter-bar">
+                            @Html.AntiForgeryToken()
+                            <label><span>Loại tài liệu</span><select name="documentType" class="form-select">
+                                @if (item.RequestType == 1)
+                                {
+                                    <option value="1">Mặt trước CCCD</option><option value="2">Mặt sau CCCD</option><option value="3">Ảnh cầm CCCD</option>
+                                }
+                                else if (item.RequestType == 2) { <option value="4">Chứng chỉ</option> }
+                                else { <option value="5">Giấy khám sức khỏe</option> }
+                            </select></label>
+                            <label><span>Tệp tài liệu</span><input type="file" name="file" class="form-control" accept="@(item.RequestType == 1 ? ".jpg,.jpeg,.png" : ".jpg,.jpeg,.png,.pdf")" required /></label>
+                            @if (item.RequestType == 2) { <label><span>Ngày hết hạn (nếu có)</span><input type="date" name="expiryDate" class="form-control" /></label> }
+                            @if (item.RequestType == 3) { <label><span>Ngày cấp giấy khám sức khỏe</span><input type="date" name="issueDate" class="form-control" min="@DateTime.UtcNow.Date.AddMonths(-12).ToString("yyyy-MM-dd")" max="@DateTime.UtcNow.Date.ToString("yyyy-MM-dd")" required /></label> }
+                            <button type="submit" class="btn btn-outline-primary">Tải lên</button>
+                        </form>
+                        <form asp-action="SubmitVerification" asp-route-id="@item.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-primary">Gửi Moderator duyệt</button>
+                        </form>
+                    }
+                </article>
+            }
+        </div>
+    </div>
+</div>

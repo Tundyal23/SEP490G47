@@ -1,0 +1,80 @@
+@model CareRequestForm
+@{
+    var requestId = ViewData["CareRequestId"] as Guid?;
+    ViewData["Title"] = requestId.HasValue ? "Sửa yêu cầu chăm sóc" : "Tạo yêu cầu chăm sóc";
+}
+@section Styles { <link rel="stylesheet" href="~/css/address-picker.css" asp-append-version="true" /><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" /> }
+<div class="page-heading"><p class="eyebrow">DÀNH CHO GIA ĐÌNH</p><h1>@ViewData["Title"]</h1><p>Sau khi lưu, yêu cầu sẽ chờ Moderator duyệt.</p></div>
+@if (Model.Elders.Count == 0)
+{
+    <div class="alert alert-warning">Bạn cần <a asp-controller="Family" asp-action="CreateElder">thêm người cao tuổi</a> trước khi tạo yêu cầu.</div>
+}
+<form asp-action="@(requestId.HasValue ? "Edit" : "Create")" asp-route-id="@requestId" method="post" class="card status-card">
+    @Html.AntiForgeryToken()
+    <div class="card-body p-4">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+        <h2 class="h5 section-title">Thông tin yêu cầu</h2>
+        <div class="row g-3" data-address-picker>
+            <div class="col-12"><label asp-for="Title" class="form-label">Tiêu đề</label><input asp-for="Title" class="form-control" /><span asp-validation-for="Title" class="text-danger small"></span></div>
+            <div class="col-12"><label asp-for="Description" class="form-label">Mô tả</label><textarea asp-for="Description" rows="5" class="form-control"></textarea><span asp-validation-for="Description" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="ElderProfileId" class="form-label">Người cao tuổi</label><select asp-for="ElderProfileId" class="form-select"><option value="">Chọn hồ sơ</option>@foreach (var elder in Model.Elders) { <option value="@elder.Id">@(string.IsNullOrWhiteSpace(elder.Characteristic) ? elder.Id.ToString()[..8] : elder.Characteristic) · @CareRequestLabels.ElderLevel(elder.ElderCareLevel)</option> }</select><span asp-validation-for="ElderProfileId" class="text-danger small"></span></div>
+            <div class="col-md-3"><label asp-for="CareType" class="form-label">Loại chăm sóc (mã 1–10)</label><input asp-for="CareType" type="number" min="1" max="10" class="form-control" /><span asp-validation-for="CareType" class="text-danger small"></span></div>
+            <div class="col-md-3"><label asp-for="NumberOfElders" class="form-label">Số người cần chăm sóc</label><input asp-for="NumberOfElders" type="number" min="1" max="20" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="RateMin" class="form-label">Giá thấp nhất</label><input asp-for="RateMin" type="number" min="0" step="1000" class="form-control" /><span asp-validation-for="RateMin" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="RateMax" class="form-label">Giá cao nhất</label><input asp-for="RateMax" type="number" min="0" step="1000" class="form-control" /><span asp-validation-for="RateMax" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="RateType" class="form-label">Loại giá (mã 0–5)</label><input asp-for="RateType" type="number" min="0" max="5" class="form-control" /><span asp-validation-for="RateType" class="text-danger small"></span></div>
+            <div class="col-12"><div class="form-check"><input asp-for="RateNegotiable" class="form-check-input" /><label asp-for="RateNegotiable" class="form-check-label">Giá có thể thương lượng</label></div></div>
+            <div class="col-md-4 address-field" data-address-field><label asp-for="City" class="form-label">Tỉnh/thành phố</label><div class="address-entry"><input asp-for="City" class="form-control" placeholder="Nhập hoặc chọn tỉnh/thành" autocomplete="off" data-address-city /><button type="button" class="btn btn-outline-secondary" aria-label="Mở danh sách tỉnh/thành" data-address-open>⌄</button></div><div class="address-options" data-address-options hidden></div><span asp-validation-for="City" class="text-danger small"></span></div>
+            <div class="col-md-4 address-field" data-address-field><label asp-for="District" class="form-label">Phường/xã</label><div class="address-entry"><input asp-for="District" class="form-control" placeholder="Chọn tỉnh/thành trước" autocomplete="off" data-address-district /><button type="button" class="btn btn-outline-secondary" aria-label="Mở danh sách phường/xã" data-address-open>⌄</button></div><div class="address-options" data-address-options hidden></div><span asp-validation-for="District" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="Location" class="form-label">Địa chỉ cụ thể (có thể bỏ trống)</label><input asp-for="Location" class="form-control" placeholder="Số nhà, tên đường..." data-address-street /></div>
+            <div class="col-12"><p class="small text-muted mb-1" data-address-summary></p><p class="small text-danger" data-address-error hidden></p><div class="address-map" data-address-map></div><input asp-for="Latitude" type="hidden" data-address-latitude /><input asp-for="Longitude" type="hidden" data-address-longitude /><p class="small text-muted mt-2">Tọa độ: <span data-address-coordinates>@(Model.Latitude.HasValue && Model.Longitude.HasValue ? $"{Model.Latitude}, {Model.Longitude}" : "Chưa có")</span>. Chọn khu vực hoặc bấm/kéo ghim trên bản đồ để cập nhật.</p><span asp-validation-for="Latitude" class="text-danger small"></span><span asp-validation-for="Longitude" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="MinCaregiverAge" class="form-label">Tuổi Caregiver tối thiểu</label><input asp-for="MinCaregiverAge" type="number" min="18" max="80" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="MaxCaregiverAge" class="form-label">Tuổi Caregiver tối đa</label><input asp-for="MaxCaregiverAge" type="number" min="18" max="80" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Status" class="form-label">Hiển thị sau khi duyệt</label><select asp-for="Status" class="form-select"><option value="1">Hiển thị</option><option value="2">Ẩn</option></select></div>
+        </div>
+
+        <h2 class="h5 section-title mt-5">Kỹ năng yêu cầu</h2>
+        <p class="text-muted small">Chọn tối đa 20 kỹ năng. Danh sách lấy từ API.</p>
+        <span asp-validation-for="Skills" class="text-danger small"></span>
+        @if (Model.Skills.Count == 0) { <p class="text-muted">Chưa có kỹ năng đang hoạt động.</p> }
+        else
+        {
+            <div class="row g-2">
+            @for (var i = 0; i < Model.Skills.Count; i++)
+            {
+                <div class="col-lg-6"><div class="option-card">
+                    <input asp-for="Skills[i].SkillId" type="hidden" />
+                    <div class="form-check"><input asp-for="Skills[i].Selected" class="form-check-input" /><label asp-for="Skills[i].Selected" class="form-check-label fw-semibold">@Model.Skills[i].Name</label></div>
+                    <div class="small text-muted mb-2">@Model.Skills[i].Category</div>
+                    <div class="d-flex gap-3 align-items-center flex-wrap">
+                        <div class="form-check"><input asp-for="Skills[i].IsRequired" class="form-check-input" /><label asp-for="Skills[i].IsRequired" class="form-check-label small">Bắt buộc</label></div>
+                        <select asp-for="Skills[i].MinProficiencyLevel" class="form-select form-select-sm skill-level"><option value="">Không yêu cầu mức</option><option value="1">Mức 1</option><option value="2">Mức 2</option><option value="3">Mức 3</option></select>
+                    </div>
+                </div></div>
+            }
+            </div>
+        }
+
+        <h2 class="h5 section-title mt-5">Khung giờ chăm sóc</h2>
+        <div class="row g-3">
+        @for (var day = 0; day < 7; day++)
+        {
+            <div class="col-md-6 col-xl-4"><div class="option-card h-100">
+                <h3 class="h6">@CareRequestLabels.Day(day)</h3>
+                @for (var time = 0; time < 4; time++)
+                {
+                    var i = day * 4 + time;
+                    <input asp-for="Schedule[i].DayOfWeek" type="hidden" />
+                    <input asp-for="Schedule[i].TimeSlot" type="hidden" />
+                    <div class="d-flex justify-content-between gap-2 mb-2">
+                        <div class="form-check"><input asp-for="Schedule[i].Selected" class="form-check-input" /><label asp-for="Schedule[i].Selected" class="form-check-label">@CareRequestLabels.TimeSlot(time)</label></div>
+                        <div class="form-check"><input asp-for="Schedule[i].IsRequired" class="form-check-input" /><label asp-for="Schedule[i].IsRequired" class="form-check-label small">Bắt buộc</label></div>
+                    </div>
+                }
+            </div></div>
+        }
+        </div>
+        <div class="d-flex gap-2 mt-4"><button type="submit" class="btn btn-primary" disabled="@(Model.Elders.Count == 0)">Lưu yêu cầu</button><a asp-action="Index" class="btn btn-outline-secondary">Hủy</a></div>
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="~/js/address-picker.js" asp-append-version="true"></script> }

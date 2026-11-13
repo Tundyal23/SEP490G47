@@ -36,7 +36,7 @@ namespace CareNest_API.DTOs.Profile;
     public decimal? Latitude { get; set; }
     public decimal? Longitude { get; set; }
 
-    // Nanny-specific fields (optional, only applied for nanny role)
+    // Caregiver-specific fields (optional, only applied for caregiver role)
     [Display(Name = "Giới thiệu bản thân")]
     [StringLength(2000)]
     public string? Bio { get; set; }

@@ -32,6 +32,14 @@ public partial class CareNestDbContext : DbContext
 
     public virtual DbSet<CareScheduleRequirement> CareScheduleRequirements { get; set; }
 
+    public virtual DbSet<CareTaskEvidence> CareTaskEvidences { get; set; }
+
+    public virtual DbSet<CareTaskOccurrence> CareTaskOccurrences { get; set; }
+
+    public virtual DbSet<CareTaskStatusHistory> CareTaskStatusHistories { get; set; }
+
+    public virtual DbSet<CareTaskTemplate> CareTaskTemplates { get; set; }
+
     public virtual DbSet<CaregiverAvailability> CaregiverAvailabilities { get; set; }
 
     public virtual DbSet<CaregiverCertificate> CaregiverCertificates { get; set; }
@@ -46,7 +54,13 @@ public partial class CareNestDbContext : DbContext
 
     public virtual DbSet<Contract> Contracts { get; set; }
 
+    public virtual DbSet<ContractScheduleSlot> ContractScheduleSlots { get; set; }
+
     public virtual DbSet<ContractTemplate> ContractTemplates { get; set; }
+
+    public virtual DbSet<CustomerSupportRequest> CustomerSupportRequests { get; set; }
+
+    public virtual DbSet<CustomerSupportRequestNote> CustomerSupportRequestNotes { get; set; }
 
     public virtual DbSet<Conversation> Conversations { get; set; }
 
@@ -86,6 +100,8 @@ public partial class CareNestDbContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
+    public virtual DbSet<UserPushDevice> UserPushDevices { get; set; }
+
     public virtual DbSet<UserRole> UserRoles { get; set; }
 
     public virtual DbSet<UserSubscription> UserSubscriptions { get; set; }
@@ -93,10 +109,6 @@ public partial class CareNestDbContext : DbContext
     public virtual DbSet<VerificationDocument> VerificationDocuments { get; set; }
 
     public virtual DbSet<VerificationRequest> VerificationRequests { get; set; }
-
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseSqlServer("Server=localhost;Database=CareNestDB;Trusted_Connection=True;TrustServerCertificate=True");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -108,6 +120,10 @@ public partial class CareNestDbContext : DbContext
 
             entity.HasIndex(e => new { e.UserId, e.CreatedAt }, "IX_AuditLogs_UserId_CreatedAt")
                 .IsDescending(false, true)
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.HasIndex(e => new { e.EntityType, e.EntityId, e.CreatedAt }, "IX_AuditLogs_EntityType_EntityId_CreatedAt")
+                .IsDescending(false, false, true)
                 .HasFilter("([IsDeleted]=(0))");
 
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
@@ -179,6 +195,8 @@ public partial class CareNestDbContext : DbContext
 
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
+            entity.Property(e => e.AgreedRate).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.CaregiverDeclineReason).HasMaxLength(500);
 
             entity.HasOne(d => d.CareApplication).WithMany(p => p.BookingRecords)
                 .HasForeignKey(d => d.CareApplicationId)
@@ -225,6 +243,111 @@ public partial class CareNestDbContext : DbContext
                 .HasForeignKey(d => d.CaregiverProfileId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_CareApplications_CaregiverProfiles");
+        });
+
+        modelBuilder.Entity<CareTaskTemplate>(entity =>
+        {
+            entity.HasIndex(e => e.ContractId, "IX_CareTaskTemplates_ContractId");
+            entity.HasIndex(e => e.ElderProfileId, "IX_CareTaskTemplates_ElderProfileId");
+            entity.HasIndex(e => new { e.ContractId, e.IsActive }, "IX_CareTaskTemplates_ContractId_IsActive")
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
+            entity.Property(e => e.Description).HasMaxLength(2000);
+            entity.Property(e => e.EndDate).HasColumnType("date");
+            entity.Property(e => e.StartDate).HasColumnType("date");
+            entity.Property(e => e.ScheduledStartTime).HasColumnType("time");
+            entity.Property(e => e.ScheduledEndTime).HasColumnType("time");
+            entity.Property(e => e.TimeZoneId).HasMaxLength(200).HasDefaultValue("SE Asia Standard Time");
+            entity.Property(e => e.Title).HasMaxLength(400);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(e => e.Contract).WithMany()
+                .HasForeignKey(e => e.ContractId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CareTaskTemplates_Contracts");
+            entity.HasOne(e => e.ElderProfile).WithMany()
+                .HasForeignKey(e => e.ElderProfileId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CareTaskTemplates_ElderProfiles");
+            entity.HasOne<User>().WithMany()
+                .HasForeignKey(e => e.CreatedBy)
+                .HasConstraintName("FK_CareTaskTemplates_CreatedBy");
+            entity.HasOne<User>().WithMany()
+                .HasForeignKey(e => e.UpdatedBy)
+                .HasConstraintName("FK_CareTaskTemplates_UpdatedBy");
+        });
+
+        modelBuilder.Entity<CareTaskOccurrence>(entity =>
+        {
+            entity.HasIndex(e => new { e.CareTaskTemplateId, e.ScheduledStartAtUtc }, "UQ_CareTaskOccurrences_Template_ScheduledStart")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+            entity.HasIndex(e => new { e.Status, e.ScheduledStartAtUtc }, "IX_CareTaskOccurrences_Status_ScheduledStart")
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.CompletedAt).HasColumnType("datetime2");
+            entity.Property(e => e.CompletionNote).HasMaxLength(2000);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
+            entity.Property(e => e.ReminderSentAt).HasColumnType("datetime2");
+            entity.Property(e => e.ScheduledEndAtUtc).HasColumnType("datetime2");
+            entity.Property(e => e.ScheduledStartAtUtc).HasColumnType("datetime2");
+
+            entity.HasOne(e => e.CareTaskTemplate).WithMany(e => e.CareTaskOccurrences)
+                .HasForeignKey(e => e.CareTaskTemplateId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CareTaskOccurrences_CareTaskTemplates");
+            entity.HasOne(e => e.CompletedByUser).WithMany()
+                .HasForeignKey(e => e.CompletedByUserId)
+                .HasConstraintName("FK_CareTaskOccurrences_CompletedBy");
+            entity.HasOne(e => e.CreatedByNavigation).WithMany()
+                .HasForeignKey(e => e.CreatedBy)
+                .HasConstraintName("FK_CareTaskOccurrences_CreatedBy");
+            entity.HasOne(e => e.UpdatedByNavigation).WithMany()
+                .HasForeignKey(e => e.UpdatedBy)
+                .HasConstraintName("FK_CareTaskOccurrences_UpdatedBy");
+        });
+
+        modelBuilder.Entity<CareTaskEvidence>(entity =>
+        {
+            entity.HasIndex(e => e.CareTaskOccurrenceId, "IX_CareTaskEvidences_OccurrenceId")
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.FileName).HasMaxLength(510);
+            entity.Property(e => e.MimeType).HasMaxLength(200);
+            entity.Property(e => e.StorageKey).HasMaxLength(1000);
+            entity.Property(e => e.StorageProvider).HasMaxLength(100).HasDefaultValue("AzureBlob");
+            entity.Property(e => e.UploadedAt).HasDefaultValueSql("(getutcdate())");
+
+            entity.HasOne(e => e.CareTaskOccurrence).WithMany(e => e.CareTaskEvidences)
+                .HasForeignKey(e => e.CareTaskOccurrenceId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CareTaskEvidences_CareTaskOccurrences");
+            entity.HasOne(e => e.UploadedByUser).WithMany()
+                .HasForeignKey(e => e.UploadedByUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CareTaskEvidences_UploadedBy");
+        });
+
+        modelBuilder.Entity<CareTaskStatusHistory>(entity =>
+        {
+            entity.HasIndex(e => new { e.CareTaskOccurrenceId, e.CreatedAt }, "IX_CareTaskStatusHistories_Occurrence_CreatedAt");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.ActionType).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
+            entity.Property(e => e.Note).HasMaxLength(2000);
+
+            entity.HasOne(e => e.CareTaskOccurrence).WithMany(e => e.CareTaskStatusHistories)
+                .HasForeignKey(e => e.CareTaskOccurrenceId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CareTaskStatusHistories_CareTaskOccurrences");
+            entity.HasOne(e => e.PerformedByUser).WithMany()
+                .HasForeignKey(e => e.PerformedByUserId)
+                .HasConstraintName("FK_CareTaskStatusHistories_PerformedBy");
         });
 
         modelBuilder.Entity<CareRequest>(entity =>
@@ -465,6 +588,7 @@ public partial class CareNestDbContext : DbContext
 
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
+            entity.Property(e => e.ContractContent).HasMaxLength(4000);
             entity.Property(e => e.PdfUrl).HasMaxLength(500);
 
             entity.HasOne(d => d.BookingRecord).WithMany(p => p.Contracts)
@@ -477,6 +601,30 @@ public partial class CareNestDbContext : DbContext
                 .HasConstraintName("FK_Contracts_ContractTemplates");
         });
 
+        modelBuilder.Entity<ContractScheduleSlot>(entity =>
+        {
+            entity.HasIndex(e => new { e.ContractId, e.DayOfWeek, e.TimeSlot }, "UQ_ContractScheduleSlots")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+            entity.HasIndex(e => e.ContractId, "IX_ContractScheduleSlots_ContractId")
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
+            entity.Property(e => e.IsDeleted).HasDefaultValue(false);
+
+            entity.HasOne(e => e.Contract).WithMany(e => e.ContractScheduleSlots)
+                .HasForeignKey(e => e.ContractId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ContractScheduleSlots_Contracts");
+            entity.HasOne<User>().WithMany()
+                .HasForeignKey(e => e.CreatedBy)
+                .HasConstraintName("FK_ContractScheduleSlots_CreatedBy");
+            entity.HasOne<User>().WithMany()
+                .HasForeignKey(e => e.UpdatedBy)
+                .HasConstraintName("FK_ContractScheduleSlots_UpdatedBy");
+        });
+
         modelBuilder.Entity<ContractTemplate>(entity =>
         {
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
@@ -484,6 +632,51 @@ public partial class CareNestDbContext : DbContext
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Name).HasMaxLength(200);
             entity.Property(e => e.Version).HasMaxLength(50);
+        });
+
+        modelBuilder.Entity<CustomerSupportRequest>(entity =>
+        {
+            entity.HasIndex(e => new { e.Status, e.CreatedAt }, "IX_CustomerSupportRequests_Status_CreatedAt")
+                .IsDescending(false, true)
+                .HasFilter("([IsDeleted]=(0))");
+            entity.HasIndex(e => e.RequesterUserId, "IX_CustomerSupportRequests_RequesterUserId")
+                .HasFilter("([IsDeleted]=(0))");
+            entity.HasIndex(e => e.AssignedSupportUserId, "IX_CustomerSupportRequests_AssignedSupportUserId")
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.Category).HasMaxLength(100);
+            entity.Property(e => e.Subject).HasMaxLength(400);
+            entity.Property(e => e.RelatedEntityType).HasMaxLength(100);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+            entity.Property(e => e.Status).HasDefaultValue(0);
+
+            entity.HasOne(e => e.RequesterUser).WithMany()
+                .HasForeignKey(e => e.RequesterUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CustomerSupportRequests_Requester");
+            entity.HasOne(e => e.AssignedSupportUser).WithMany()
+                .HasForeignKey(e => e.AssignedSupportUserId)
+                .HasConstraintName("FK_CustomerSupportRequests_AssignedSupport");
+        });
+
+        modelBuilder.Entity<CustomerSupportRequestNote>(entity =>
+        {
+            entity.HasIndex(e => new { e.CustomerSupportRequestId, e.CreatedAt }, "IX_CustomerSupportRequestNotes_RequestId_CreatedAt")
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysutcdatetime())");
+            entity.Property(e => e.IsInternal).HasDefaultValue(true);
+
+            entity.HasOne(e => e.CustomerSupportRequest).WithMany(e => e.CustomerSupportRequestNotes)
+                .HasForeignKey(e => e.CustomerSupportRequestId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CustomerSupportRequestNotes_Request");
+            entity.HasOne(e => e.AuthorUser).WithMany()
+                .HasForeignKey(e => e.AuthorUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CustomerSupportRequestNotes_Author");
         });
 
         modelBuilder.Entity<Conversation>(entity =>
@@ -643,6 +836,27 @@ public partial class CareNestDbContext : DbContext
                 .HasConstraintName("FK_Notifications_Users");
         });
 
+        modelBuilder.Entity<UserPushDevice>(entity =>
+        {
+            entity.HasIndex(e => e.TokenHash, "UQ_UserPushDevices_TokenHash")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+            entity.HasIndex(e => new { e.UserId, e.IsActive }, "IX_UserPushDevices_UserId_IsActive")
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.Token).HasColumnType("nvarchar(max)");
+            entity.Property(e => e.TokenHash).HasMaxLength(64).IsUnicode(false).IsFixedLength();
+            entity.Property(e => e.Platform).HasMaxLength(30);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
+            entity.Property(e => e.LastSeenAt).HasDefaultValueSql("(getutcdate())");
+
+            entity.HasOne(e => e.User).WithMany(user => user.UserPushDevices)
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_UserPushDevices_Users");
+        });
+
         modelBuilder.Entity<OtpCode>(entity =>
         {
             entity.HasIndex(e => e.UserId, "IX_OtpCodes_UserId");
@@ -691,16 +905,38 @@ public partial class CareNestDbContext : DbContext
                 .IsDescending(false, true)
                 .HasFilter("([IsDeleted]=(0))");
 
+            entity.HasIndex(e => new { e.Status, e.Severity, e.CreatedAt }, "IX_Reports_Status_Severity_CreatedAt")
+                .IsDescending(false, false, true)
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.HasIndex(e => e.EscalatedBy, "IX_Reports_EscalatedBy");
+
+            entity.HasIndex(e => e.ManagerDecidedBy, "IX_Reports_ManagerDecidedBy");
+
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
             entity.Property(e => e.ActionTaken).HasMaxLength(200);
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
             entity.Property(e => e.Reason).HasMaxLength(500);
             entity.Property(e => e.ReportedEntityType).HasMaxLength(50);
             entity.Property(e => e.Resolution).HasMaxLength(1000);
+            entity.Property(e => e.EscalationReason).HasMaxLength(1000);
+            entity.Property(e => e.ModeratorRecommendation).HasMaxLength(1000);
+            entity.Property(e => e.ManagerDecision).HasMaxLength(50);
+            entity.Property(e => e.ManagerDecisionNote).HasMaxLength(1000);
 
             entity.HasOne(d => d.HandledByNavigation).WithMany(p => p.ReportHandledByNavigations)
                 .HasForeignKey(d => d.HandledBy)
                 .HasConstraintName("FK_Reports_HandledBy");
+
+            entity.HasOne(d => d.EscalatedByNavigation).WithMany()
+                .HasForeignKey(d => d.EscalatedBy)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_Reports_EscalatedBy");
+
+            entity.HasOne(d => d.ManagerDecidedByNavigation).WithMany()
+                .HasForeignKey(d => d.ManagerDecidedBy)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_Reports_ManagerDecidedBy");
 
             entity.HasOne(d => d.ReporterUser).WithMany(p => p.ReportReporterUsers)
                 .HasForeignKey(d => d.ReporterUserId)
@@ -789,7 +1025,14 @@ public partial class CareNestDbContext : DbContext
 
         modelBuilder.Entity<Transaction>(entity =>
         {
+            entity.HasIndex(e => e.PaymentGatewayTransactionId, "UX_Transactions_PaymentGatewayTransactionId")
+                .IsUnique()
+                .HasFilter("([PaymentGatewayTransactionId] IS NOT NULL AND [IsDeleted]=(0))");
+
             entity.HasIndex(e => e.Status, "IX_Transactions_Status").HasFilter("([IsDeleted]=(0))");
+
+            entity.HasIndex(e => new { e.PaymentProvider, e.Status, e.CompletedAt }, "IX_Transactions_FinanceReport")
+                .HasFilter("([IsDeleted]=(0))");
 
             entity.HasIndex(e => new { e.UserId, e.CreatedAt }, "IX_Transactions_UserId_CreatedAt")
                 .IsDescending(false, true)
@@ -800,6 +1043,8 @@ public partial class CareNestDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
             entity.Property(e => e.Description).HasMaxLength(500);
             entity.Property(e => e.PaymentGatewayTransactionId).HasMaxLength(200);
+            entity.Property(e => e.PaymentProvider).HasDefaultValue(0);
+            entity.Property(e => e.RowVersion).IsRowVersion();
 
             entity.HasOne(d => d.User).WithMany(p => p.Transactions)
                 .HasForeignKey(d => d.UserId)
@@ -830,6 +1075,7 @@ public partial class CareNestDbContext : DbContext
             entity.Property(e => e.District).HasMaxLength(100);
             entity.Property(e => e.Email).HasMaxLength(256);
             entity.Property(e => e.FirstName).HasMaxLength(100);
+            entity.Property(e => e.FailedLoginCount).HasDefaultValue(0);
             entity.Property(e => e.GoogleId).HasMaxLength(100);
             entity.Property(e => e.LastName).HasMaxLength(100);
             entity.Property(e => e.Latitude).HasColumnType("decimal(9, 6)");
@@ -843,6 +1089,10 @@ public partial class CareNestDbContext : DbContext
         modelBuilder.Entity<UserRole>(entity =>
         {
             entity.HasIndex(e => e.RoleId, "IX_UserRoles_RoleId");
+
+            entity.HasIndex(e => e.UserId, "UQ_UserRoles_OneActiveRole")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
 
             entity.HasIndex(e => new { e.UserId, e.RoleId }, "UQ_UserRoles_UserId_RoleId")
                 .IsUnique()
@@ -866,7 +1116,9 @@ public partial class CareNestDbContext : DbContext
         {
             entity.HasIndex(e => e.EndDate, "IX_UserSubscriptions_EndDate").HasFilter("([IsDeleted]=(0))");
 
-            entity.HasIndex(e => e.PaymentTransactionId, "IX_UserSubscriptions_PaymentTransactionId");
+            entity.HasIndex(e => e.PaymentTransactionId, "UX_UserSubscriptions_PaymentTransactionId")
+                .IsUnique()
+                .HasFilter("([PaymentTransactionId] IS NOT NULL AND [IsDeleted]=(0))");
 
             entity.HasIndex(e => e.SubscriptionPlanId, "IX_UserSubscriptions_SubscriptionPlanId");
 
@@ -907,6 +1159,8 @@ public partial class CareNestDbContext : DbContext
         {
             entity.HasIndex(e => new { e.CaregiverProfileId, e.Status }, "IX_VerificationRequests_CaregiverProfileId_Status").HasFilter("([IsDeleted]=(0))");
 
+            entity.HasIndex(e => new { e.CaregiverCertificateId, e.Status }, "IX_VerificationRequests_CaregiverCertificateId_Status").HasFilter("([IsDeleted]=(0))");
+
             entity.HasIndex(e => e.ReviewedBy, "IX_VerificationRequests_ReviewedBy");
 
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
@@ -921,6 +1175,11 @@ public partial class CareNestDbContext : DbContext
             entity.HasOne(d => d.ReviewedByNavigation).WithMany(p => p.VerificationRequests)
                 .HasForeignKey(d => d.ReviewedBy)
                 .HasConstraintName("FK_VerificationRequests_Users");
+
+            entity.HasOne(d => d.CaregiverCertificate).WithMany(p => p.VerificationRequests)
+                .HasForeignKey(d => d.CaregiverCertificateId)
+                .OnDelete(DeleteBehavior.NoAction)
+                .HasConstraintName("FK_VerificationRequests_CaregiverCertificates");
         });
 
         OnModelCreatingPartial(modelBuilder);

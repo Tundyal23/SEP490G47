@@ -14,15 +14,25 @@ namespace CareNest_API.Repositories;
 
     public void Add(OtpCode otp) => _db.OtpCodes.Add(otp);
 
-    public async Task<OtpCode?> FindActiveAsync(string email, OtpPurpose purpose) =>
-
-       await _db.OtpCodes.FirstOrDefaultAsync(o =>
+    public async Task<OtpCode?> FindActiveAsync(string email, OtpPurpose purpose, int maxAttempts)
+    {
+        IQueryable<OtpCode> query = _db.OtpCodes;
+        if (purpose == OtpPurpose.ForgotPassword)
+        {
+            if (_db.Database.CurrentTransaction == null)
+                throw new InvalidOperationException("Password reset OTP validation requires a transaction.");
+            // Keep the selected OTP locked until password update and session revocation commit.
+            query = _db.OtpCodes.FromSqlInterpolated(
+                $"SELECT * FROM [dbo].[OtpCodes] WITH (UPDLOCK, HOLDLOCK) WHERE Email = {email} AND Purpose = {(int)purpose}");
+        }
+        return await query.FirstOrDefaultAsync(o =>
            o.Email == email &&
            o.Purpose == (int)purpose &&
            !o.IsUsed &&
            o.ExpiresAt > DateTime.UtcNow &&
-           o.AttemptCount < AuthConstants.MaxOtpAttempts &&
+           o.AttemptCount < maxAttempts &&
            !o.IsDeleted);
+    }
 
     public async Task MarkPreviousAsUsedAsync(string email, OtpPurpose purpose)
     {

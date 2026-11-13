@@ -1,10 +1,13 @@
-﻿using CareNest_API.DTOs.Subcription;
+using CareNest_API.DTOs.Subcription;
 using CareNest_API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace CareNest_API.Controllers;
+    [ApiController]
+    [Route("api/subscriptions")]
+    [Authorize]
     public class SubscriptionController : ControllerBase
     {
         private readonly ISubscriptionService _subscriptionService;
@@ -19,6 +22,26 @@ namespace CareNest_API.Controllers;
         _subscriptionService = subscriptionService;
         _cassoService = cassoService;
         _payOsService = payOsService;
+    }
+
+    [Authorize(Roles = "Family,Caregiver")]
+    [HttpGet("context")]
+    public async Task<IActionResult> GetContext()
+    {
+        var userId = getCurrentUserId();
+        if (!userId.HasValue) return Unauthorized(fail("Không xác định được người dùng hiện tại."));
+        try { return Ok(success(await _subscriptionService.getContext(userId.Value))); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
+    }
+
+    [Authorize(Roles = "Family,Caregiver")]
+    [HttpGet("transaction-page")]
+    public async Task<IActionResult> GetTransactionPage([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+    {
+        var userId = getCurrentUserId();
+        if (!userId.HasValue) return Unauthorized(fail("Không xác định được người dùng hiện tại."));
+        try { return Ok(success(await _subscriptionService.getTransactionPage(userId.Value, page, pageSize))); }
+        catch (UnauthorizedAccessException) { return Forbid(); }
     }
 
     [AllowAnonymous]
@@ -39,7 +62,7 @@ namespace CareNest_API.Controllers;
             : Ok(success(plan));
     }
 
-    [Authorize]
+    [Authorize(Roles = "Family,Caregiver")]
     [HttpGet("me")]
     public async Task<IActionResult> GetCurrentSubscription()
     {
@@ -51,7 +74,7 @@ namespace CareNest_API.Controllers;
         return Ok(success(subscription));
     }
 
-    [Authorize]
+    [Authorize(Roles = "Family,Caregiver")]
     [HttpGet("history")]
     public async Task<IActionResult> GetHistory()
     {
@@ -63,7 +86,7 @@ namespace CareNest_API.Controllers;
         return Ok(success(history, history.Count));
     }
 
-    [Authorize]
+    [Authorize(Roles = "Family,Caregiver")]
     [HttpGet("transactions")]
     public async Task<IActionResult> GetTransactionHistory()
     {
@@ -75,7 +98,7 @@ namespace CareNest_API.Controllers;
         return Ok(success(history, history.Count));
     }
 
-    [Authorize]
+    [Authorize(Roles = "Family,Caregiver")]
     [HttpPost("subscribe")]
     public async Task<IActionResult> Subscribe([FromBody] SubscribeRequest request)
     {
@@ -96,11 +119,12 @@ namespace CareNest_API.Controllers;
                 data = subscription
             });
         }
+        catch (UnauthorizedAccessException) { return Forbid(); }
         catch (KeyNotFoundException ex) { return NotFound(fail(ex.Message)); }
         catch (InvalidOperationException ex) { return BadRequest(fail(ex.Message)); }
     }
 
-    [Authorize]
+    [Authorize(Roles = "Family,Caregiver")]
     [HttpPost("create-payment")]
     public async Task<IActionResult> CreatePayment([FromBody] CreateSubscriptionPaymentRequest request)
     {
@@ -123,11 +147,12 @@ namespace CareNest_API.Controllers;
                 data = session
             });
         }
+        catch (UnauthorizedAccessException) { return Forbid(); }
         catch (KeyNotFoundException ex) { return NotFound(fail(ex.Message)); }
         catch (InvalidOperationException ex) { return BadRequest(fail(ex.Message)); }
     }
 
-    [Authorize]
+    [Authorize(Roles = "Family,Caregiver")]
     [HttpGet("payment-status/{transactionId:guid}")]
     public async Task<IActionResult> GetPaymentStatus(Guid transactionId)
     {
@@ -140,10 +165,11 @@ namespace CareNest_API.Controllers;
             var status = await _subscriptionService.getPaymentStatus(userId.Value, transactionId);
             return Ok(success(status));
         }
+        catch (UnauthorizedAccessException) { return Forbid(); }
         catch (KeyNotFoundException ex) { return NotFound(fail(ex.Message)); }
     }
 
-    [Authorize]
+    [Authorize(Roles = "Family,Caregiver")]
     [HttpPost("mark-transferred/{transactionId:guid}")]
     public async Task<IActionResult> MarkTransferred(Guid transactionId)
     {
@@ -156,6 +182,7 @@ namespace CareNest_API.Controllers;
             var result = await _subscriptionService.markTransferred(userId.Value, transactionId);
             return Ok(new { success = true, message = result.Message, data = result });
         }
+        catch (UnauthorizedAccessException) { return Forbid(); }
         catch (KeyNotFoundException ex) { return NotFound(fail(ex.Message)); }
         catch (InvalidOperationException ex) { return BadRequest(fail(ex.Message)); }
     }
@@ -183,7 +210,7 @@ namespace CareNest_API.Controllers;
         return Ok(new { success = true, processed });
     }
 
-    [Authorize]
+    [Authorize(Roles = "Family,Caregiver")]
     [HttpPost("cancel-current")]
     public async Task<IActionResult> CancelCurrent()
     {
@@ -201,10 +228,12 @@ namespace CareNest_API.Controllers;
                 data = subscription
             });
         }
+        catch (UnauthorizedAccessException) { return Forbid(); }
         catch (KeyNotFoundException ex) { return NotFound(fail(ex.Message)); }
     }
 
-    [Authorize(Roles = "Admin")]
+    // Keep legacy /api/Admin routes; plan management belongs to Manager/FinanceStaff per the permission matrix.
+    [Authorize(Roles = "Manager,FinanceStaff")]
     [HttpGet("/api/Admin/admin-view-subscription-plan-list")]
     public async Task<IActionResult> AdminViewSubscriptionPlanList(
         [FromQuery] string? search = null,
@@ -223,7 +252,7 @@ namespace CareNest_API.Controllers;
         return Ok(new { success = true, data = result });
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Manager,FinanceStaff")]
     [HttpGet("/api/Admin/admin-view-subscription-plan-detail/{id:guid}")]
     public async Task<IActionResult> AdminViewSubscriptionPlanDetail(Guid id)
     {
@@ -233,7 +262,7 @@ namespace CareNest_API.Controllers;
             : Ok(new { success = true, data = plan });
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Manager,FinanceStaff")]
     [HttpPost("/api/Admin/admin-create-subscription-plan")]
     public async Task<IActionResult> AdminCreateSubscriptionPlan([FromBody] AdminSubscriptionPlanUpsertRequest request)
     {
@@ -252,7 +281,7 @@ namespace CareNest_API.Controllers;
         }
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Manager,FinanceStaff")]
     [HttpPatch("/api/Admin/admin-update-subscription-plan/{id:guid}")]
     public async Task<IActionResult> AdminUpdateSubscriptionPlan(Guid id, [FromBody] AdminSubscriptionPlanUpsertRequest request)
     {
@@ -275,7 +304,7 @@ namespace CareNest_API.Controllers;
         }
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Manager,FinanceStaff")]
     [HttpPatch("/api/Admin/admin-update-subscription-plan-status/{id:guid}")]
     public async Task<IActionResult> AdminUpdateSubscriptionPlanStatus(
         Guid id,
@@ -339,4 +368,3 @@ namespace CareNest_API.Controllers;
                 )
         };
 }
-

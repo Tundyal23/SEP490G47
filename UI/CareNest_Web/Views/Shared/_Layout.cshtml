@@ -1,47 +1,163 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+@inject CareNest_Web.Services.AuthSessionService AuthSession
+@{
+    var session = AuthSession.Get();
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var isFamily = session?.User.Roles.Contains("Family", StringComparer.OrdinalIgnoreCase) == true;
+    var isCaregiver = session?.User.Roles.Contains("Caregiver", StringComparer.OrdinalIgnoreCase) == true;
+    var isModerator = session?.User.Roles.Contains("Moderator", StringComparer.OrdinalIgnoreCase) == true;
+    var staffRole = ViewData["StaffRole"] as string;
+    var staffArea = controller == "Staff" && staffRole is "Admin" or "Manager" or "FinanceStaff";
+    var displayName = string.IsNullOrWhiteSpace(session?.User.FullName) ? session?.User.Email ?? "Tài khoản" : session.User.FullName;
+    var initial = string.IsNullOrWhiteSpace(displayName) ? "U" : displayName[..1].ToUpperInvariant();
+    var findWorkController = isFamily ? "CareRequests" : isCaregiver ? "Caregiver" : "Auth";
+    var findWorkAction = isFamily ? "Index" : isCaregiver ? "Discover" : "Login";
+    var findWorkLabel = isFamily ? "Lịch sử bài đăng" : "Tìm công việc";
+    var findWorkActive = (controller == "Caregiver" && action is "Discover" or "Request" or "Favorites" or "Applications" or "Recommendations") || controller == "CareRequests";
+    var caregiverSearchActive = controller == "Caregivers";
+    var moderatorArea = isModerator && (controller == "Moderator" || controller.StartsWith("Moderator", StringComparison.OrdinalIgnoreCase));
+}
+<!DOCTYPE html>
+<html lang="vi">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CareNest_Web</title>
-    <script type="importmap"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · CareNest</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/CareNest_Web.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mobile-theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/nannymatch-flow.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/staff.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">CareNest_Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
+<body class="@(moderatorArea || staffArea ? "cn-moderator-page" : "")">
+    @if (staffArea)
+    {
+        <aside class="cn-mod-sidebar" id="moderatorSidebar" aria-label="Điều hướng @staffRole">
+            <a asp-controller="Staff" asp-action="Index" asp-route-role="@staffRole" class="cn-brand cn-mod-brand"><span class="cn-brand-mark" aria-hidden="true"><span class="cn-brand-house">⌂</span><span class="cn-brand-heart">♥</span></span><span>CareNest<small>TRANG @staffRole!.ToUpperInvariant()</small></span></a>
+            <nav class="cn-mod-nav">
+                <p>TỔNG QUAN</p>
+                <a class="@(action == "Index" ? "active" : "")" asp-controller="Staff" asp-action="Index" asp-route-role="@staffRole">▦ Bảng điều khiển</a>
+                @if (staffRole is "Admin" or "Manager")
+                {
+                    <p>QUẢN LÝ</p>
+                    <a class="@(ViewData["StaffModule"] as string == "accounts" ? "active" : "")" asp-controller="Staff" asp-action="List" asp-route-role="@staffRole" asp-route-module="accounts">♙ Tài khoản</a>
+                    <a class="@(ViewData["StaffModule"] as string == "skills" ? "active" : "")" asp-controller="Staff" asp-action="List" asp-route-role="@staffRole" asp-route-module="skills">◈ Kỹ năng</a>
+                    <a class="@(ViewData["StaffModule"] as string == "templates" ? "active" : "")" asp-controller="Staff" asp-action="List" asp-route-role="@staffRole" asp-route-module="templates">▤ Mẫu hợp đồng</a>
+                    <a class="@(ViewData["StaffModule"] as string == "announcements" ? "active" : "")" asp-controller="Staff" asp-action="List" asp-route-role="@staffRole" asp-route-module="announcements">♧ Thông báo hệ thống</a>
+                    <a class="@(ViewData["StaffModule"] as string == "audit-logs" ? "active" : "")" asp-controller="Staff" asp-action="List" asp-route-role="@staffRole" asp-route-module="audit-logs">▥ Nhật ký hoạt động</a>
+                }
+                @if (staffRole is "Manager" or "FinanceStaff")
+                {
+                    <p>VẬN HÀNH</p>
+                    <a class="@(ViewData["StaffModule"] as string == "plans" ? "active" : "")" asp-controller="Staff" asp-action="List" asp-route-role="@staffRole" asp-route-module="plans">◇ Gói dịch vụ</a>
+                    <a class="@(action == "Reports" ? "active" : "")" asp-controller="Staff" asp-action="Reports" asp-route-role="@staffRole">▧ Báo cáo tài chính@(staffRole == "Manager" ? " và kinh doanh" : "")</a>
+                }
+                @if (session?.User.Roles.Contains("Admin", StringComparer.OrdinalIgnoreCase) == true && session.User.Roles.Contains("Manager", StringComparer.OrdinalIgnoreCase))
+                {
+                    <p>CHUYỂN VAI TRÒ</p>
+                    <a asp-controller="Staff" asp-action="Index" asp-route-role="@(staffRole == "Admin" ? "Manager" : "Admin")">⇄ @(staffRole == "Admin" ? "Trang Manager" : "Trang Admin")</a>
+                }
+            </nav>
+            <div class="cn-mod-user"><span class="cn-avatar">@initial</span><span class="cn-mod-user-name">@displayName<small>@staffRole</small></span><form asp-controller="Auth" asp-action="Logout" method="post">@Html.AntiForgeryToken()<button type="submit" title="Đăng xuất" aria-label="Đăng xuất">↪</button></form></div>
+        </aside>
+    }
+    else if (moderatorArea)
+    {
+        <aside class="cn-mod-sidebar" id="moderatorSidebar" aria-label="Điều hướng Moderator">
+            <a asp-controller="Moderator" asp-action="Index" class="cn-brand cn-mod-brand"><span class="cn-brand-mark" aria-hidden="true"><span class="cn-brand-house">⌂</span><span class="cn-brand-heart">♥</span></span><span>CareNest<small>TRANG KIỂM DUYỆT</small></span></a>
+            <nav class="cn-mod-nav">
+                <p>TỔNG QUAN</p>
+                <a class="@(controller == "Moderator" && action == "Index" ? "active" : "")" asp-controller="Moderator" asp-action="Index"><span aria-hidden="true">▦</span>Bảng điều khiển</a>
+                <p>QUẢN LÝ</p>
+                <a class="@(controller == "ModeratorAccounts" ? "active" : "")" asp-controller="ModeratorAccounts" asp-action="Index"><span aria-hidden="true">♙</span>Quản lý tài khoản</a>
+                <a class="@(controller == "Moderator" && action is "Verifications" or "Verification" ? "active" : "")" asp-controller="Moderator" asp-action="Verifications"><span aria-hidden="true">✓</span>Xác minh Caregiver</a>
+                <a class="@(controller == "Moderator" && action is "CareRequests" or "CareRequest" ? "active" : "")" asp-controller="Moderator" asp-action="CareRequests"><span aria-hidden="true">▤</span>Yêu cầu chăm sóc</a>
+                <a class="@(controller == "Moderator" && action is "Reports" or "Report" ? "active" : "")" asp-controller="Moderator" asp-action="Reports"><span aria-hidden="true">⚑</span>Khiếu nại</a>
+                <p>NỘI DUNG</p>
+                <a class="@(controller == "ModeratorBlog" ? "active" : "")" asp-controller="ModeratorBlog" asp-action="Index"><span aria-hidden="true">▣</span>Quản lý blog</a>
+                <a class="@(controller == "ModeratorFaq" ? "active" : "")" asp-controller="ModeratorFaq" asp-action="Index"><span aria-hidden="true">?</span>Quản lý hỏi đáp</a>
+                <a class="@(controller == "ModeratorBlogCategories" ? "active" : "")" asp-controller="ModeratorBlogCategories" asp-action="Index"><span aria-hidden="true">▥</span>Danh mục blog</a>
+                <a class="@(controller == "ModeratorNotices" ? "active" : "")" asp-controller="ModeratorNotices" asp-action="Index"><span aria-hidden="true">♧</span>Thông báo hệ thống</a>
+            </nav>
+            <div class="cn-mod-user"><span class="cn-avatar">@initial</span><span class="cn-mod-user-name">@displayName<small>Kiểm duyệt viên</small></span><form asp-controller="Auth" asp-action="Logout" method="post">@Html.AntiForgeryToken()<button type="submit" title="Đăng xuất" aria-label="Đăng xuất">↪</button></form></div>
+        </aside>
+    }
+
+    <div class="@(moderatorArea || staffArea ? "cn-mod-content" : "cn-site-content")">
+        @if (moderatorArea || staffArea)
+        {
+            <header class="cn-mod-topbar"><div class="cn-mod-breadcrumb"><button type="button" class="cn-mod-menu-toggle" aria-label="Mở menu điều hướng" aria-controls="moderatorSidebar" aria-expanded="false">☰</button><span>CareNest</span><span aria-hidden="true">›</span><strong>@ViewData["Title"]</strong></div><div class="cn-mod-top-actions"><a asp-controller="Notifications" asp-action="Index" aria-label="Thông báo" title="Thông báo" class="cn-header-icon">♧</a><span class="cn-avatar">@initial</span><span>@displayName</span></div></header>
+        }
+        else
+        {
+            <header class="cn-header"><div class="container-fluid cn-header-inner">
+                <a asp-controller="Home" asp-action="Index" class="cn-brand" aria-label="CareNest - trang chủ"><span class="cn-brand-mark" aria-hidden="true"><span class="cn-brand-house">⌂</span><span class="cn-brand-heart">♥</span></span><span>CareNest</span></a>
+                <button class="cn-menu-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#careNestNav" aria-controls="careNestNav" aria-expanded="false" aria-label="Mở menu">☰</button>
+                <nav id="careNestNav" class="collapse cn-nav" aria-label="Điều hướng chính">
+                    <a class="@(controller == "Home" && action == "Index" ? "active" : "")" asp-controller="Home" asp-action="Index">Trang chủ</a>
+                    <a class="@(findWorkActive ? "active" : "")" asp-controller="@findWorkController" asp-action="@findWorkAction">@findWorkLabel</a>
+                    <a class="@(caregiverSearchActive ? "active" : "")" asp-controller="Caregivers" asp-action="Index">Tìm Caregiver</a>
+                    <a class="@(controller == "Blog" ? "active" : "")" asp-controller="Blog" asp-action="Index">Blog</a>
+                    <a class="@(controller == "Faq" ? "active" : "")" asp-controller="Faq" asp-action="Index">Hỏi đáp</a>
+                </nav>
+                <div class="cn-account">
+                    @if (session is null)
+                    {
+                        <a asp-controller="Auth" asp-action="Login" class="cn-auth-link">Đăng nhập</a><a asp-controller="Auth" asp-action="Register" class="cn-register-link">Đăng ký</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Messages" asp-action="Index" class="cn-header-icon" title="Tin nhắn" aria-label="Tin nhắn">✉</a>
+                        <a asp-controller="Notifications" asp-action="Index" class="cn-header-icon" title="Thông báo" aria-label="Thông báo">♧</a>
+                        <details class="cn-user-menu"><summary aria-label="Mở menu tài khoản"><span class="cn-avatar">@initial</span><span class="cn-user-name">@displayName</span><span aria-hidden="true">⌄</span></summary><div class="cn-user-sheet">
+                            <div class="cn-user-sheet-profile"><span class="cn-avatar">@initial</span><div><strong>@displayName</strong><small>@session.User.Email</small></div></div>
+                            <p>TÀI KHOẢN</p>
+                            @if (isFamily) { <a asp-controller="Family" asp-action="Index">Hồ sơ của tôi</a> }
+                            else if (isCaregiver) { <a asp-controller="Caregiver" asp-action="Profile">Hồ sơ của tôi</a> }
+                            else if (isModerator) { <a asp-controller="Moderator" asp-action="Index">Trang kiểm duyệt</a> }
+                            <a asp-controller="Auth" asp-action="ChangePassword">Đổi mật khẩu</a>
+                            <a asp-controller="Subscriptions" asp-action="Index">Gói của tôi</a>
+                            @if (isFamily)
+                            {
+                                <a asp-controller="Family" asp-action="Elders">Người cao tuổi</a>
+                                <a asp-controller="CareRequests" asp-action="Index">Lịch sử bài đăng</a>
+                                <a asp-controller="Bookings" asp-action="Index">Lịch sử thuê Caregiver</a>
+                                <a asp-controller="Bookings" asp-action="Agreements">Quản lý thỏa thuận</a>
+                                <a asp-controller="Reviews" asp-action="Index">Đánh giá của tôi</a>
+                                <a asp-controller="Caregivers" asp-action="Favorites">Caregiver yêu thích</a>
+                                <a asp-controller="Contacts" asp-action="Index">Yêu cầu liên hệ</a>
+                                <a asp-controller="CareTasks" asp-action="Index">Nhiệm vụ chăm sóc</a>
+                            }
+                            @if (isCaregiver)
+                            {
+                                <a asp-controller="Caregiver" asp-action="Index">Tổng quan Caregiver</a>
+                                <a asp-controller="Caregiver" asp-action="Favorites">Công việc đã lưu</a>
+                                <a asp-controller="Caregiver" asp-action="Applications">Lịch sử ứng tuyển</a>
+                                <a asp-controller="Contacts" asp-action="Index">Yêu cầu liên hệ đã nhận</a>
+                                <a asp-controller="Caregiver" asp-action="Verifications">Yêu cầu xác minh</a>
+                                <a asp-controller="Caregiver" asp-action="Skills">Kỹ năng và lịch rảnh</a>
+                                <a asp-controller="Bookings" asp-action="Index">Lịch sử được thuê</a>
+                                <a asp-controller="Bookings" asp-action="Agreements">Quản lý thỏa thuận</a>
+                                <a asp-controller="CareTasks" asp-action="Index">Nhiệm vụ chăm sóc</a>
+                            }
+                            <form asp-controller="Auth" asp-action="Logout" method="post">@Html.AntiForgeryToken()<button type="submit">Đăng xuất</button></form>
+                        </div></details>
+                    }
                 </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+            </div></header>
+        }
+
+        <main class="@(moderatorArea || staffArea ? "cn-mod-main" : "container cn-main")" role="main">
+            @if (TempData["Notice"] is string notice) { <div class="alert alert-info cn-notice" role="status">@notice</div> }
             @RenderBody()
         </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - CareNest_Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
+        @if (!moderatorArea && !staffArea)
+        {
+            <footer class="cn-footer"><div class="container cn-footer-inner"><div><a asp-controller="Home" asp-action="Index" class="cn-brand"><span class="cn-brand-mark" aria-hidden="true"><span class="cn-brand-house">⌂</span><span class="cn-brand-heart">♥</span></span><span>CareNest</span></a><p>Chăm sóc người cao tuổi bằng sự tin cậy và quan tâm.</p></div><div><h2>Khám phá</h2><a asp-controller="Home" asp-action="Index">Trang chủ</a><a asp-controller="Caregivers" asp-action="Index">Tìm Caregiver</a><a asp-controller="Blog" asp-action="Index">Blog</a><a asp-controller="Faq" asp-action="Index">Hỏi đáp</a></div><div><h2>Tài khoản</h2><a asp-controller="Subscriptions" asp-action="Index">Gói dịch vụ</a>@if (session is null) { <a asp-controller="Auth" asp-action="Login">Đăng nhập</a> } else { <a asp-controller="Home" asp-action="Session">Thông tin tài khoản</a> }</div></div><div class="container cn-footer-bottom">© 2026 CareNest</div></footer>
+        }
+    </div>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

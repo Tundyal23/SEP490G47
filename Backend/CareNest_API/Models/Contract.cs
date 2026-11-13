@@ -19,6 +19,10 @@ public partial class Contract
 
     public DateTime? SignedAt { get; set; }
 
+    public DateTime? FamilySignedAt { get; set; }
+
+    public DateTime? CaregiverSignedAt { get; set; }
+
     public string? PdfUrl { get; set; }
 
     public int Status { get; set; }
@@ -36,4 +40,7 @@ public partial class Contract
     public virtual BookingRecord BookingRecord { get; set; } = null!;
 
     public virtual ContractTemplate? ContractTemplate { get; set; }
+
+    public virtual ICollection<ContractScheduleSlot> ContractScheduleSlots { get; set; } = new List<ContractScheduleSlot>();
+
 }

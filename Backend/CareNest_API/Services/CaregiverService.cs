@@ -1,8 +1,8 @@
-﻿using CareNest_API.Helpers;
+using CareNest_API.Helpers;
 using CareNest_API.DTOs.Caregiver;
 using CareNest_API.DTOs.Subcription;
 using CareNest_API.Enums;
-using CareNest_API.Helpers;
+
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using CareNest_API.Services.Interfaces;
@@ -14,14 +14,18 @@ namespace CareNest_API.Services;
         private readonly IFavoriteRepository _favoriteRepository;
         private readonly INotificationService _notificationService;
 
+        private readonly IAvatarUrlResolver _avatarUrlResolver;
+
         public CaregiverService(
             ICaregiverProfileRepository caregiverProfileRepository,
             IFavoriteRepository favoriteRepository,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            IAvatarUrlResolver avatarUrlResolver)
         {
             _caregiverProfileRepository = caregiverProfileRepository;
             _favoriteRepository = favoriteRepository;
             _notificationService = notificationService;
+            _avatarUrlResolver = avatarUrlResolver;
     }
 
     public async Task<CaregiverPagedResultResponse> GetListAsync(CaregiverListRequest request, Guid? currentFamilyProfileId = null)
@@ -110,7 +114,7 @@ namespace CareNest_API.Services;
             .ToList();
     }
 
-    private static CaregiverListItemResponse MapToListResponse(CaregiverProfile caregiver, HashSet<Guid>? favoriteCaregiverIds = null)
+    private CaregiverListItemResponse MapToListResponse(CaregiverProfile caregiver, HashSet<Guid>? favoriteCaregiverIds = null)
     {
         var entitlement = getCaregiverEntitlement(caregiver);
         var educationLevel = caregiver.EducationLevel.HasValue && Enum.IsDefined(typeof(EducationLevel), caregiver.EducationLevel.Value)
@@ -126,7 +130,7 @@ namespace CareNest_API.Services;
             UserId = caregiver.UserId,
             IsFavorite = favoriteCaregiverIds?.Contains(caregiver.Id) == true,
             FullName = $"{caregiver.User.FirstName} {caregiver.User.LastName}".Trim(),
-            AvatarUrl = caregiver.User.AvatarUrl,
+            AvatarUrl = _avatarUrlResolver.Resolve(caregiver.User.AvatarUrl),
             Bio = caregiver.Bio,
             City = caregiver.User.City,
             District = caregiver.User.District,
@@ -140,7 +144,7 @@ namespace CareNest_API.Services;
             FeaturedBadge = entitlement.Benefits.FeaturedBadge,
             SearchPriority = entitlement.Benefits.SearchPriority,
             VerificationStatus = caregiver.VerificationStatus,
-            VerificationStatusLabel = EnumDisplayHelper.GetDisplayName(verificationStatus),
+            VerificationStatusLabel = GetVerificationStatusLabel(verificationStatus),
             EducationLevel = caregiver.EducationLevel,
             EducationLevelLabel = educationLevel.HasValue ? EnumDisplayHelper.GetDisplayName(educationLevel.Value) : null,
             Skills = caregiver.CaregiverSkills
@@ -160,7 +164,7 @@ namespace CareNest_API.Services;
         };
     }
 
-    private static CaregiverDetailResponse MapToDetailResponse(CaregiverProfile caregiver, bool isFavorite)
+    private CaregiverDetailResponse MapToDetailResponse(CaregiverProfile caregiver, bool isFavorite)
     {
         var listItem = MapToListResponse(caregiver, isFavorite ? new HashSet<Guid> { caregiver.Id } : null);
         return new CaregiverDetailResponse
@@ -211,6 +215,15 @@ namespace CareNest_API.Services;
         };
     }
 
+    private static string GetVerificationStatusLabel(VerificationStatus status) => status switch
+    {
+        VerificationStatus.NotSubmitted => "Chưa xác minh",
+        VerificationStatus.Pending => "Đang chờ xác minh",
+        VerificationStatus.Approved => "Đã xác minh",
+        VerificationStatus.Rejected => "Bị từ chối xác minh",
+        _ => "Chưa xác minh"
+    };
+
 
     private static int? CalculateAge(DateOnly? dateOfBirth)
     {
@@ -244,36 +257,10 @@ namespace CareNest_API.Services;
             .FirstOrDefault();
 
         var plan = activeSubscription?.SubscriptionPlan;
-        var planName = plan?.Name;
-        if (string.Equals(planName, "Pro", StringComparison.OrdinalIgnoreCase))
-        {
-            return ("CAREGIVER_PRO", new SubscriptionBenefitResponse
-            {
-                MonthlyCareRequestLimit = 0,
-                MonthlyApplicationLimit = 5,
-                FeaturedBadge = true,
-                SearchPriority = true,
-                ListingDurationDays = 0,
-                CanUseRecommendation = plan!.CanUseRecommendation
-            });
-        }
-
-        if (string.Equals(planName, "Plus", StringComparison.OrdinalIgnoreCase))
-        {
-            return ("CAREGIVER_PLUS", new SubscriptionBenefitResponse
-            {
-                MonthlyCareRequestLimit = 0,
-                MonthlyApplicationLimit = 3,
-                FeaturedBadge = true,
-                SearchPriority = false,
-                ListingDurationDays = 0,
-                CanUseRecommendation = plan!.CanUseRecommendation
-            });
-        }
-
-        return (null, SubscriptionBenefitResponse.FreeCaregiver);
+        if (plan == null) return (null, SubscriptionBenefitResponse.FreeCaregiver);
+        var mapped = SubscriptionService.mapPlan(plan);
+        return mapped.TargetRole == "Caregiver" ? (mapped.Code, mapped.Benefits) : (null, SubscriptionBenefitResponse.FreeCaregiver);
     }
-
     private static string GetDayLabel(int dayOfWeek) => dayOfWeek switch
     {
         0 => "Mon",
@@ -295,4 +282,3 @@ namespace CareNest_API.Services;
         _ => $"Slot {timeSlot}"
     };
 }
-

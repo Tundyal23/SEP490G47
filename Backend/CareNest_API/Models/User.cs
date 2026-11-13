@@ -47,6 +47,10 @@ public partial class User
 
     public DateTime? LastLoginAt { get; set; }
 
+    public int FailedLoginCount { get; set; }
+
+    public DateTime? LockedUntilUtc { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public Guid? CreatedBy { get; set; }
@@ -90,6 +94,8 @@ public partial class User
     public virtual ICollection<Transaction> Transactions { get; set; } = new List<Transaction>();
 
     public virtual ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
+
+    public virtual ICollection<UserPushDevice> UserPushDevices { get; set; } = new List<UserPushDevice>();
 
     public virtual ICollection<UserSubscription> UserSubscriptions { get; set; } = new List<UserSubscription>();
 

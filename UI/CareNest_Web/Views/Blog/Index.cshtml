@@ -1,0 +1,8 @@
+@model CareNest_Web.Models.BlogPage
+@{ ViewData["Title"] = "Góc chia sẻ"; }
+<div class="cn-page-head"><div><span class="cn-kicker">KIẾN THỨC CHĂM SÓC</span><h1>Góc chia sẻ</h1><p>Bài viết dành cho gia đình và người chăm sóc cao tuổi.</p></div></div>
+<form asp-action="Index" method="get" class="cn-filter-bar"><label><span>Tìm bài viết</span><input name="search" value="@Model.Search" class="form-control" placeholder="Nhập từ khóa..." /></label><button class="btn btn-primary" type="submit">Tìm kiếm</button></form>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-warning">@Model.Error</div> }
+@if (Model.Items.Count == 0) { <div class="cn-empty"><h2>Chưa có bài viết phù hợp</h2><p>Thử từ khóa khác hoặc quay lại sau.</p></div> }
+else { <div class="cn-card-grid">@foreach (var item in Model.Items) { <article class="cn-job-card">@if (!string.IsNullOrWhiteSpace(item.ThumbnailUrl)) { <img src="@item.ThumbnailUrl" alt="" class="img-fluid rounded mb-3" /> }<span class="cn-kicker">@item.CategoryName</span><h2 class="h4"><a asp-action="Detail" asp-route-slug="@item.Slug">@item.Title</a></h2><p class="clamp-2">@item.Summary</p><small class="text-muted">@item.AuthorName · @item.PublishedAt?.ToLocalTime().ToString("dd/MM/yyyy")</small><a asp-action="Detail" asp-route-slug="@item.Slug" class="btn btn-outline-primary mt-3">Đọc bài viết</a></article> }</div> }
+<div class="d-flex gap-2 mt-4">@if (Model.Page > 1) { <a asp-action="Index" asp-route-search="@Model.Search" asp-route-page="@(Model.Page - 1)" class="btn btn-outline-secondary">Trang trước</a> }@if (Model.TotalCount > Model.Page * 9) { <a asp-action="Index" asp-route-search="@Model.Search" asp-route-page="@(Model.Page + 1)" class="btn btn-outline-secondary">Trang sau</a> }</div>

@@ -1,4 +1,4 @@
-﻿using CareNest_API.Data;
+using CareNest_API.Data;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -19,25 +19,97 @@ namespace CareNest_API.Repositories
         public async Task<User?> FindByIdAsync(Guid id) =>
         await _db.Users.FirstOrDefaultAsync(u => u.Id == id && !u.IsDeleted);
 
+        public async Task<T> WithCredentialLockAsync<T>(Guid userId, Func<User, Task<T>> action)
+        {
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+            try
+            {
+                var user = await _db.Users
+                    .FromSqlInterpolated($"SELECT * FROM [dbo].[Users] WITH (UPDLOCK, HOLDLOCK) WHERE Id = {userId}")
+                    .FirstOrDefaultAsync(u => !u.IsDeleted)
+                    ?? throw new InvalidOperationException("Người dùng không tồn tại.");
+
+                await _db.Entry(user).ReloadAsync();
+                var result = await action(user);
+                await _db.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return result;
+            }
+            catch
+            {
+                try { await transaction.RollbackAsync(); }
+                finally { _db.ChangeTracker.Clear(); }
+                throw;
+            }
+        }
+
         public async Task<List<string>> GetRolesAsync(Guid userId) =>
             await _db.UserRoles
-                .Where(ur => ur.UserId == userId && !ur.IsDeleted)
+                .Where(ur => ur.UserId == userId && !ur.IsDeleted && !ur.Role.IsDeleted)
                 .Include(ur => ur.Role)
                 .Select(ur => ur.Role.Name)
                 .ToListAsync();
 
         public async Task AssignRoleAsync(Guid userId, string roleName)
         {
+            if (!CareNest_API.Helpers.SystemRoles.All.Contains(roleName, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Vai trò không hợp lệ.");
             var role = await _db.Roles.FirstOrDefaultAsync(r => r.Name == roleName && !r.IsDeleted);
-            if (role == null) return;
+            if (role == null)
+                throw new InvalidOperationException("Vai trò chưa được cấu hình.");
+
+            var nowUtc = DateTime.UtcNow;
+            var activeRoles = await _db.UserRoles
+                .Where(ur => ur.UserId == userId && !ur.IsDeleted)
+                .ToListAsync();
+
+            foreach (var activeRole in activeRoles.Where(ur => ur.RoleId != role.Id))
+            {
+                activeRole.IsDeleted = true;
+                activeRole.UpdatedAt = nowUtc;
+            }
+
+            if (activeRoles.Any(ur => ur.RoleId == role.Id))
+                return;
+
+            var previousRole = await _db.UserRoles
+                .Where(ur => ur.UserId == userId && ur.RoleId == role.Id)
+                .OrderByDescending(ur => ur.UpdatedAt ?? ur.CreatedAt)
+                .FirstOrDefaultAsync();
+            if (previousRole != null)
+            {
+                previousRole.IsDeleted = false;
+                previousRole.UpdatedAt = nowUtc;
+                return;
+            }
 
             _db.UserRoles.Add(new UserRole
             {
                 Id = Guid.NewGuid(),
                 UserId = userId,
                 RoleId = role.Id,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = nowUtc,
+                IsDeleted = false
             });
+        }
+
+        public async Task<T> WithRoleSelectionLockAsync<T>(Guid userId, Func<User, Task<T>> action)
+        {
+            // Lock the account before reading roles; opposite-role submissions must serialize.
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+            var user = await _db.Users
+                .FromSqlInterpolated($"SELECT * FROM Users WITH (UPDLOCK, HOLDLOCK) WHERE Id = {userId}")
+                .FirstOrDefaultAsync(u => !u.IsDeleted)
+                ?? throw new InvalidOperationException("Người dùng không tồn tại.");
+            var result = await action(user);
+            var roles = await GetRolesAsync(userId);
+            if (roles.Contains("Family") && !await _db.FamilyProfiles.AnyAsync(p => p.UserId == userId && !p.IsDeleted))
+                _db.FamilyProfiles.Add(new FamilyProfile { Id = Guid.NewGuid(), UserId = userId, CreatedAt = DateTime.UtcNow, CreatedBy = userId });
+            if (roles.Contains("Caregiver") && !await _db.CaregiverProfiles.AnyAsync(p => p.UserId == userId && !p.IsDeleted))
+                _db.CaregiverProfiles.Add(new CaregiverProfile { Id = Guid.NewGuid(), UserId = userId, CreatedAt = DateTime.UtcNow, CreatedBy = userId });
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return result;
         }
 
         public async Task RemoveAllRolesAsync(Guid userId)

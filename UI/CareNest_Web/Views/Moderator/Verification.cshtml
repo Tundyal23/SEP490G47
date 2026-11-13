@@ -1,0 +1,21 @@
+@model CareNest_Web.Models.Moderator.ModeratorVerification
+@{
+    ViewData["Title"] = "Xác minh " + Model.CaregiverName;
+}
+<div class="cn-page-head"><div><span class="cn-kicker">MODERATOR · CHI TIẾT XÁC MINH</span><h1>@Model.CaregiverName</h1><p>@Model.CaregiverEmail · @(Model.RequestType == 3 ? "Giấy khám sức khỏe" : Model.RequestType == 2 ? Model.CertificateName ?? "Xác minh chứng chỉ" : "Xác minh danh tính")</p></div><a asp-action="Verifications" class="btn btn-outline-secondary">← Về danh sách</a></div>
+<div class="row g-4">
+    <div class="col-lg-8"><section class="cn-surface"><h2>Giấy tờ đã gửi</h2>
+        @if (Model.Documents.Count == 0) { <p>Chưa có giấy tờ.</p> }
+        else { <div class="cn-list">@foreach (var document in Model.Documents) {
+            var documentLabel = document.DocumentType switch { 1 => "Mặt trước CCCD", 2 => "Mặt sau CCCD", 3 => "Ảnh cầm CCCD", 4 => "Chứng chỉ", 5 => "Giấy khám sức khỏe", _ => "Tài liệu khác" };
+            <div class="cn-list-row"><div><h3>@document.FileName</h3><small>@documentLabel@if (document.ExpiryDate.HasValue) { <text> · Hạn đến @document.ExpiryDate.Value.ToString("dd/MM/yyyy")</text> }</small></div>@if (!string.IsNullOrWhiteSpace(document.DocumentUrl)) { <a href="@document.DocumentUrl" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary">Xem giấy tờ</a> }</div>
+        }</div> }
+    </section></div>
+    <div class="col-lg-4"><aside class="cn-surface cn-sticky"><h2>Quyết định xác minh</h2>
+        @if (!string.IsNullOrWhiteSpace(Model.RejectionReason)) { <div class="alert alert-info">Lý do trước đó: @Model.RejectionReason</div> }
+        @if (Model.Status == 1) {
+            <form asp-action="ReviewVerification" asp-route-id="@Model.Id" method="post">@Html.AntiForgeryToken()<input type="hidden" name="approve" value="true" /><button type="submit" class="btn btn-primary w-100">Duyệt hồ sơ</button></form>
+            <form asp-action="ReviewVerification" asp-route-id="@Model.Id" method="post" class="d-grid gap-2 mt-3">@Html.AntiForgeryToken()<input type="hidden" name="approve" value="false" /><label for="rejectReason" class="form-label">Lý do từ chối</label><textarea id="rejectReason" name="reason" class="form-control" rows="3" required></textarea><button type="submit" class="btn btn-outline-danger">Từ chối hồ sơ</button></form>
+        } else { <p class="cn-muted mb-0">@(Model.Status == 2 ? "Hồ sơ đã được duyệt." : Model.Status == 3 ? "Hồ sơ đã bị từ chối." : "Hồ sơ chưa được gửi duyệt.")</p> }
+    </aside></div>
+</div>

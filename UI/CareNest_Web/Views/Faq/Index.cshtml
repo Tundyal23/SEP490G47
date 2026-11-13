@@ -1,0 +1,8 @@
+@model CareNest_Web.Models.FaqPage
+@{ ViewData["Title"] = "Câu hỏi thường gặp"; }
+<div class="cn-page-head"><div><span class="cn-kicker">HỖ TRỢ</span><h1>Câu hỏi thường gặp</h1><p>Tìm thông tin về CareNest và quy trình chăm sóc người cao tuổi.</p></div></div>
+<form asp-action="Index" method="get" class="cn-filter-bar"><label><span>Tìm câu hỏi</span><input name="search" value="@Model.Search" class="form-control" placeholder="Nhập từ khóa..." /></label><button type="submit" class="btn btn-primary">Tìm kiếm</button></form>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-warning">@Model.Error</div> }
+@if (Model.Items.Count == 0) { <div class="cn-empty"><h2>Chưa có câu hỏi phù hợp</h2></div> }
+else { <div class="accordion" id="faqList">@for (var index = 0; index < Model.Items.Count; index++) { var item = Model.Items[index]; <div class="accordion-item mb-2 rounded"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-@index" aria-expanded="false" aria-controls="faq-@index">@item.Question</button></h2><div id="faq-@index" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body preline">@item.Answer</div></div></div> }</div> }
+<div class="d-flex gap-2 mt-4">@if (Model.Page > 1) { <a asp-action="Index" asp-route-search="@Model.Search" asp-route-page="@(Model.Page - 1)" class="btn btn-outline-secondary">Trang trước</a> }@if (Model.TotalCount > Model.Page * 20) { <a asp-action="Index" asp-route-search="@Model.Search" asp-route-page="@(Model.Page + 1)" class="btn btn-outline-secondary">Trang sau</a> }</div>

@@ -7,10 +7,12 @@ namespace CareNest_API.Services;
     public class UserService : IUserService
     {
         private readonly IUserRepository _userRepo;
+        private readonly IAvatarUrlResolver _avatarUrlResolver;
 
-        public UserService(IUserRepository userRepo)
+        public UserService(IUserRepository userRepo, IAvatarUrlResolver avatarUrlResolver)
         {
             _userRepo = userRepo;
+            _avatarUrlResolver = avatarUrlResolver;
         }
 
         private static readonly string[] ExcludedRoles = { "Moderator", "Admin" };
@@ -36,7 +38,7 @@ namespace CareNest_API.Services;
                 LastName = u.LastName,
                 Email = u.Email,
                 PhoneNumber = u.PhoneNumber,
-                AvatarUrl = u.AvatarUrl,
+                AvatarUrl = _avatarUrlResolver.Resolve(u.AvatarUrl),
                 City = u.City,
                 Status = u.Status,
                 EmailConfirmed = u.EmailConfirmed,
@@ -71,7 +73,7 @@ namespace CareNest_API.Services;
                 LastName = user.LastName,
                 Email = user.Email,
                 PhoneNumber = user.PhoneNumber,
-                AvatarUrl = user.AvatarUrl,
+                AvatarUrl = _avatarUrlResolver.Resolve(user.AvatarUrl),
                 DateOfBirth = user.DateOfBirth,
                 Gender = user.Gender,
                 Address = user.Address,
@@ -138,7 +140,7 @@ namespace CareNest_API.Services;
                 LastName = u.LastName,
                 Email = u.Email,
                 PhoneNumber = u.PhoneNumber,
-                AvatarUrl = u.AvatarUrl,
+                AvatarUrl = _avatarUrlResolver.Resolve(u.AvatarUrl),
                 Status = u.Status,
                 EmailConfirmed = u.EmailConfirmed,
                 CreatedAt = u.CreatedAt,
@@ -179,7 +181,7 @@ namespace CareNest_API.Services;
                 LastName = user.LastName,
                 Email = user.Email,
                 PhoneNumber = user.PhoneNumber,
-                AvatarUrl = user.AvatarUrl,
+                AvatarUrl = _avatarUrlResolver.Resolve(user.AvatarUrl),
                 DateOfBirth = user.DateOfBirth,
                 Gender = user.Gender,
                 Address = user.Address,

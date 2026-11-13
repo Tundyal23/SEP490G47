@@ -29,9 +29,13 @@ public partial class VerificationRequest
 
     public int RequestType { get; set; }
 
+    public Guid? CaregiverCertificateId { get; set; }
+
     public virtual CaregiverProfile CaregiverProfile { get; set; } = null!;
 
     public virtual User? ReviewedByNavigation { get; set; }
+
+    public virtual CaregiverCertificate? CaregiverCertificate { get; set; }
 
     public virtual ICollection<VerificationDocument> VerificationDocuments { get; set; } = new List<VerificationDocument>();
 }

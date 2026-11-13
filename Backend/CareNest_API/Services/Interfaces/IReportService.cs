@@ -6,6 +6,8 @@ namespace CareNest_API.Services.Interfaces;
     {
     Task<Guid> ReportCareRequestAsync(Guid careRequestId, Guid reporterUserId, CreateReportRequest request);
     Task<Guid> ReportProfileAsync(Guid profileUserId, Guid reporterUserId, CreateReportRequest request);
+    Task<Guid> ReportCareRequestWithMediaAsync(Guid careRequestId, Guid reporterUserId, CreateReportWithMediaRequest request, CancellationToken cancellationToken);
+    Task<Guid> ReportProfileWithMediaAsync(Guid profileUserId, Guid reporterUserId, CreateReportWithMediaRequest request, CancellationToken cancellationToken);
     Task<ReportListResponse> GetModeratorReportsAsync(
         int? status,
         string? entityType,
@@ -21,6 +23,5 @@ namespace CareNest_API.Services.Interfaces;
         Guid id,
         Guid moderatorUserId,
         bool isActive);
-
 }
 

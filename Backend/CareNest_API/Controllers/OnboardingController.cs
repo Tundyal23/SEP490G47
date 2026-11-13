@@ -1,5 +1,7 @@
-﻿using CareNest_API.DTOs.Profile;
+using CareNest_API.DTOs.Profile;
 using CareNest_API.Services.Interfaces;
+using CareNest_API.Enums;
+using CareNest_API.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -34,6 +36,25 @@ public class OnboardingController : ControllerBase
         return Ok(new { success = true, data = skills });
     }
 
+    [HttpGet("caregiver/options")]
+    [Authorize(Roles = "Caregiver")]
+    public IActionResult GetCaregiverOptions() => Ok(new
+    {
+        success = true,
+        data = new
+        {
+            minimumRateVnd = RateValidationRules.MinimumRateVnd,
+            maximumRateVnd = RateValidationRules.MaximumRateVnd,
+            rateType = 0,
+            rateUnitLabel = "VNĐ/tháng",
+            minimumAge = 18,
+            maximumExperience = 80,
+            maximumTravelDistance = 1000,
+            educationLevels = Enum.GetValues<EducationLevel>().Select(value => new { value = (int)value, label = EnumDisplayHelper.GetDisplayName(value) }),
+            proficiencyLevels = Enum.GetValues<ProficiencyLevel>().Select(value => new { value = (int)value, label = EnumDisplayHelper.GetDisplayName(value) })
+        }
+    });
+
     [HttpPut("caregiver/profile")]
     public async Task<IActionResult> UpdateCaregiverProfile([FromBody] UpdateCaregiverProfileRequest request)
     {
@@ -41,8 +62,26 @@ public class OnboardingController : ControllerBase
         {
             var userId = GetCurrentUserId();
             var profile = await _onboarding.UpdateCaregiverProfileAsync(userId, request);
-            return Ok(new { success = true, message = "Cập nhật hồ sơ caregiver thành công.", data = profile });
+            // EF navigation properties can contain cycles and account data.
+            // Return only the profile fields belonging to this operation.
+            return Ok(new
+            {
+                success = true,
+                message = "Cập nhật hồ sơ caregiver thành công.",
+                data = new
+                {
+                    profile.Id,
+                    profile.Bio,
+                    profile.YearsOfExperience,
+                    profile.EducationLevel,
+                    profile.ExpectedRateMin,
+                    profile.ExpectedRateMax,
+                    profile.MaxTravelDistance,
+                    profile.RateType
+                }
+            });
         }
+        catch (UnauthorizedAccessException) { return Forbid(); }
         catch (InvalidOperationException ex)
         {
             return BadRequest(new { success = false, message = ex.Message });
@@ -64,6 +103,7 @@ public class OnboardingController : ControllerBase
             await _onboarding.UpdateCaregiverSkillsAsync(userId, request);
             return Ok(new { success = true, message = "Cập nhật kỹ năng caregiver thành công." });
         }
+        catch (UnauthorizedAccessException) { return Forbid(); }
         catch (InvalidOperationException ex)
         {
             return BadRequest(new { success = false, message = ex.Message });
@@ -85,6 +125,7 @@ public class OnboardingController : ControllerBase
             await _onboarding.UpdateCaregiverAvailabilityAsync(userId, request);
             return Ok(new { success = true, message = "Cập nhật thời gian làm việc thành công." });
         }
+        catch (UnauthorizedAccessException) { return Forbid(); }
         catch (InvalidOperationException ex)
         {
             return BadRequest(new { success = false, message = ex.Message });

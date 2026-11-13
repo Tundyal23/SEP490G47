@@ -1,4 +1,4 @@
-﻿namespace CareNest_API.DTOs.Profile;
+namespace CareNest_API.DTOs.Profile;
     public class PersonalProfileDto
     {
     public Guid UserId { get; set; }
@@ -25,8 +25,8 @@
     public string? SpecialNeeds { get; set; }
     public string? Notes { get; set; }
     public string? Characteristic { get; set; }
-    public byte? ChildAgeGroup { get; set; }
-    public List<ElderProfileDto>? Children { get; set; }
+    public byte? ElderCareLevel { get; set; }
+    public List<ElderProfileDto>? Elders { get; set; }
 
     // Caregiver fields
     public string? Bio { get; set; }
@@ -35,6 +35,7 @@
     public decimal? ExpectedSalaryMin { get; set; }
     public decimal? ExpectedSalaryMax { get; set; }
     public int? MaxTravelDistance { get; set; }
+    public int? RateType { get; set; }
     public string? VerificationStatus { get; set; }
     public int? VerificationStatusCode { get; set; }
     public decimal? AverageRating { get; set; }

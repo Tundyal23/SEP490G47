@@ -1,4 +1,4 @@
-﻿using CareNest_API.DTOs.Auth;
+using CareNest_API.DTOs.Auth;
 using CareNest_API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +7,7 @@ using System.Security.Claims;
 namespace CareNest_API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/[controller]")]            
 public class AuthController : ControllerBase
     {
     private readonly IAuthService _auth;
@@ -48,6 +48,10 @@ public class AuthController : ControllerBase
             return Ok(new { success = true, data = response });
         }
         catch (UnauthorizedAccessException ex) { return Unauthorized(Fail(ex.Message)); }
+        catch (CareNest_API.Services.EmailDeliveryException ex)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, Fail(ex.Message));
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unexpected login error for email {Email}", request.Email);
@@ -86,7 +90,7 @@ public class AuthController : ControllerBase
         try
         {
             await _auth.ChangePasswordAsync(GetCurrentUserId(), request);
-            return Ok(new { success = true, message = "Đổi mật khẩu thành công." });
+            return Ok(new { success = true, message = "Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới." });
         }
         catch (UnauthorizedAccessException ex) { return Unauthorized(Fail(ex.Message)); }
         catch (InvalidOperationException ex) { return BadRequest(Fail(ex.Message)); }
@@ -105,7 +109,7 @@ public class AuthController : ControllerBase
         try
         {
             await _auth.ResetPasswordAsync(request);
-            return Ok(new { success = true, message = "Đặt lại mật khẩu thành công." });
+            return Ok(new { success = true, message = "Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới." });
         }
         catch (InvalidOperationException ex) { return BadRequest(Fail(ex.Message)); }
     }

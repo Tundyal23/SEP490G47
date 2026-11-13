@@ -1,8 +1,32 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model CareNest_Web.Models.SystemStatusViewModel
+@inject CareNest_Web.Services.AuthSessionService AuthSession
+@{
+    ViewData["Title"] = "Chăm sóc tận tâm cho người thân";
+    var session = AuthSession.Get();
+    var isFamily = session?.User.Roles.Contains("Family", StringComparer.OrdinalIgnoreCase) == true;
+    var isCaregiver = session?.User.Roles.Contains("Caregiver", StringComparer.OrdinalIgnoreCase) == true;
+    var isModerator = session?.User.Roles.Contains("Moderator", StringComparer.OrdinalIgnoreCase) == true;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="cn-hero cn-home-hero">
+    <div>
+        <span class="cn-kicker">KẾT NỐI BẰNG SỰ QUAN TÂM</span>
+        <h1>Người thân được chăm sóc. Gia đình thêm an tâm.</h1>
+        <p>CareNest kết nối gia đình với người chăm sóc phù hợp, giúp việc chăm sóc người cao tuổi trở nên rõ ràng và đáng tin cậy hơn.</p>
+        <form asp-controller="Caregivers" asp-action="Index" method="get" class="cn-home-search"><label for="homeCity">Tìm Caregiver theo khu vực</label><div><input id="homeCity" name="city" type="search" placeholder="Nhập tỉnh hoặc thành phố..." /><button type="submit" class="btn btn-primary">Tìm Caregiver →</button></div></form>
+        <div class="cn-hero-actions">
+            @if (isFamily) { <a asp-controller="CareRequests" asp-action="Index" class="btn btn-outline-primary">Lịch sử bài đăng</a><a asp-controller="CareRequests" asp-action="Create" class="btn btn-outline-primary">Đăng yêu cầu</a> }
+            else if (isCaregiver) { <a asp-controller="Caregiver" asp-action="Discover" class="btn btn-outline-primary">Tìm công việc →</a><a asp-controller="Caregiver" asp-action="Index" class="btn btn-outline-primary">Tổng quan</a> }
+            else if (isModerator) { <a asp-controller="Moderator" asp-action="Index" class="btn btn-outline-primary">Vào trang kiểm duyệt →</a> }
+            else { <a asp-controller="Auth" asp-action="Register" class="btn btn-outline-primary">Tạo tài khoản</a> }
+        </div>
+    </div>
+    <div class="cn-hero-visual" aria-hidden="true"><div class="cn-visual-orb">♥</div><div class="cn-visual-note"><strong>Chăm sóc tận tâm</strong><span>Cho từng khoảnh khắc bên người thân</span></div></div>
+</section>
+
+<section class="cn-section"><div class="cn-section-heading"><span class="cn-kicker">CARE NEST HOẠT ĐỘNG THẾ NÀO?</span><h2>Một hành trình chăm sóc đơn giản</h2><p>Từ hồ sơ gia đình đến người chăm sóc phù hợp, mọi bước đều có thể theo dõi.</p></div><div class="cn-feature-grid"><div class="cn-feature"><span class="cn-feature-icon">01</span><h3>Tạo hồ sơ gia đình</h3><p>Chia sẻ thông tin người cao tuổi và nhu cầu chăm sóc.</p></div><div class="cn-feature"><span class="cn-feature-icon">02</span><h3>Đăng yêu cầu</h3><p>Mô tả công việc, lịch, kỹ năng và khu vực cần hỗ trợ.</p></div><div class="cn-feature"><span class="cn-feature-icon">03</span><h3>Kết nối phù hợp</h3><p>Xem ứng viên, chọn người chăm sóc và theo dõi tiến trình.</p></div></div></section>
+<section class="cn-section"><div class="cn-section-heading"><span class="cn-kicker">DỊCH VỤ CARENEST</span><h2>Chăm sóc phù hợp với từng gia đình</h2><p>Chọn người chăm sóc theo nhu cầu, lịch và khu vực của người thân.</p></div><div class="cn-feature-grid"><div class="cn-feature"><span class="cn-feature-icon">♥</span><h3>Hỗ trợ sinh hoạt</h3><p>Đồng hành trong các hoạt động hằng ngày và ghi nhận tiến độ chăm sóc.</p></div><div class="cn-feature"><span class="cn-feature-icon">☀</span><h3>Lịch chăm sóc linh hoạt</h3><p>Gia đình và Caregiver thỏa thuận lịch, giá và nội dung công việc.</p></div><div class="cn-feature"><span class="cn-feature-icon">✓</span><h3>Hồ sơ minh bạch</h3><p>Xem kỹ năng, kinh nghiệm, xác minh và phản hồi trước khi kết nối.</p></div></div></section>
+@if (Model.Caregivers.Count > 0) { <section class="cn-section"><div class="cn-section-heading"><span class="cn-kicker">NGƯỜI CHĂM SÓC</span><h2>Tìm Caregiver cho người thân</h2></div><div class="cn-card-grid">@foreach (var caregiver in Model.Caregivers) { <article class="cn-job-card"><h3 class="h5"><a asp-controller="Caregivers" asp-action="Detail" asp-route-id="@caregiver.Id">@caregiver.FullName</a></h3><p>@caregiver.District, @caregiver.City</p><p>@(caregiver.YearsOfExperience?.ToString() ?? "—") năm kinh nghiệm · ⭐ @(caregiver.AverageRating?.ToString("0.0") ?? "—")</p><a asp-controller="Caregivers" asp-action="Detail" asp-route-id="@caregiver.Id" class="btn btn-outline-primary">Xem hồ sơ</a></article> }</div><div class="text-center mt-4"><a asp-controller="Caregivers" asp-action="Index" class="btn btn-outline-primary">Xem tất cả Caregiver</a></div></section> }
+@if (Model.Faqs.Count > 0) { <section class="cn-section"><div class="cn-section-heading"><span class="cn-kicker">HỖ TRỢ</span><h2>Câu hỏi thường gặp</h2></div><div class="accordion" id="homeFaq">@for (var index = 0; index < Model.Faqs.Count; index++) { var faq = Model.Faqs[index]; <div class="accordion-item mb-2"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#homeFaq-@index">@faq.Question</button></h3><div id="homeFaq-@index" class="accordion-collapse collapse" data-bs-parent="#homeFaq"><div class="accordion-body preline">@faq.Answer</div></div></div> }</div><div class="text-center mt-4"><a asp-controller="Faq" asp-action="Index" class="btn btn-outline-primary">Xem tất cả câu hỏi</a></div></section> }
+<section class="cn-home-cta"><div><span class="cn-kicker">ĐỒNG HÀNH CÙNG NGƯỜI THÂN</span><h2>Bắt đầu hành trình chăm sóc hôm nay.</h2><p>Một nơi để gia đình và Caregiver kết nối rõ ràng, an tâm.</p></div>@if (session is null) { <a asp-controller="Auth" asp-action="Register" class="btn btn-light btn-lg">Đăng ký →</a> } else { <a asp-controller="Home" asp-action="Session" class="btn btn-light btn-lg">Đến tài khoản →</a> }</section>
+@if (!Model.Database.Success) { <div class="alert alert-warning mt-4">Backend hiện chưa sẵn sàng: @Model.Database.Message</div> }

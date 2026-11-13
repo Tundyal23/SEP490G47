@@ -1,4 +1,5 @@
 ﻿using CareNest_API.DTOs.Search;
+using CareNest_API.DTOs.CareRequest;
 using CareNest_API.Models;
 
 namespace CareNest_API.Repositories.Interfaces;
@@ -16,10 +17,28 @@ namespace CareNest_API.Repositories.Interfaces;
     Task<FamilyProfile?> getFamilyProfileSnapshot(Guid familyProfileId);
     Task<List<Skill>> getSkillsByNames(IEnumerable<string> names);
     Task<List<Skill>> getActiveSkills();
+    Task<List<Skill>> GetActiveSkillsByIdsAsync(IEnumerable<Guid> skillIds);
     void addSkills(IEnumerable<Skill> skills);
     Task<CareRequest> createCareRequest(CareRequest care);
+    Task CreateFamilyCareRequestAsync(CareRequest care);
+    Task SaveFamilyCareRequestAsync();
+    Task ReplaceFamilyCareRequestDetailsAsync(
+        CareRequest careRequest,
+        IEnumerable<CareRequirement> requirements,
+        IEnumerable<CareScheduleRequirement> schedules);
     Task updateCareRequest(CareRequest care);
     Task deleteCareRequest(CareRequest care);
+    Task<CareRequest?> GetFamilyCareRequestAsync(Guid careRequestId, Guid familyProfileId);
+    Task<CaregiverProfile?> GetCaregiverProfileForDiscoveryAsync(Guid userId);
+    Task<(List<CareRequest> Items, int TotalCount)> GetDiscoverableCareRequestsAsync(
+        CaregiverCareRequestDiscoveryQuery query,
+        Guid caregiverProfileId,
+        Guid currentUserId);
+    Task<CareRequest?> GetDiscoverableCareRequestDetailAsync(
+        Guid careRequestId,
+        Guid caregiverProfileId,
+        Guid currentUserId);
+    Task<CaregiverCareRequestFilterOptionsResponse> GetCaregiverCareRequestFilterOptionsAsync();
 
     void removeRequirements(IEnumerable<CareRequirement> reqs);
     void addRequirements(IEnumerable<CareRequirement> reqs);

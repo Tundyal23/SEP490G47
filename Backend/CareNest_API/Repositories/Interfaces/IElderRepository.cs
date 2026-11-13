@@ -7,6 +7,7 @@ namespace CareNest_API.Repositories.Interfaces;
     Task<ElderProfile?> FindByIdAndFamilyAsync(Guid elderId, Guid familyProfileId);
     void Add(ElderProfile elder);
     void Update(ElderProfile elder);
+    void SoftDelete(ElderProfile elder, Guid deletedBy);
     Task SaveChangesAsync();
 }
 

@@ -1,0 +1,29 @@
+@model FamilyProfileForm
+@{
+    ViewData["Title"] = "Chỉnh sửa thông tin cá nhân";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/address-picker.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+}
+<div class="page-heading"><p class="eyebrow">HỒ SƠ GIA ĐÌNH</p><h1>Thông tin cá nhân</h1></div>
+<div class="card status-card form-panel"><div class="card-body p-4">
+    <form asp-action="Edit" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+        <div class="row g-3" data-address-picker>
+            <div class="col-md-6"><label asp-for="FirstName" class="form-label">Họ</label><input asp-for="FirstName" class="form-control" /><span asp-validation-for="FirstName" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="LastName" class="form-label">Tên</label><input asp-for="LastName" class="form-control" /><span asp-validation-for="LastName" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="PhoneNumber" class="form-label">Số điện thoại</label><input asp-for="PhoneNumber" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="DateOfBirth" class="form-label">Ngày sinh</label><input asp-for="DateOfBirth" type="date" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="Gender" class="form-label">Giới tính</label><select asp-for="Gender" class="form-select"><option value="">Chọn giới tính</option><option value="1">Nam</option><option value="2">Nữ</option><option value="0">Khác</option></select></div>
+            <div class="col-12"><label asp-for="Address" class="form-label">Địa chỉ chi tiết (có thể bỏ trống)</label><input asp-for="Address" class="form-control" placeholder="Số nhà, tên đường..." data-address-street /></div>
+            <div class="col-md-6 address-field" data-address-field><label asp-for="City" class="form-label">Tỉnh/thành phố</label><div class="address-entry"><input asp-for="City" class="form-control" placeholder="Nhập hoặc chọn tỉnh/thành" autocomplete="off" data-address-city /><button type="button" class="btn btn-outline-secondary" aria-label="Mở danh sách tỉnh/thành" data-address-open>⌄</button></div><div class="address-options" data-address-options hidden></div></div>
+            <div class="col-md-6 address-field" data-address-field><label asp-for="District" class="form-label">Phường/xã</label><div class="address-entry"><input asp-for="District" class="form-control" placeholder="Chọn tỉnh/thành trước" autocomplete="off" data-address-district /><button type="button" class="btn btn-outline-secondary" aria-label="Mở danh sách phường/xã" data-address-open>⌄</button></div><div class="address-options" data-address-options hidden></div></div>
+            <input asp-for="Ward" type="hidden" data-address-ward />
+            <div class="col-12"><p class="small text-muted mb-1" data-address-summary></p><p class="small text-danger" data-address-error hidden></p><div class="address-map" data-address-map></div><input asp-for="Latitude" type="hidden" data-address-latitude /><input asp-for="Longitude" type="hidden" data-address-longitude /><p class="small text-muted mt-2">Tọa độ: <span data-address-coordinates>@(Model.Latitude.HasValue && Model.Longitude.HasValue ? $"{Model.Latitude}, {Model.Longitude}" : "Chưa có")</span>. Chọn khu vực hoặc bấm/kéo ghim trên bản đồ để cập nhật.</p></div>
+        </div>
+        <div class="d-flex gap-2 mt-4"><button class="btn btn-primary" type="submit">Lưu thay đổi</button><a asp-action="Index" class="btn btn-outline-secondary">Hủy</a></div>
+    </form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="~/js/address-picker.js" asp-append-version="true"></script> }

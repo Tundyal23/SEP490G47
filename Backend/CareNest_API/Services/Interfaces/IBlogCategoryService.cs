@@ -12,6 +12,6 @@ namespace CareNest_API.Services.Interfaces;
     Task<(bool Success, int StatusCode, string Message)>
         ModeratorUpdateBlogCategoryAsync(Guid id, UpdateBlogCategoryRequest req, Guid? updatedBy);
     Task<(bool Success, int StatusCode, string Message)>
-        ModeratorToggleCategoryStatusAsync(Guid id, bool activate);
+        ModeratorToggleCategoryStatusAsync(Guid id, bool activate, Guid moderatorUserId);
 }
 

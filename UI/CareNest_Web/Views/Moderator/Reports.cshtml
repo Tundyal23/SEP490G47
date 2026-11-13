@@ -1,0 +1,12 @@
+@model CareNest_Web.Models.Moderator.PagedModeratorItems<CareNest_Web.Models.Moderator.ModeratorReport>
+@{
+    ViewData["Title"] = "Báo cáo cộng đồng";
+    var status = ViewData["Status"] as int?;
+    var entityType = ViewData["EntityType"] as string;
+    var search = ViewData["Search"] as string;
+}
+<div class="cn-page-head"><div><span class="cn-kicker">MODERATOR</span><h1>Báo cáo cộng đồng</h1><p>Kiểm tra phản ánh về yêu cầu chăm sóc và hồ sơ người dùng.</p></div><span class="cn-count">@Model.TotalCount báo cáo</span></div>
+<form asp-action="Reports" method="get" class="cn-filter-bar"><label><span>Trạng thái</span><select name="status" class="form-select"><option value="0" selected="@(status == 0)">Chờ xử lý</option><option value="1" selected="@(status == 1)">Đã xử lý</option><option value="2" selected="@(status == 2)">Chuyển cấp</option></select></label><label><span>Đối tượng</span><select name="entityType" class="form-select"><option value="" selected="@(string.IsNullOrEmpty(entityType))">Tất cả</option><option value="CareRequest" selected="@(entityType == "CareRequest")">Yêu cầu chăm sóc</option><option value="Profile" selected="@(entityType == "Profile")">Hồ sơ</option><option value="Message" selected="@(entityType == "Message")">Tin nhắn</option></select></label><label><span>Tìm kiếm</span><input name="search" value="@search" class="form-control" placeholder="Người báo cáo, lý do" /></label><button type="submit" class="btn btn-primary">Lọc</button></form>
+@if (ViewData["ApiError"] is string error) { <div class="alert alert-warning">@error</div> }
+@if (Model.Items.Count == 0) { <div class="cn-empty"><span>✓</span><h2>Không có báo cáo trong bộ lọc này</h2></div> }
+else { <div class="cn-list">@foreach (var item in Model.Items) { <article class="cn-list-row"><div><span class="cn-pill">@(item.IsDeleted ? "Vô hiệu hóa" : item.Status == 0 ? "Chờ xử lý" : item.Status == 1 ? "Đã xử lý" : "Chuyển cấp")</span><h2><a asp-action="Report" asp-route-id="@item.Id">@item.Reason</a></h2><p>@item.ReporterName · @item.ReportedEntityType</p><small>Gửi lúc @item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small></div><a asp-action="Report" asp-route-id="@item.Id" class="btn btn-outline-primary">Xem chi tiết</a></article> }</div> }

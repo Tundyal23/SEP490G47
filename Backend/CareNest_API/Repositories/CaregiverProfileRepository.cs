@@ -1,4 +1,4 @@
-﻿using CareNest_API.Data;
+using CareNest_API.Data;
 using CareNest_API.DTOs.Caregiver;
 using CareNest_API.Helpers;
 using CareNest_API.Models;
@@ -13,7 +13,7 @@ namespace CareNest_API.Repositories;
     public CaregiverProfileRepository(CareNestDbContext db) => _db = db;
 
     public async Task<CaregiverProfile?> FindByUserIdAsync(Guid userId) =>
-        await _db.CaregiverProfiles.FirstOrDefaultAsync(cp => cp.UserId == userId && cp.IsDeleted);
+        await _db.CaregiverProfiles.FirstOrDefaultAsync(cp => cp.UserId == userId && !cp.IsDeleted);
     
     public async Task<CaregiverProfile?> FindByIdWithUserAsync(Guid caregiverProfileId) =>
         await _db.CaregiverProfiles
@@ -22,13 +22,14 @@ namespace CareNest_API.Repositories;
 
     public IQueryable<CaregiverProfile> GetSearchQuery() =>
         _db.CaregiverProfiles
-            .Where(cp => !cp.IsDeleted && cp.User.IsDeleted && cp.User.Status == (int)UserStatus.Active)
+            .Where(cp => !cp.IsDeleted && !cp.User.IsDeleted && cp.User.Status == (int)UserStatus.Active)
             .Include(cp => cp.User)
                 .ThenInclude(u => u.UserSubscriptions)
                     .ThenInclude(us => us.SubscriptionPlan)
-            .Include(cp => cp.CaregiverSkills.Where(cs => !cs.IsDeleted && cs.Skill.IsDeleted && cs.Skill.IsActive))
+            .Include(cp => cp.CaregiverSkills.Where(cs => !cs.IsDeleted && !cs.Skill.IsDeleted && cs.Skill.IsActive))
                 .ThenInclude(cs => cs.Skill)
             .Include(cp => cp.CaregiverAvailabilities.Where(a => !a.IsDeleted && a.IsAvailable))
+            .AsSplitQuery()
             .AsQueryable();
 
     public async Task<(List<CaregiverProfile> Items, int TotalCount)> SearchAsync(
@@ -118,19 +119,28 @@ namespace CareNest_API.Repositories;
 
         var totalCount = await query.CountAsync();
         var nowUtc = DateTime.UtcNow;
-        var items = await query
-            .OrderByDescending(n => n.User.UserSubscriptions.Any(s =>
-                !s.IsDeleted &&
-                s.Status == 1 &&
-                s.EndDate >= nowUtc &&
-                s.SubscriptionPlan.Name == "Pro"))
-            .ThenByDescending(n => n.User.UserSubscriptions.Any(s =>
-                !s.IsDeleted &&
-                s.Status == 1 &&
-                s.EndDate >= nowUtc &&
-                (s.SubscriptionPlan.Name == "Plus" || s.SubscriptionPlan.Name == "Pro")))
-            .ThenByDescending(n => n.VerificationStatus == 2)
-            .ThenByDescending(n => n.AverageRating)
+        var planRows = await _db.SubscriptionPlans.AsNoTracking().ToListAsync();
+        var discoveryFlags = planRows.Select(p => new { p.Id, Flags = CareNest_API.Helpers.SubscriptionPlanMetadataHelper.GetCaregiverDiscoveryFlags(p) }).ToList();
+        var priorityPlanIds = discoveryFlags.Where(p => p.Flags.Priority).Select(p => p.Id).ToList();
+        var featuredPlanIds = discoveryFlags.Where(p => p.Flags.Featured).Select(p => p.Id).ToList();
+        IOrderedQueryable<CaregiverProfile> ordered;
+        if (priorityPlanIds.Count > 0)
+        {
+            ordered = query.OrderByDescending(n => n.User.UserSubscriptions.Any(s =>
+                !s.IsDeleted && s.Status == 1 && s.EndDate >= nowUtc && priorityPlanIds.Contains(s.SubscriptionPlanId)));
+            if (featuredPlanIds.Count > 0)
+                ordered = ordered.ThenByDescending(n => n.User.UserSubscriptions.Any(s =>
+                    !s.IsDeleted && s.Status == 1 && s.EndDate >= nowUtc && featuredPlanIds.Contains(s.SubscriptionPlanId)));
+            ordered = ordered.ThenByDescending(n => n.VerificationStatus == 2);
+        }
+        else if (featuredPlanIds.Count > 0)
+        {
+            ordered = query.OrderByDescending(n => n.User.UserSubscriptions.Any(s =>
+                !s.IsDeleted && s.Status == 1 && s.EndDate >= nowUtc && featuredPlanIds.Contains(s.SubscriptionPlanId)))
+                .ThenByDescending(n => n.VerificationStatus == 2);
+        }
+        else ordered = query.OrderByDescending(n => n.VerificationStatus == 2);
+        var items = await ordered            .ThenByDescending(n => n.AverageRating)
             .ThenByDescending(n => n.YearsOfExperience)
             .ThenBy(n => n.User.FirstName)
             .Skip((page - 1) * pageSize)
@@ -147,4 +157,3 @@ namespace CareNest_API.Repositories;
 
     public async Task SaveChangesAsync() => await _db.SaveChangesAsync();
 }
-

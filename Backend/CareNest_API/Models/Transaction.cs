@@ -15,6 +15,9 @@ public partial class Transaction
 
     public int Status { get; set; }
 
+    // 0 = legacy/unknown, 1 = PayOS, 2 = bank transfer reconciled by Casso.
+    public int PaymentProvider { get; set; }
+
     public string? Description { get; set; }
 
     public int Type { get; set; }
@@ -30,6 +33,9 @@ public partial class Transaction
     public Guid? UpdatedBy { get; set; }
 
     public bool IsDeleted { get; set; }
+
+    // SQL Server updates this value on every write so concurrent payment callbacks cannot both succeed.
+    public byte[] RowVersion { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;
 

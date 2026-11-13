@@ -1,15 +1,29 @@
 ﻿using CareNest_API.DTOs.FAQ;
 using CareNest_API.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace CareNest_API.Controllers;
-    public class FaqController : ControllerBase
+
+[ApiController]
+[Route("api/[controller]")]
+[Authorize(Roles = "Moderator")]
+public class FaqController : ControllerBase
 {
     private readonly IFaqService _faqService;
     public FaqController(IFaqService faqService)
     {
         _faqService = faqService;
+    }
+
+    [HttpGet("public")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetPublicFaqs([FromQuery] string? search = null,
+        [FromQuery] string? category = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    {
+        var result = await _faqService.ModeratorViewFaqListAsync(search, true, category, page, pageSize);
+        return Ok(new { success = true, data = result });
     }
 
     // GET /api/Faq?search=...&isActive=true&category=Payment&page=1&pageSize=10

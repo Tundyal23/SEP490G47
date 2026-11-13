@@ -1,6 +1,7 @@
 ﻿using CareNest_API.Data;
 using CareNest_API.DTOs.Dashboard;
 using CareNest_API.Enums;
+using CareNest_API.Helpers;
 using CareNest_API.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -194,5 +195,183 @@ namespace CareNest_API.Repositories;
             .Where(s => !s.IsDeleted && s.CreatedAt >= startDateUtc)
             .Select(s => s.CreatedAt)
             .ToListAsync();
+
+    public async Task<DashboardManagerCareOperationsQueryDto> GetManagerCareOperationsAsync(DateOnly currentDate)
+    {
+        var careRequests = _db.CareRequests
+            .AsNoTracking()
+            .Where(request => !request.IsDeleted);
+        var applications = _db.CareApplications
+            .AsNoTracking()
+            .Where(application => !application.IsDeleted);
+        var bookings = _db.BookingRecords
+            .AsNoTracking()
+            .Where(booking => !booking.IsDeleted);
+
+        return new DashboardManagerCareOperationsQueryDto
+        {
+            TotalCareRequests = await careRequests.CountAsync(),
+            PendingModerationCareRequests = await careRequests.CountAsync(request =>
+                request.ModerationStatus == (int)CareRequestModerationStatus.Pending),
+            PublicCareRequests = await careRequests.CountAsync(request =>
+                request.Status == (int)CareRequestStatus.Public &&
+                request.ModerationStatus == (int)CareRequestModerationStatus.Approved),
+            HiddenCareRequests = await careRequests.CountAsync(request =>
+                request.Status == (int)CareRequestStatus.Hidden),
+            ExpiredCareRequests = await careRequests.CountAsync(request =>
+                request.Status == (int)CareRequestStatus.Expired),
+            RejectedCareRequests = await careRequests.CountAsync(request =>
+                request.ModerationStatus == (int)CareRequestModerationStatus.Rejected),
+            TotalApplications = await applications.CountAsync(),
+            PendingApplications = await applications.CountAsync(application =>
+                application.Status == (int)CareApplicationStatus.Pending),
+            ApprovedApplications = await applications.CountAsync(application =>
+                application.Status == (int)CareApplicationStatus.Approved),
+            RejectedApplications = await applications.CountAsync(application =>
+                application.Status == (int)CareApplicationStatus.Rejected),
+            WithdrawnApplications = await applications.CountAsync(application =>
+                application.Status == (int)CareApplicationStatus.Withdrawn),
+            TotalBookings = await bookings.CountAsync(),
+            ConfirmedBookings = await bookings.CountAsync(booking =>
+                booking.FamilyConfirmedAt.HasValue && booking.CaregiverConfirmedAt.HasValue),
+            UpcomingBookings = await bookings.CountAsync(booking => booking.StartDate > currentDate),
+            ActiveBookings = await bookings.CountAsync(booking =>
+                booking.StartDate <= currentDate &&
+                (!booking.EndDate.HasValue || booking.EndDate.Value >= currentDate))
+        };
+    }
+
+    public async Task<DashboardManagerContractOverviewQueryDto> GetManagerContractOverviewAsync(DateOnly currentDate)
+    {
+        var contracts = _db.Contracts
+            .AsNoTracking()
+            .Where(contract => !contract.IsDeleted);
+
+        return new DashboardManagerContractOverviewQueryDto
+        {
+            TotalContracts = await contracts.CountAsync(),
+            FullySignedContracts = await contracts.CountAsync(contract =>
+                contract.SignedByFamily && contract.SignedByCaregiver),
+            PendingSignatureContracts = await contracts.CountAsync(contract =>
+                !contract.SignedByFamily || !contract.SignedByCaregiver),
+            ActiveContracts = await contracts.CountAsync(contract =>
+                contract.SignedByFamily &&
+                contract.SignedByCaregiver &&
+                contract.BookingRecord.StartDate <= currentDate &&
+                (!contract.BookingRecord.EndDate.HasValue || contract.BookingRecord.EndDate.Value >= currentDate)),
+            CompletedContracts = await contracts.CountAsync(contract =>
+                contract.SignedByFamily &&
+                contract.SignedByCaregiver &&
+                contract.BookingRecord.EndDate.HasValue &&
+                contract.BookingRecord.EndDate.Value < currentDate)
+        };
+    }
+
+    public Task<int> GetEscalatedReportsCountAsync() =>
+        _db.Reports
+            .AsNoTracking()
+            .CountAsync(report => !report.IsDeleted && report.Status == ReportWorkflowStatus.Escalated);
+
+    public async Task<DashboardManagerActivityOverviewQueryDto> GetManagerActivityOverviewAsync(DateTime nowUtc)
+    {
+        var activities = await _db.AuditLogs
+            .AsNoTracking()
+            .Where(log => !log.IsDeleted)
+            .OrderByDescending(log => log.CreatedAt)
+            .Take(8)
+            .Select(log => new DashboardManagerRecentActivityQueryDto
+            {
+                Action = log.Action,
+                EntityType = log.EntityType,
+                ActorName = log.User == null
+                    ? null
+                    : (log.User.FirstName + " " + log.User.LastName).Trim(),
+                CreatedAt = log.CreatedAt
+            })
+            .ToListAsync();
+
+        return new DashboardManagerActivityOverviewQueryDto
+        {
+            ActivitiesLast24Hours = await _db.AuditLogs.CountAsync(log =>
+                !log.IsDeleted && log.CreatedAt >= nowUtc.AddDays(-1)),
+            ActivitiesLast7Days = await _db.AuditLogs.CountAsync(log =>
+                !log.IsDeleted && log.CreatedAt >= nowUtc.AddDays(-7)),
+            RecentActivities = activities
+        };
+    }
+
+    public async Task<DashboardAdminGovernanceQueryDto> GetAdminGovernanceDashboardAsync(DateTime nowUtc)
+    {
+        var sevenDaysAgo = nowUtc.AddDays(-7);
+        var oneDayAgo = nowUtc.AddDays(-1);
+
+        var activeRoles = _db.UserRoles
+            .AsNoTracking()
+            .Where(link => !link.IsDeleted && !link.Role.IsDeleted);
+        var announcementRows = await _db.Notifications
+            .AsNoTracking()
+            .Where(notification => notification.RelatedEntityId.HasValue &&
+                                   notification.RelatedEntityType != null &&
+                                   notification.RelatedEntityType.StartsWith("SystemAnnouncement"))
+            .Select(notification => new
+            {
+                BroadcastId = notification.RelatedEntityId!.Value,
+                notification.IsDeleted,
+                notification.CreatedAt
+            })
+            .ToListAsync();
+        var announcements = announcementRows
+            .GroupBy(row => row.BroadcastId)
+            .Select(group => new
+            {
+                IsArchived = group.All(row => row.IsDeleted),
+                CreatedAt = group.Min(row => row.CreatedAt)
+            })
+            .ToList();
+
+        var recentAuditActivities = await _db.AuditLogs
+            .AsNoTracking()
+            .Where(log => !log.IsDeleted)
+            .OrderByDescending(log => log.CreatedAt)
+            .Take(8)
+            .Select(log => new DashboardRecentAuditActivityQueryDto
+            {
+                Action = log.Action,
+                EntityType = log.EntityType,
+                ActorName = log.User == null
+                    ? null
+                    : (log.User.FirstName + " " + log.User.LastName).Trim(),
+                CreatedAt = log.CreatedAt
+            })
+            .ToListAsync();
+
+        return new DashboardAdminGovernanceQueryDto
+        {
+            TotalUsers = await _db.Users.CountAsync(user => !user.IsDeleted),
+            ActiveUsers = await _db.Users.CountAsync(user => !user.IsDeleted && user.Status == (int)UserStatus.Active),
+            InactiveUsers = await _db.Users.CountAsync(user => !user.IsDeleted && user.Status == (int)UserStatus.Inactive),
+            PendingUsers = await _db.Users.CountAsync(user => !user.IsDeleted && user.Status == (int)UserStatus.Pending),
+            BannedUsers = await _db.Users.CountAsync(user => !user.IsDeleted && user.Status == (int)UserStatus.Banned),
+            NewUsersLast7Days = await _db.Users.CountAsync(user => !user.IsDeleted && user.CreatedAt >= sevenDaysAgo),
+            Families = await activeRoles.CountAsync(link => link.Role.Name == SystemRoles.Family),
+            Caregivers = await activeRoles.CountAsync(link => link.Role.Name == SystemRoles.Caregiver),
+            Admins = await activeRoles.CountAsync(link => link.Role.Name == SystemRoles.Admin),
+            Managers = await activeRoles.CountAsync(link => link.Role.Name == SystemRoles.Manager),
+            Moderators = await activeRoles.CountAsync(link => link.Role.Name == SystemRoles.Moderator),
+            FinanceStaff = await activeRoles.CountAsync(link => link.Role.Name == SystemRoles.FinanceStaff),
+            TotalSkills = await _db.Skills.CountAsync(skill => !skill.IsDeleted),
+            ActiveSkills = await _db.Skills.CountAsync(skill => !skill.IsDeleted && skill.IsActive),
+            InactiveSkills = await _db.Skills.CountAsync(skill => !skill.IsDeleted && !skill.IsActive),
+            TotalContractTemplates = await _db.ContractTemplates.CountAsync(template => !template.IsDeleted),
+            ActiveContractTemplates = await _db.ContractTemplates.CountAsync(template => !template.IsDeleted && template.IsActive),
+            InactiveContractTemplates = await _db.ContractTemplates.CountAsync(template => !template.IsDeleted && !template.IsActive),
+            ActiveAnnouncements = announcements.Count(announcement => !announcement.IsArchived),
+            ArchivedAnnouncements = announcements.Count(announcement => announcement.IsArchived),
+            AnnouncementsCreatedLast7Days = announcements.Count(announcement => announcement.CreatedAt >= sevenDaysAgo),
+            AuditActivitiesLast24Hours = await _db.AuditLogs.CountAsync(log => !log.IsDeleted && log.CreatedAt >= oneDayAgo),
+            AuditActivitiesLast7Days = await _db.AuditLogs.CountAsync(log => !log.IsDeleted && log.CreatedAt >= sevenDaysAgo),
+            RecentAuditActivities = recentAuditActivities
+        };
+    }
 }
 

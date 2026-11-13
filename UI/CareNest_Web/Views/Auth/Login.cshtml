@@ -1,0 +1,36 @@
+@model CareNest_Web.Models.Auth.LoginForm
+@{
+    ViewData["Title"] = "Đăng nhập";
+}
+
+<div class="auth-shell">
+    <div class="page-heading text-center">
+        <p class="eyebrow">CHÀO MỪNG TRỞ LẠI</p>
+        <h1>Đăng nhập CareNest</h1>
+        <p>Kết nối với người chăm sóc và tiếp tục hành trình của bạn.</p>
+    </div>
+    <div class="card status-card">
+        <div class="card-body p-4 p-md-5">
+            <form asp-action="Login" method="post" novalidate>
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label">Email</label>
+                    <input asp-for="Email" class="form-control" autocomplete="username" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="Password" class="form-label">Mật khẩu</label>
+                    <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
+            </form>
+            <div class="d-flex justify-content-between mt-3 small"><a asp-action="ForgotPassword">Quên mật khẩu?</a><a asp-action="Register">Chưa có tài khoản? Đăng ký</a></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

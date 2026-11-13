@@ -4,59 +4,97 @@ GO
 SET XACT_ABORT ON;
 GO
 
+-- Required when inserting into tables that have filtered indexes in the exported local schema.
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET QUOTED_IDENTIFIER ON;
+SET NUMERIC_ROUNDABORT OFF;
+GO
+
 BEGIN TRY
     BEGIN TRANSACTION;
 
+    /*
+      CareNest local development seed data.
+      Run after CareNest_Update_13102026.sql on a new local database.
+      All email/password test accounts use: Password123!
+    */
     DECLARE @Now datetime2(7) = SYSUTCDATETIME();
-    DECLARE @PasswordHash nvarchar(500) = N'$2a$11$8K1p/a0dL1LXMIgoEDFrwO.HgFG2oFc6DqG.YfZpKytV8HFyYGUW2';
-
-    -- Default password hint for seeded email accounts: Password123!
-    -- If your BCrypt library does not accept the hash above, create users via the app register flow
-    -- or replace @PasswordHash with BCrypt.Net.BCrypt.HashPassword('Password123!').
+    -- Password for all seeded email accounts: Password123!
+    -- Generated with BCrypt.Net.BCrypt.HashPassword('Password123!').
+    DECLARE @PasswordHash nvarchar(500) = N'$2a$11$Pw5TgFQc8OYpTuoVaxGaYeZcYrlXm52on5oRzg/jy4sTI6lD/jAOK';
 
     DECLARE
-        @AdminRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000001',
+        @ManagerRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000005',
+        @AdminRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000006',
+        @FinanceStaffRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000007',
         @FamilyRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000002',
         @CaregiverRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000003',
         @ModeratorRoleId uniqueidentifier = '10000000-0000-0000-0000-000000000004';
 
+    IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Name = N'Manager' AND IsDeleted = 0)
+        INSERT INTO dbo.Roles (Id, Name, Description, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
+        VALUES (@ManagerRoleId, N'Manager', N'Quan ly CareNest', @Now, NULL, NULL, NULL, 0);
+
     IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Name = N'Admin' AND IsDeleted = 0)
         INSERT INTO dbo.Roles (Id, Name, Description, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-        VALUES (@AdminRoleId, N'Admin', N'Quan tri vien he thong', @Now, NULL, NULL, NULL, 0);
+        VALUES (@AdminRoleId, N'Admin', N'Quan tri he thong CareNest', @Now, NULL, NULL, NULL, 0);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Name = N'FinanceStaff' AND IsDeleted = 0)
+        INSERT INTO dbo.Roles (Id, Name, Description, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
+        VALUES (@FinanceStaffRoleId, N'FinanceStaff', N'Nhan vien tai chinh CareNest', @Now, NULL, NULL, NULL, 0);
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Name = N'Family' AND IsDeleted = 0)
         INSERT INTO dbo.Roles (Id, Name, Description, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-        VALUES (@FamilyRoleId, N'Family', N'Phu huynh tim nguoi cham tre', @Now, NULL, NULL, NULL, 0);
+        VALUES (@FamilyRoleId, N'Family', N'Gia dinh tim nguoi cham soc nguoi cao tuoi', @Now, NULL, NULL, NULL, 0);
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Name = N'Caregiver' AND IsDeleted = 0)
         INSERT INTO dbo.Roles (Id, Name, Description, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-        VALUES (@CaregiverRoleId, N'Caregiver', N'Bao mau/nguoi giu tre', @Now, NULL, NULL, NULL, 0);
+        VALUES (@CaregiverRoleId, N'Caregiver', N'Nguoi cham soc nguoi cao tuoi', @Now, NULL, NULL, NULL, 0);
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Name = N'Moderator' AND IsDeleted = 0)
         INSERT INTO dbo.Roles (Id, Name, Description, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
         VALUES (@ModeratorRoleId, N'Moderator', N'Nguoi kiem duyet ho so va bai dang', @Now, NULL, NULL, NULL, 0);
 
+    SELECT @ManagerRoleId = Id FROM dbo.Roles WHERE Name = N'Manager' AND IsDeleted = 0;
     SELECT @AdminRoleId = Id FROM dbo.Roles WHERE Name = N'Admin' AND IsDeleted = 0;
+    SELECT @FinanceStaffRoleId = Id FROM dbo.Roles WHERE Name = N'FinanceStaff' AND IsDeleted = 0;
     SELECT @FamilyRoleId = Id FROM dbo.Roles WHERE Name = N'Family' AND IsDeleted = 0;
     SELECT @CaregiverRoleId = Id FROM dbo.Roles WHERE Name = N'Caregiver' AND IsDeleted = 0;
     SELECT @ModeratorRoleId = Id FROM dbo.Roles WHERE Name = N'Moderator' AND IsDeleted = 0;
 
     DECLARE
-        @AdminUserId uniqueidentifier = '20000000-0000-0000-0000-000000000001',
+        @ManagerUserId uniqueidentifier = '20000000-0000-0000-0000-000000000003',
+        @AdminUserId uniqueidentifier = '20000000-0000-0000-0000-000000000005',
+        @FinanceStaffUserId uniqueidentifier = '20000000-0000-0000-0000-000000000006',
         @ModeratorUserId uniqueidentifier = '20000000-0000-0000-0000-000000000002',
         @FamilyUser1Id uniqueidentifier = '20000000-0000-0000-0000-000000000101',
         @FamilyUser2Id uniqueidentifier = '20000000-0000-0000-0000-000000000102',
         @CaregiverUser1Id uniqueidentifier = '20000000-0000-0000-0000-000000000201',
         @CaregiverUser2Id uniqueidentifier = '20000000-0000-0000-0000-000000000202',
-        @CaregiverUser3Id uniqueidentifier = '20000000-0000-0000-0000-000000000203';
+        @CaregiverUser3Id uniqueidentifier = '20000000-0000-0000-0000-000000000203',
+        @FamilyPendingUserId uniqueidentifier = '20000000-0000-0000-0000-000000000103',
+        @CaregiverBannedUserId uniqueidentifier = '20000000-0000-0000-0000-000000000204',
+        @ManagerAssistantUserId uniqueidentifier = '20000000-0000-0000-0000-000000000004';
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'admin@carenest.local' AND IsDeleted = 0)
+    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'manager@carenest.local' AND IsDeleted = 0)
         INSERT INTO dbo.Users (Id, Email, PasswordHash, FirstName, LastName, PhoneNumber, AvatarUrl, DateOfBirth, Gender, Address, City, District, Ward, Latitude, Longitude, Status, EmailConfirmed, PhoneConfirmed, AuthProvider, GoogleId, LastLoginAt, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-        VALUES (@AdminUserId, N'admin@carenest.local', @PasswordHash, N'Admin', N'CareNest', N'0900000001', NULL, '1990-01-01', 1, N'Quan 1, TP HCM', N'TP HCM', N'Quan 1', N'Ben Nghe', 10.776900, 106.700900, 1, 1, 1, 0, NULL, @Now, @Now, NULL, NULL, NULL, 0);
+        VALUES (@ManagerUserId, N'manager@carenest.local', @PasswordHash, N'Manager', N'CareNest', N'0900000001', NULL, '1990-01-01', 1, N'Quan 1, TP HCM', N'TP HCM', N'Quan 1', N'Ben Nghe', 10.776900, 106.700900, 1, 1, 1, 0, NULL, @Now, @Now, NULL, NULL, NULL, 0);
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'moderator@carenest.local' AND IsDeleted = 0)
         INSERT INTO dbo.Users (Id, Email, PasswordHash, FirstName, LastName, PhoneNumber, AvatarUrl, DateOfBirth, Gender, Address, City, District, Ward, Latitude, Longitude, Status, EmailConfirmed, PhoneConfirmed, AuthProvider, GoogleId, LastLoginAt, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-        VALUES (@ModeratorUserId, N'moderator@carenest.local', @PasswordHash, N'Minh', N'Kiem Duyet', N'0900000002', NULL, '1992-05-10', 1, N'Quan 3, TP HCM', N'TP HCM', N'Quan 3', N'Vo Thi Sau', 10.782000, 106.686000, 1, 1, 1, 0, NULL, @Now, @Now, @AdminUserId, NULL, NULL, 0);
+        VALUES (@ModeratorUserId, N'moderator@carenest.local', @PasswordHash, N'Minh', N'Kiem Duyet', N'0900000002', NULL, '1992-05-10', 1, N'Quan 3, TP HCM', N'TP HCM', N'Quan 3', N'Vo Thi Sau', 10.782000, 106.686000, 1, 1, 1, 0, NULL, @Now, @Now, @ManagerUserId, NULL, NULL, 0);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'admin@carenest.local' AND IsDeleted = 0)
+        INSERT INTO dbo.Users (Id, Email, PasswordHash, FirstName, LastName, PhoneNumber, Status, EmailConfirmed, PhoneConfirmed, AuthProvider, CreatedAt, CreatedBy, IsDeleted)
+        VALUES (@AdminUserId, N'admin@carenest.local', @PasswordHash, N'Admin', N'CareNest', N'0900000005', 1, 1, 1, 0, @Now, @ManagerUserId, 0);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'finance@carenest.local' AND IsDeleted = 0)
+        INSERT INTO dbo.Users (Id, Email, PasswordHash, FirstName, LastName, PhoneNumber, Status, EmailConfirmed, PhoneConfirmed, AuthProvider, CreatedAt, CreatedBy, IsDeleted)
+        VALUES (@FinanceStaffUserId, N'finance@carenest.local', @PasswordHash, N'Finance', N'CareNest', N'0900000006', 1, 1, 1, 0, @Now, @ManagerUserId, 0);
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'family.hoang@carenest.local' AND IsDeleted = 0)
         INSERT INTO dbo.Users (Id, Email, PasswordHash, FirstName, LastName, PhoneNumber, AvatarUrl, DateOfBirth, Gender, Address, City, District, Ward, Latitude, Longitude, Status, EmailConfirmed, PhoneConfirmed, AuthProvider, GoogleId, LastLoginAt, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
@@ -78,26 +116,98 @@ BEGIN TRY
         INSERT INTO dbo.Users (Id, Email, PasswordHash, FirstName, LastName, PhoneNumber, AvatarUrl, DateOfBirth, Gender, Address, City, District, Ward, Latitude, Longitude, Status, EmailConfirmed, PhoneConfirmed, AuthProvider, GoogleId, LastLoginAt, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
         VALUES (@CaregiverUser3Id, N'caregiver.hanh@carenest.local', @PasswordHash, N'Hanh', N'Do', N'0922000003', N'https://images.unsplash.com/photo-1544005313-94ddf0286df2', '1987-07-28', 2, N'Tan Binh', N'TP HCM', N'Tan Binh', N'2', 10.801000, 106.653000, 1, 1, 1, 0, NULL, @Now, @Now, @ModeratorUserId, NULL, NULL, 0);
 
+    -- Extra accounts expose Pending, Banned and multiple-Manager states in local FE tests.
+    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'family.pending@carenest.local' AND IsDeleted = 0)
+        INSERT INTO dbo.Users (Id, Email, PasswordHash, FirstName, LastName, PhoneNumber, Status, EmailConfirmed, PhoneConfirmed, AuthProvider, CreatedAt, CreatedBy, IsDeleted)
+        VALUES (@FamilyPendingUserId, N'family.pending@carenest.local', @PasswordHash, N'An', N'Cho Xac Minh', N'0911000003', 3, 0, 0, 0, @Now, @ManagerUserId, 0);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'caregiver.banned@carenest.local' AND IsDeleted = 0)
+        INSERT INTO dbo.Users (Id, Email, PasswordHash, FirstName, LastName, PhoneNumber, Status, EmailConfirmed, PhoneConfirmed, AuthProvider, CreatedAt, CreatedBy, IsDeleted)
+        VALUES (@CaregiverBannedUserId, N'caregiver.banned@carenest.local', @PasswordHash, N'Bao', N'Tai Khoan Bi Khoa', N'0922000004', 4, 1, 1, 0, @Now, @ModeratorUserId, 0);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'manager.assistant@carenest.local' AND IsDeleted = 0)
+        INSERT INTO dbo.Users (Id, Email, PasswordHash, FirstName, LastName, PhoneNumber, Status, EmailConfirmed, PhoneConfirmed, AuthProvider, CreatedAt, CreatedBy, IsDeleted)
+        VALUES (@ManagerAssistantUserId, N'manager.assistant@carenest.local', @PasswordHash, N'Assistant', N'Manager', N'0900000004', 1, 1, 1, 0, @Now, @ManagerUserId, 0);
+
+    SELECT @ManagerUserId = Id FROM dbo.Users WHERE Email = N'manager@carenest.local' AND IsDeleted = 0;
     SELECT @AdminUserId = Id FROM dbo.Users WHERE Email = N'admin@carenest.local' AND IsDeleted = 0;
+    SELECT @FinanceStaffUserId = Id FROM dbo.Users WHERE Email = N'finance@carenest.local' AND IsDeleted = 0;
     SELECT @ModeratorUserId = Id FROM dbo.Users WHERE Email = N'moderator@carenest.local' AND IsDeleted = 0;
     SELECT @FamilyUser1Id = Id FROM dbo.Users WHERE Email = N'family.hoang@carenest.local' AND IsDeleted = 0;
     SELECT @FamilyUser2Id = Id FROM dbo.Users WHERE Email = N'family.linh@carenest.local' AND IsDeleted = 0;
     SELECT @CaregiverUser1Id = Id FROM dbo.Users WHERE Email = N'caregiver.mai@carenest.local' AND IsDeleted = 0;
     SELECT @CaregiverUser2Id = Id FROM dbo.Users WHERE Email = N'caregiver.thao@carenest.local' AND IsDeleted = 0;
     SELECT @CaregiverUser3Id = Id FROM dbo.Users WHERE Email = N'caregiver.hanh@carenest.local' AND IsDeleted = 0;
+    SELECT @FamilyPendingUserId = Id FROM dbo.Users WHERE Email = N'family.pending@carenest.local' AND IsDeleted = 0;
+    SELECT @CaregiverBannedUserId = Id FROM dbo.Users WHERE Email = N'caregiver.banned@carenest.local' AND IsDeleted = 0;
+    SELECT @ManagerAssistantUserId = Id FROM dbo.Users WHERE Email = N'manager.assistant@carenest.local' AND IsDeleted = 0;
 
     INSERT INTO dbo.UserRoles (Id, UserId, RoleId, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-    SELECT NEWID(), v.UserId, v.RoleId, @Now, @AdminUserId, NULL, NULL, 0
+    SELECT NEWID(), v.UserId, v.RoleId, @Now, @ManagerUserId, NULL, NULL, 0
     FROM (VALUES
+        (@ManagerUserId, @ManagerRoleId),
         (@AdminUserId, @AdminRoleId),
+        (@FinanceStaffUserId, @FinanceStaffRoleId),
         (@ModeratorUserId, @ModeratorRoleId),
         (@FamilyUser1Id, @FamilyRoleId),
         (@FamilyUser2Id, @FamilyRoleId),
         (@CaregiverUser1Id, @CaregiverRoleId),
         (@CaregiverUser2Id, @CaregiverRoleId),
-        (@CaregiverUser3Id, @CaregiverRoleId)
+        (@CaregiverUser3Id, @CaregiverRoleId),
+        (@FamilyPendingUserId, @FamilyRoleId),
+        (@CaregiverBannedUserId, @CaregiverRoleId),
+        (@ManagerAssistantUserId, @ManagerRoleId)
     ) AS v(UserId, RoleId)
     WHERE NOT EXISTS (SELECT 1 FROM dbo.UserRoles ur WHERE ur.UserId = v.UserId AND ur.RoleId = v.RoleId AND ur.IsDeleted = 0);
+
+    -- Permission catalogue for Manager, Admin, Finance Staff and Moderator.
+    INSERT INTO dbo.Permissions (Id, Code, Name, Description, Module, CreatedAt, CreatedBy, IsDeleted)
+    SELECT NEWID(), source.Code, source.Name, source.Description, source.Module, @Now, @ManagerUserId, 0
+    FROM (VALUES
+        (N'manager.dashboard.view', N'View business dashboard', N'View management dashboard.', N'Management'),
+        (N'manager.account.manage', N'Manage accounts and roles', N'Create, update, deactivate and change account roles.', N'Management'),
+        (N'manager.audit_log.view', N'View audit logs', N'View system activity history.', N'Management'),
+        (N'manager.skill.manage', N'Manage skills', N'Manage skills master data.', N'Management'),
+        (N'manager.contract_template.manage', N'Manage contract templates', N'Manage contract templates.', N'Management'),
+        (N'manager.subscription_plan.manage', N'Manage subscription plans', N'Manage subscription plans.', N'Management'),
+        (N'manager.reporting.export', N'Export business reports', N'Export business data.', N'Management'),
+        (N'manager.announcement.manage', N'Manage system announcements', N'Send system announcements.', N'Management'),
+        (N'admin.account.manage', N'Manage accounts and roles', N'Create, update, restore and assign account roles.', N'Administration'),
+        (N'admin.audit_log.view', N'View audit logs', N'View system activity history.', N'Administration'),
+        (N'admin.master_data.manage', N'Manage skills and contract templates', N'Manage system master data.', N'Administration'),
+        (N'admin.announcement.manage', N'Manage system announcements', N'Create and publish system announcements.', N'Administration'),
+        (N'finance.subscription_plan.manage', N'Manage subscription plans', N'Manage subscription plans.', N'Finance'),
+        (N'finance.report.view', N'View finance reports', N'View and export payment and subscription reports.', N'Finance'),
+        (N'moderation.dashboard.view', N'View moderation dashboard', N'View moderation dashboard.', N'Moderation'),
+        (N'caregiver.profile.moderate', N'Moderate caregiver profiles', N'Moderate caregiver profiles.', N'Moderation'),
+        (N'verification.request.moderate', N'Moderate verification requests', N'Review verification requests.', N'Moderation'),
+        (N'care_request.moderate', N'Moderate care requests', N'Review care requests.', N'Moderation'),
+        (N'report.moderate', N'Moderate reports', N'Resolve reports.', N'Moderation'),
+        (N'content.faq.manage', N'Manage FAQs', N'Manage FAQs.', N'Moderation'),
+        (N'content.blog.manage', N'Manage blogs', N'Manage blogs.', N'Moderation'),
+        (N'content.category.manage', N'Manage blog categories', N'Manage blog categories.', N'Moderation'),
+        (N'moderation.history.view', N'View moderation history', N'View moderation history.', N'Moderation'),
+        (N'moderation.account_status.manage', N'Moderate account status', N'Ban or unban Family and Caregiver accounts.', N'Moderation'),
+        (N'notification.moderation.send', N'Send moderation notification', N'Send notifications as Moderator.', N'Moderation')
+    ) AS source(Code, Name, Description, Module)
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.Permissions permission WHERE permission.Code = source.Code);
+
+    INSERT INTO dbo.RolePermissions (Id, RoleId, PermissionId, CreatedAt, CreatedBy, IsDeleted)
+    SELECT NEWID(), role.Id, permission.Id, @Now, @ManagerUserId, 0
+    FROM dbo.Roles role
+    JOIN dbo.Permissions permission ON permission.IsDeleted = 0
+    WHERE role.IsDeleted = 0
+      AND ((role.Name = N'Manager' AND permission.Code LIKE N'manager.%')
+        OR (role.Name = N'Admin' AND permission.Code LIKE N'admin.%')
+        OR (role.Name = N'FinanceStaff' AND permission.Code LIKE N'finance.%')
+        OR (role.Name = N'Moderator' AND (permission.Module = N'Moderation'
+            OR permission.Code LIKE N'caregiver.profile.%'
+            OR permission.Code LIKE N'verification.request.%'
+            OR permission.Code LIKE N'care_request.%'
+            OR permission.Code = N'report.moderate')))
+      AND NOT EXISTS (
+          SELECT 1 FROM dbo.RolePermissions link
+          WHERE link.RoleId = role.Id AND link.PermissionId = permission.Id AND link.IsDeleted = 0);
 
     DECLARE
         @SkillInfant uniqueidentifier = '30000000-0000-0000-0000-000000000001',
@@ -196,7 +306,9 @@ BEGIN TRY
 
     DECLARE
         @Job1Id uniqueidentifier = '60000000-0000-0000-0000-000000000101',
-        @Job2Id uniqueidentifier = '60000000-0000-0000-0000-000000000102';
+        @Job2Id uniqueidentifier = '60000000-0000-0000-0000-000000000102',
+        @Job3Id uniqueidentifier = '60000000-0000-0000-0000-000000000103',
+        @Job4Id uniqueidentifier = '60000000-0000-0000-0000-000000000104';
 
     IF NOT EXISTS (SELECT 1 FROM dbo.CareRequests WHERE Id = @Job1Id)
         INSERT INTO dbo.CareRequests (Id, FamilyProfileId, Title, Description, CareType, RateMin, RateMax, RateType, RateNegotiable, NumberOfElders, Location, City, District, Latitude, Longitude, Status, ModerationStatus, ModerationNote, ModeratedBy, ModeratedAt, ExpiresAt, PublishedAt, ClosedAt, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted, MinCaregiverAge, MaxCaregiverAge, ElderProfileId, Embedding, EmbeddingUpdatedAt)
@@ -205,6 +317,14 @@ BEGIN TRY
     IF NOT EXISTS (SELECT 1 FROM dbo.CareRequests WHERE Id = @Job2Id)
         INSERT INTO dbo.CareRequests (Id, FamilyProfileId, Title, Description, CareType, RateMin, RateMax, RateType, RateNegotiable, NumberOfElders, Location, City, District, Latitude, Longitude, Status, ModerationStatus, ModerationNote, ModeratedBy, ModeratedAt, ExpiresAt, PublishedAt, ClosedAt, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted, MinCaregiverAge, MaxCaregiverAge, ElderProfileId, Embedding, EmbeddingUpdatedAt)
         VALUES (@Job2Id, @FamilyProfile2Id, N'Tim nguoi ho tro ong noi buoi chieu tai Quan 7', N'Can nguoi ho tro ong noi tu 14h den 19h, uu tien biet giao tiep nhe nhang va theo doi sinh hoat ca nhan.', 2, 70000, 100000, 1, 1, 1, N'Phu My Hung, Quan 7', N'TP HCM', N'Quan 7', 10.729000, 106.721000, 1, 2, N'Da duyet seed data', @ModeratorUserId, DATEADD(day, -1, @Now), DATEADD(day, 25, @Now), DATEADD(day, -1, @Now), NULL, DATEADD(day, -2, @Now), @FamilyUser2Id, NULL, NULL, 0, 22, 55, @Child2Id, NULL, NULL);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.CareRequests WHERE Id = @Job3Id)
+        INSERT INTO dbo.CareRequests (Id, FamilyProfileId, Title, Description, CareType, RateMin, RateMax, RateType, RateNegotiable, NumberOfElders, Location, City, District, Latitude, Longitude, Status, ModerationStatus, ExpiresAt, CreatedAt, CreatedBy, IsDeleted, MinCaregiverAge, MaxCaregiverAge, ElderProfileId)
+        VALUES (@Job3Id, @FamilyProfile1Id, N'Can nguoi cham soc dem sau phau thuat', N'Gia dinh can nguoi cham soc tai nha trong thoi gian hoi phuc. Bai dang nay dang cho Moderator duyet.', 3, 120000, 160000, 1, 1, 1, N'Binh Thanh, TP HCM', N'TP HCM', N'Binh Thanh', 10.801200, 106.714800, 2, 0, DATEADD(day, 20, @Now), @Now, @FamilyUser1Id, 0, 25, 60, @Child1Id);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.CareRequests WHERE Id = @Job4Id)
+        INSERT INTO dbo.CareRequests (Id, FamilyProfileId, Title, Description, CareType, RateMin, RateMax, RateType, RateNegotiable, NumberOfElders, Location, City, District, Latitude, Longitude, Status, ModerationStatus, ModerationNote, ModeratedBy, ModeratedAt, ExpiresAt, CreatedAt, CreatedBy, IsDeleted, MinCaregiverAge, MaxCaregiverAge, ElderProfileId)
+        VALUES (@Job4Id, @FamilyProfile2Id, N'Bai dang can bo sung thong tin lich cham soc', N'Bai dang mau da bi tu choi de test giao dien moderation va chinh sua lai yeu cau.', 1, 80000, 100000, 1, 1, 1, N'Quan 7, TP HCM', N'TP HCM', N'Quan 7', 10.730000, 106.700000, 2, 1, N'Vui long bo sung lich lam viec va nhu cau cham soc cu the.', @ModeratorUserId, DATEADD(day, -1, @Now), DATEADD(day, 15, @Now), DATEADD(day, -2, @Now), @FamilyUser2Id, 0, 22, 55, @Child2Id);
 
     INSERT INTO dbo.CareRequirements (Id, CareRequestId, SkillId, IsRequired, MinProficiencyLevel, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
     SELECT NEWID(), v.CareRequestId, v.SkillId, v.IsRequired, v.MinLevel, @Now, v.CreatedBy, NULL, NULL, 0
@@ -232,17 +352,25 @@ BEGIN TRY
 
     IF NOT EXISTS (SELECT 1 FROM dbo.CareApplications WHERE CareRequestId = @Job1Id AND CaregiverProfileId = @CaregiverProfile1Id AND IsDeleted = 0)
         INSERT INTO dbo.CareApplications (Id, CareRequestId, CaregiverProfileId, Status, RejectionReason, ReviewedAt, WithdrawnAt, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-        VALUES (@Application1Id, @Job1Id, @CaregiverProfile1Id, 2, NULL, DATEADD(day, -1, @Now), NULL, DATEADD(day, -2, @Now), @CaregiverUser1Id, NULL, NULL, 0);
+        VALUES (@Application1Id, @Job1Id, @CaregiverProfile1Id, 1, NULL, DATEADD(day, -1, @Now), NULL, DATEADD(day, -2, @Now), @CaregiverUser1Id, NULL, NULL, 0);
 
     IF NOT EXISTS (SELECT 1 FROM dbo.CareApplications WHERE CareRequestId = @Job1Id AND CaregiverProfileId = @CaregiverProfile3Id AND IsDeleted = 0)
         INSERT INTO dbo.CareApplications (Id, CareRequestId, CaregiverProfileId, Status, RejectionReason, ReviewedAt, WithdrawnAt, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-        VALUES (@Application2Id, @Job1Id, @CaregiverProfile3Id, 1, NULL, NULL, NULL, DATEADD(day, -1, @Now), @CaregiverUser3Id, NULL, NULL, 0);
+        VALUES (@Application2Id, @Job1Id, @CaregiverProfile3Id, 2, N'Ho so xac minh cua Caregiver chua hoan tat.', DATEADD(hour, -12, @Now), NULL, DATEADD(day, -1, @Now), @CaregiverUser3Id, NULL, NULL, 0);
 
     IF NOT EXISTS (SELECT 1 FROM dbo.CareApplications WHERE CareRequestId = @Job2Id AND CaregiverProfileId = @CaregiverProfile2Id AND IsDeleted = 0)
         INSERT INTO dbo.CareApplications (Id, CareRequestId, CaregiverProfileId, Status, RejectionReason, ReviewedAt, WithdrawnAt, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-        VALUES (@Application3Id, @Job2Id, @CaregiverProfile2Id, 1, NULL, NULL, NULL, DATEADD(hour, -10, @Now), @CaregiverUser2Id, NULL, NULL, 0);
+        VALUES (@Application3Id, @Job2Id, @CaregiverProfile2Id, 0, NULL, NULL, NULL, DATEADD(hour, -10, @Now), @CaregiverUser2Id, NULL, NULL, 0);
 
     SELECT @Application1Id = Id FROM dbo.CareApplications WHERE CareRequestId = @Job1Id AND CaregiverProfileId = @CaregiverProfile1Id AND IsDeleted = 0;
+
+    -- Correct records if this seed was executed before CareApplicationStatus values were aligned.
+    UPDATE dbo.CareApplications
+    SET Status = CASE Id WHEN @Application1Id THEN 1 WHEN @Application2Id THEN 2 WHEN @Application3Id THEN 0 ELSE Status END,
+        RejectionReason = CASE WHEN Id = @Application2Id THEN N'Ho so xac minh cua Caregiver chua hoan tat.' ELSE RejectionReason END,
+        UpdatedAt = @Now,
+        UpdatedBy = @ModeratorUserId
+    WHERE Id IN (@Application1Id, @Application2Id, @Application3Id) AND IsDeleted = 0;
 
     DECLARE @TemplateId uniqueidentifier = '80000000-0000-0000-0000-000000000001';
     IF NOT EXISTS (SELECT 1 FROM dbo.ContractTemplates WHERE Id = @TemplateId)
@@ -256,9 +384,52 @@ BEGIN TRY
 
     SELECT @Booking1Id = Id FROM dbo.BookingRecords WHERE CareApplicationId = @Application1Id AND IsDeleted = 0;
 
+    DECLARE @Contract1Id uniqueidentifier = '82000000-0000-0000-0000-000000000001';
     IF NOT EXISTS (SELECT 1 FROM dbo.Contracts WHERE BookingRecordId = @Booking1Id AND IsDeleted = 0)
         INSERT INTO dbo.Contracts (Id, BookingRecordId, ContractTemplateId, ContractContent, SignedByFamily, SignedByCaregiver, SignedAt, PdfUrl, Status, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-        VALUES ('82000000-0000-0000-0000-000000000001', @Booking1Id, @TemplateId, N'Hop dong cham soc nguoi cao tuoi cho gia dinh Hoang Nguyen va nguoi cham soc Mai Pham.', 1, 1, DATEADD(hour, -12, @Now), NULL, 1, DATEADD(day, -1, @Now), @FamilyUser1Id, NULL, NULL, 0);
+        VALUES (@Contract1Id, @Booking1Id, @TemplateId, N'Hop dong cham soc nguoi cao tuoi cho gia dinh Hoang Nguyen va nguoi cham soc Mai Pham.', 1, 1, DATEADD(hour, -12, @Now), NULL, 1, DATEADD(day, -1, @Now), @FamilyUser1Id, NULL, NULL, 0);
+
+    SELECT @Contract1Id = Id FROM dbo.Contracts WHERE BookingRecordId = @Booking1Id AND IsDeleted = 0;
+
+    INSERT INTO dbo.ContractScheduleSlots (Id, ContractId, DayOfWeek, TimeSlot, CreatedAt, CreatedBy, IsDeleted)
+    SELECT NEWID(), @Contract1Id, source.DayOfWeek, source.TimeSlot, @Now, @FamilyUser1Id, 0
+    FROM (VALUES (1, 1), (2, 1), (3, 1), (4, 1), (5, 1)) source(DayOfWeek, TimeSlot)
+    WHERE NOT EXISTS (
+        SELECT 1 FROM dbo.ContractScheduleSlots slot
+        WHERE slot.ContractId = @Contract1Id AND slot.DayOfWeek = source.DayOfWeek
+          AND slot.TimeSlot = source.TimeSlot AND slot.IsDeleted = 0);
+
+    -- A completed, overdue and future occurrence lets both Family and Caregiver test Care Task screens.
+    DECLARE
+        @CareTaskTemplate1Id uniqueidentifier = '88000000-0000-0000-0000-000000000001',
+        @TaskOccurrenceCompletedId uniqueidentifier = '88000000-0000-0000-0000-000000000101',
+        @TaskOccurrenceOverdueId uniqueidentifier = '88000000-0000-0000-0000-000000000102',
+        @TaskOccurrencePendingId uniqueidentifier = '88000000-0000-0000-0000-000000000103';
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.CareTaskTemplates WHERE Id = @CareTaskTemplate1Id)
+        INSERT INTO dbo.CareTaskTemplates (Id, ContractId, ElderProfileId, Title, Description, RepeatPattern, StartDate, EndDate, ScheduledStartTime, ScheduledEndTime, DaysOfWeekMask, TimeZoneId, ReminderOffsetMinutes, IsActive, CreatedAt, CreatedBy, IsDeleted)
+        VALUES (@CareTaskTemplate1Id, @Contract1Id, @Child1Id, N'Nhac uong thuoc buoi sang', N'Nhac cu ba uong thuoc huyet ap sau khi an sang va ghi chu neu co bat thuong.', 2, DATEADD(day, -7, CAST(@Now AS date)), DATEADD(day, 30, CAST(@Now AS date)), '09:00:00', '09:30:00', NULL, N'SE Asia Standard Time', 15, 1, @Now, @FamilyUser1Id, 0);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.CareTaskOccurrences WHERE Id = @TaskOccurrenceCompletedId)
+        INSERT INTO dbo.CareTaskOccurrences (Id, CareTaskTemplateId, ScheduledStartAtUtc, ScheduledEndAtUtc, Status, ReminderSentAt, CompletedAt, CompletedByUserId, CompletionNote, CreatedAt, CreatedBy, IsDeleted)
+        VALUES (@TaskOccurrenceCompletedId, @CareTaskTemplate1Id, DATEADD(hour, 2, CONVERT(datetime2, CONVERT(date, DATEADD(day, -1, @Now)))), DATEADD(minute, 30, DATEADD(hour, 2, CONVERT(datetime2, CONVERT(date, DATEADD(day, -1, @Now))))), 1, DATEADD(hour, 1, CONVERT(datetime2, CONVERT(date, DATEADD(day, -1, @Now)))), DATEADD(hour, 2, CONVERT(datetime2, CONVERT(date, DATEADD(day, -1, @Now)))), @CaregiverUser1Id, N'Da nhac cu ba uong thuoc day du sau bua sang.', DATEADD(day, -1, @Now), @FamilyUser1Id, 0);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.CareTaskOccurrences WHERE Id = @TaskOccurrenceOverdueId)
+        INSERT INTO dbo.CareTaskOccurrences (Id, CareTaskTemplateId, ScheduledStartAtUtc, ScheduledEndAtUtc, Status, ReminderSentAt, CreatedAt, CreatedBy, IsDeleted)
+        VALUES (@TaskOccurrenceOverdueId, @CareTaskTemplate1Id, DATEADD(hour, 2, CONVERT(datetime2, CONVERT(date, DATEADD(day, -2, @Now)))), DATEADD(minute, 30, DATEADD(hour, 2, CONVERT(datetime2, CONVERT(date, DATEADD(day, -2, @Now))))), 2, DATEADD(hour, 1, CONVERT(datetime2, CONVERT(date, DATEADD(day, -2, @Now)))), DATEADD(day, -2, @Now), @FamilyUser1Id, 0);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.CareTaskOccurrences WHERE Id = @TaskOccurrencePendingId)
+        INSERT INTO dbo.CareTaskOccurrences (Id, CareTaskTemplateId, ScheduledStartAtUtc, ScheduledEndAtUtc, Status, CreatedAt, CreatedBy, IsDeleted)
+        VALUES (@TaskOccurrencePendingId, @CareTaskTemplate1Id, DATEADD(hour, 2, CONVERT(datetime2, CONVERT(date, DATEADD(day, 1, @Now)))), DATEADD(minute, 30, DATEADD(hour, 2, CONVERT(datetime2, CONVERT(date, DATEADD(day, 1, @Now))))), 0, @Now, @FamilyUser1Id, 0);
+
+    INSERT INTO dbo.CareTaskStatusHistories (Id, CareTaskOccurrenceId, PreviousStatus, NewStatus, ActionType, Note, PerformedByUserId, CreatedAt)
+    SELECT source.Id, source.OccurrenceId, source.PreviousStatus, source.NewStatus, source.ActionType, source.Note, source.PerformedBy, source.CreatedAt
+    FROM (VALUES
+        ('88000000-0000-0000-0000-000000000201', @TaskOccurrenceCompletedId, CONVERT(tinyint, 0), CONVERT(tinyint, 1), N'Completed', N'Da nhac uong thuoc va ghi nhan ket qua.', @CaregiverUser1Id, DATEADD(day, -1, @Now)),
+        ('88000000-0000-0000-0000-000000000202', @TaskOccurrenceOverdueId, CONVERT(tinyint, 0), CONVERT(tinyint, 2), N'AutoMarkedOverdue', N'Qua thoi gian thuc hien du kien.', NULL, DATEADD(day, -2, @Now)),
+        ('88000000-0000-0000-0000-000000000203', @TaskOccurrencePendingId, NULL, CONVERT(tinyint, 0), N'Created', N'Nhiem vu da duoc tao.', @FamilyUser1Id, @Now)
+    ) source(Id, OccurrenceId, PreviousStatus, NewStatus, ActionType, Note, PerformedBy, CreatedAt)
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.CareTaskStatusHistories history WHERE history.Id = source.Id);
 
     DECLARE @Conversation1Id uniqueidentifier = '83000000-0000-0000-0000-000000000001';
     IF NOT EXISTS (SELECT 1 FROM dbo.Conversations WHERE Id = @Conversation1Id)
@@ -309,18 +480,18 @@ BEGIN TRY
 
     IF NOT EXISTS (SELECT 1 FROM dbo.SubscriptionPlans WHERE Name = N'Basic' AND IsDeleted = 0)
         INSERT INTO dbo.SubscriptionPlans (Id, Name, Description, Price, DurationDays, Features, IsActive, SortOrder, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted, CanUseRecommendation)
-        VALUES (@BasicPlanId, N'Basic', N'Goi co ban cho phu huynh xem va luu ho so bao mau.', 99000, 30, N'{"contactLimit":5,"featured":false}', 1, 1, @Now, @AdminUserId, NULL, NULL, 0, 0);
+        VALUES (@BasicPlanId, N'Basic', N'Goi co ban cho phu huynh xem va luu ho so bao mau.', 99000, 30, N'{"contactLimit":5,"featured":false}', 1, 1, @Now, @ManagerUserId, NULL, NULL, 0, 0);
 
     IF NOT EXISTS (SELECT 1 FROM dbo.SubscriptionPlans WHERE Name = N'Premium' AND IsDeleted = 0)
         INSERT INTO dbo.SubscriptionPlans (Id, Name, Description, Price, DurationDays, Features, IsActive, SortOrder, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted, CanUseRecommendation)
-        VALUES (@PremiumPlanId, N'Premium', N'Goi nang cao co goi y bao mau phu hop va uu tien ho tro.', 199000, 30, N'{"contactLimit":20,"featured":true}', 1, 2, @Now, @AdminUserId, NULL, NULL, 0, 1);
+        VALUES (@PremiumPlanId, N'Premium', N'Goi nang cao co goi y bao mau phu hop va uu tien ho tro.', 199000, 30, N'{"contactLimit":20,"featured":true}', 1, 2, @Now, @ManagerUserId, NULL, NULL, 0, 1);
 
     SELECT @PremiumPlanId = Id FROM dbo.SubscriptionPlans WHERE Name = N'Premium' AND IsDeleted = 0;
 
     DECLARE @Transaction1Id uniqueidentifier = '86000000-0000-0000-0000-000000000001';
     IF NOT EXISTS (SELECT 1 FROM dbo.Transactions WHERE Id = @Transaction1Id)
-        INSERT INTO dbo.Transactions (Id, UserId, Amount, PaymentGatewayTransactionId, Status, Description, Type, CreatedAt, CompletedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-        VALUES (@Transaction1Id, @FamilyUser1Id, 199000, N'SEED-TXN-0001', 2, N'Thanh toan goi Premium seed data', 1, DATEADD(day, -4, @Now), DATEADD(day, -4, @Now), @FamilyUser1Id, NULL, NULL, 0);
+        INSERT INTO dbo.Transactions (Id, UserId, Amount, PaymentGatewayTransactionId, Status, PaymentProvider, Description, Type, CreatedAt, CompletedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
+        VALUES (@Transaction1Id, @FamilyUser1Id, 199000, N'SEED-TXN-0001', 2, 1, N'Thanh toan goi Premium seed data', 1, DATEADD(day, -4, @Now), DATEADD(day, -4, @Now), @FamilyUser1Id, NULL, NULL, 0);
 
     IF NOT EXISTS (SELECT 1 FROM dbo.UserSubscriptions WHERE UserId = @FamilyUser1Id AND Status = 1 AND IsDeleted = 0)
         INSERT INTO dbo.UserSubscriptions (Id, UserId, SubscriptionPlanId, StartDate, EndDate, Status, PaymentTransactionId, CreatedAt, CancelledAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
@@ -334,14 +505,14 @@ BEGIN TRY
         INSERT INTO dbo.Notifications (Id, UserId, Title, Content, Type, IsRead, RelatedEntityId, RelatedEntityType, CreatedAt, ReadAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
         VALUES (NEWID(), @CaregiverUser1Id, N'Ho so ung tuyen duoc chap nhan', N'Phu huynh da chap nhan ung tuyen cua ban cho cong viec cham be 8 thang.', 1, 0, @Job1Id, N'CareRequest', @Now, NULL, @FamilyUser1Id, NULL, NULL, 0);
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.BlogCategories WHERE Slug = N'kinh-nghiem-cham-tre' AND IsDeleted = 0)
+    IF NOT EXISTS (SELECT 1 FROM dbo.BlogCategories WHERE Slug = N'kinh-nghiem-cham-soc-nguoi-cao-tuoi' AND IsDeleted = 0)
         INSERT INTO dbo.BlogCategories (Id, Name, Slug, SortOrder, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
         VALUES ('87000000-0000-0000-0000-000000000001', N'Kinh nghiem cham soc nguoi cao tuoi', N'kinh-nghiem-cham-soc-nguoi-cao-tuoi', 1, @Now, @ModeratorUserId, NULL, NULL, 0);
 
     DECLARE @BlogCategoryId uniqueidentifier;
-    SELECT @BlogCategoryId = Id FROM dbo.BlogCategories WHERE Slug = N'kinh-nghiem-cham-tre' AND IsDeleted = 0;
+    SELECT @BlogCategoryId = Id FROM dbo.BlogCategories WHERE Slug = N'kinh-nghiem-cham-soc-nguoi-cao-tuoi' AND IsDeleted = 0;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.Blogs WHERE Slug = N'cach-chon-bao-mau-phu-hop' AND IsDeleted = 0)
+    IF NOT EXISTS (SELECT 1 FROM dbo.Blogs WHERE Slug = N'cach-chon-nguoi-cham-soc-phu-hop' AND IsDeleted = 0)
         INSERT INTO dbo.Blogs (Id, Title, Slug, Summary, Content, ThumbnailUrl, AuthorUserId, CategoryId, Status, ViewCount, PublishedAt, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
         VALUES ('87000000-0000-0000-0000-000000000101', N'Cach chon nguoi cham soc phu hop cho gia dinh', N'cach-chon-nguoi-cham-soc-phu-hop', N'Mot so tieu chi co ban khi phong van va thu viec nguoi cham soc.', N'Noi dung mau: gia dinh nen xem kinh nghiem, chung chi, thai do giao tiep va muc do phu hop voi nguoi cao tuoi.', NULL, @ModeratorUserId, @BlogCategoryId, 1, 120, DATEADD(day, -1, @Now), @Now, @ModeratorUserId, NULL, NULL, 0);
 
@@ -349,9 +520,120 @@ BEGIN TRY
         INSERT INTO dbo.FAQs (Id, Question, Answer, Category, SortOrder, IsActive, ViewCount, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
         VALUES (NEWID(), N'Lam sao de lien he nguoi cham soc?', N'Gia dinh can dang nhap, hoan thien ho so va gui yeu cau lien he den nguoi cham soc mong muon.', N'Family', 1, 1, 0, @Now, @ModeratorUserId, NULL, NULL, 0);
 
+    -- Additional contact-request states for Family and Caregiver screens.
+    INSERT INTO dbo.ContactRequests (Id, FamilyProfileId, CaregiverProfileId, Message, Status, ResponseMessage, RespondedAt, CreatedAt, CreatedBy, IsDeleted)
+    SELECT source.Id, source.FamilyProfileId, source.CaregiverProfileId, source.Message, source.Status,
+           source.ResponseMessage, source.RespondedAt, source.CreatedAt, source.CreatedBy, 0
+    FROM (VALUES
+        ('89000000-0000-0000-0000-000000000001', @FamilyProfile1Id, @CaregiverProfile1Id, N'Gia dinh da xem ho so va muon hen trao doi ve lich bat dau.', 1, N'Toi dong y trao doi them ve lich sinh hoat.', DATEADD(day, -2, @Now), DATEADD(day, -3, @Now), @FamilyUser1Id),
+        ('89000000-0000-0000-0000-000000000002', @FamilyProfile1Id, @CaregiverProfile3Id, N'Gia dinh muon trao doi ve kinh nghiem cham soc ban dem.', 2, N'Hien tai toi chua the nhan lich cham soc ban dem.', DATEADD(day, -1, @Now), DATEADD(day, -2, @Now), @FamilyUser1Id)
+    ) source(Id, FamilyProfileId, CaregiverProfileId, Message, Status, ResponseMessage, RespondedAt, CreatedAt, CreatedBy)
+    WHERE NOT EXISTS (
+        SELECT 1 FROM dbo.ContactRequests request
+        WHERE request.FamilyProfileId = source.FamilyProfileId
+          AND request.CaregiverProfileId = source.CaregiverProfileId
+          AND request.IsDeleted = 0);
+
+    -- Verification queue: approved, pending and rejected examples for Moderator testing.
+    DECLARE
+        @VerificationRequest2Id uniqueidentifier = '84000000-0000-0000-0000-000000000002',
+        @VerificationRequest3Id uniqueidentifier = '84000000-0000-0000-0000-000000000003';
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.VerificationRequests WHERE Id = @VerificationRequest2Id)
+        INSERT INTO dbo.VerificationRequests (Id, CaregiverProfileId, Status, CreatedAt, CreatedBy, IsDeleted, RequestType)
+        VALUES (@VerificationRequest2Id, @CaregiverProfile3Id, 1, DATEADD(hour, -6, @Now), @CaregiverUser3Id, 0, 1);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.VerificationRequests WHERE Id = @VerificationRequest3Id)
+        INSERT INTO dbo.VerificationRequests (Id, CaregiverProfileId, Status, ReviewedBy, ReviewedAt, RejectionReason, CreatedAt, CreatedBy, IsDeleted, RequestType)
+        VALUES (@VerificationRequest3Id, @CaregiverProfile2Id, 3, @ModeratorUserId, DATEADD(day, -20, @Now), N'Anh chup giay to khong ro, vui long gui lai ban moi.', DATEADD(day, -22, @Now), @CaregiverUser2Id, 0, 1);
+
+    INSERT INTO dbo.VerificationDocuments (Id, VerificationRequestId, DocumentType, DocumentUrl, FileName, FileSize, CreatedAt, CreatedBy, IsDeleted, ExpiryDate)
+    SELECT source.Id, source.VerificationRequestId, source.DocumentType, source.DocumentUrl, source.FileName,
+           source.FileSize, source.CreatedAt, source.CreatedBy, 0, source.ExpiryDate
+    FROM (VALUES
+        ('84000000-0000-0000-0000-000000000101', @VerificationRequest2Id, 1, N'https://example.com/documents/hanh-id-front.jpg', N'hanh-id-front.jpg', 410000, DATEADD(hour, -6, @Now), @CaregiverUser3Id, CONVERT(datetime2, '2031-01-01')),
+        ('84000000-0000-0000-0000-000000000102', @VerificationRequest2Id, 4, N'https://example.com/documents/hanh-selfie.jpg', N'hanh-selfie.jpg', 520000, DATEADD(hour, -6, @Now), @CaregiverUser3Id, CONVERT(datetime2, NULL)),
+        ('84000000-0000-0000-0000-000000000103', @VerificationRequest3Id, 1, N'https://example.com/documents/thao-id-unreadable.jpg', N'thao-id-unreadable.jpg', 180000, DATEADD(day, -22, @Now), @CaregiverUser2Id, CONVERT(datetime2, '2030-01-01'))
+    ) source(Id, VerificationRequestId, DocumentType, DocumentUrl, FileName, FileSize, CreatedAt, CreatedBy, ExpiryDate)
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.VerificationDocuments document WHERE document.Id = source.Id);
+
+    DECLARE @BasicPlanSeedId uniqueidentifier;
+    SELECT @BasicPlanSeedId = Id FROM dbo.SubscriptionPlans WHERE Name = N'Basic' AND IsDeleted = 0;
+
+    DECLARE @Transaction2Id uniqueidentifier = '86000000-0000-0000-0000-000000000002';
+    IF NOT EXISTS (SELECT 1 FROM dbo.Transactions WHERE Id = @Transaction2Id)
+        INSERT INTO dbo.Transactions (Id, UserId, Amount, PaymentGatewayTransactionId, Status, PaymentProvider, Description, Type, CreatedAt, CompletedAt, CreatedBy, IsDeleted)
+        VALUES (@Transaction2Id, @FamilyUser2Id, 99000, N'SEED-TXN-0002', 2, 2, N'Giao dich goi Basic da het han.', 1, DATEADD(day, -45, @Now), DATEADD(day, -45, @Now), @FamilyUser2Id, 0);
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.UserSubscriptions WHERE UserId = @FamilyUser2Id AND PaymentTransactionId = @Transaction2Id AND IsDeleted = 0)
+        INSERT INTO dbo.UserSubscriptions (Id, UserId, SubscriptionPlanId, StartDate, EndDate, Status, PaymentTransactionId, CreatedAt, CreatedBy, IsDeleted)
+        VALUES ('86000000-0000-0000-0000-000000000102', @FamilyUser2Id, @BasicPlanSeedId, DATEADD(day, -45, @Now), DATEADD(day, -15, @Now), 0, @Transaction2Id, DATEADD(day, -45, @Now), @FamilyUser2Id, 0);
+
+    -- Reports and audit trails drive Moderator history and Manager audit-log screens.
+    INSERT INTO dbo.Reports (Id, ReporterUserId, ReportedEntityId, ReportedEntityType, Reason, Evidence, Status, Severity, CreatedAt, CreatedBy, IsDeleted)
+    SELECT source.Id, source.ReporterUserId, source.ReportedEntityId, source.ReportedEntityType, source.Reason,
+           source.Evidence, source.Status, source.Severity, source.CreatedAt, source.ReporterUserId, 0
+    FROM (VALUES
+        ('8A000000-0000-0000-0000-000000000001', @FamilyUser2Id, @CaregiverUser3Id, N'User', N'Ho so caregiver co thong tin chua ro rang.', N'Can kiem tra lai ho so va giay to xac minh.', 0, 1, DATEADD(hour, -4, @Now)),
+        ('8A000000-0000-0000-0000-000000000002', @FamilyUser1Id, @Job4Id, N'CareRequest', N'Noi dung bai dang thieu thong tin ca lam.', NULL, 1, 0, DATEADD(day, -3, @Now))
+    ) source(Id, ReporterUserId, ReportedEntityId, ReportedEntityType, Reason, Evidence, Status, Severity, CreatedAt)
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.Reports report WHERE report.Id = source.Id);
+
+    UPDATE dbo.Reports
+    SET HandledBy = @ModeratorUserId,
+        HandledAt = DATEADD(day, -2, @Now),
+        Resolution = N'Yeu cau gia dinh bo sung thong tin lich cham soc.',
+        ActionTaken = N'RequestUpdated',
+        UpdatedAt = @Now,
+        UpdatedBy = @ModeratorUserId
+    WHERE Id = '8A000000-0000-0000-0000-000000000002' AND IsDeleted = 0;
+
+    INSERT INTO dbo.UserAccountStatusHistories (Id, UserId, PreviousStatus, NewStatus, Reason, CreatedAt, CreatedBy, IsDeleted)
+    SELECT '8B000000-0000-0000-0000-000000000001', @CaregiverBannedUserId, 1, 4,
+           N'Tai khoan mau bi khoa de test luong Moderator mo khoa.', DATEADD(day, -1, @Now), @ModeratorUserId, 0
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.UserAccountStatusHistories WHERE Id = '8B000000-0000-0000-0000-000000000001');
+
+    INSERT INTO dbo.AuditLogs (Id, UserId, Action, EntityType, EntityId, OldValue, NewValue, CreatedAt, IsDeleted)
+    SELECT source.Id, source.UserId, source.Action, source.EntityType, source.EntityId, source.OldValue, source.NewValue, source.CreatedAt, 0
+    FROM (VALUES
+        ('8C000000-0000-0000-0000-000000000001', @ModeratorUserId, N'Moderation.CareRequest.Approved', N'CareRequest', @Job1Id, N'{"status":"Pending"}', N'{"status":"Approved"}', DATEADD(day, -2, @Now)),
+        ('8C000000-0000-0000-0000-000000000002', @ModeratorUserId, N'Moderation.AccountStatusChanged', N'User', @CaregiverBannedUserId, N'{"status":"Active"}', N'{"status":"Banned"}', DATEADD(day, -1, @Now)),
+        ('8C000000-0000-0000-0000-000000000003', @ManagerUserId, N'Manager.SubscriptionPlan.Updated', N'SubscriptionPlan', @PremiumPlanId, N'{"price":179000}', N'{"price":199000}', DATEADD(hour, -8, @Now))
+    ) source(Id, UserId, Action, EntityType, EntityId, OldValue, NewValue, CreatedAt)
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.AuditLogs log WHERE log.Id = source.Id);
+
+    INSERT INTO dbo.Notifications (Id, UserId, Title, Content, Type, IsRead, RelatedEntityId, RelatedEntityType, CreatedAt, CreatedBy, IsDeleted)
+    SELECT source.Id, source.UserId, source.Title, source.Content, source.Type, source.IsRead,
+           source.RelatedEntityId, source.RelatedEntityType, source.CreatedAt, source.CreatedBy, 0
+    FROM (VALUES
+        ('8D000000-0000-0000-0000-000000000001', @FamilyUser1Id, N'Nhiem vu cham soc da hoan thanh', N'Caregiver da hoan thanh nhiem vu nhac uong thuoc buoi sang.', 101, 0, @TaskOccurrenceCompletedId, N'CareTaskOccurrence', DATEADD(day, -1, @Now), @CaregiverUser1Id),
+        ('8D000000-0000-0000-0000-000000000002', @CaregiverUser1Id, N'Nhac nhiem vu cham soc', N'Ban co nhiem vu nhac uong thuoc vao ngay mai.', 100, 0, @TaskOccurrencePendingId, N'CareTaskOccurrence', @Now, @FamilyUser1Id),
+        ('8D000000-0000-0000-0000-000000000003', @CaregiverBannedUserId, N'Tai khoan da bi khoa', N'Tai khoan mau dang o trang thai khoa de test luong Moderator mo khoa.', 106, 0, @CaregiverBannedUserId, N'User', DATEADD(day, -1, @Now), @ModeratorUserId)
+    ) source(Id, UserId, Title, Content, Type, IsRead, RelatedEntityId, RelatedEntityType, CreatedAt, CreatedBy)
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.Notifications notification WHERE notification.Id = source.Id);
+
+    -- System settings mirror the default registry so local configuration screens have data immediately.
+    INSERT INTO dbo.SystemSettings (Id, [Key], [Value], Description, DataType, CreatedAt, CreatedBy, IsDeleted)
+    SELECT NEWID(), source.[Key], source.[Value], source.Description, source.DataType, @Now, @ManagerUserId, 0
+    FROM (VALUES
+        (N'Jwt.AccessTokenMinutes', N'30', N'Thoi han access token (phut).', N'Integer'),
+        (N'Auth.RefreshTokenDays', N'7', N'Thoi han refresh token (ngay).', N'Integer'),
+        (N'Auth.OtpExpirationMinutes', N'10', N'Thoi han OTP (phut).', N'Integer'),
+        (N'Auth.MaxOtpAttempts', N'5', N'So lan nhap OTP sai toi da.', N'Integer'),
+        (N'Login.MaxFailedAttempts', N'5', N'So lan dang nhap sai truoc khi khoa tam thoi.', N'Integer'),
+        (N'Login.LockoutMinutes', N'15', N'Thoi gian khoa tam thoi (phut).', N'Integer'),
+        (N'Email.FromName', N'CareNest', N'Ten hien thi cua email gui di.', N'String'),
+        (N'Email.FromEmail', N'noreply@carenest.local', N'Email gui di cho moi truong local.', N'Email')
+    ) source([Key], [Value], Description, DataType)
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.SystemSettings setting WHERE setting.[Key] = source.[Key] AND setting.IsDeleted = 0);
+
     IF NOT EXISTS (SELECT 1 FROM dbo.SystemSettings WHERE [Key] = N'SeedDataVersion' AND IsDeleted = 0)
-        INSERT INTO dbo.SystemSettings (Id, [Key], [Value], Description, DataType, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-        VALUES (NEWID(), N'SeedDataVersion', N'2026-05-28', N'Danh dau bo du lieu mau cho CareNest.', N'String', @Now, @AdminUserId, NULL, NULL, 0);
+        INSERT INTO dbo.SystemSettings (Id, [Key], [Value], Description, DataType, CreatedAt, CreatedBy, IsDeleted)
+        VALUES (NEWID(), N'SeedDataVersion', N'2026-10-13', N'Danh dau bo du lieu mau cho CareNest.', N'String', @Now, @ManagerUserId, 0);
+    ELSE
+        UPDATE dbo.SystemSettings
+        SET [Value] = N'2026-10-13', UpdatedAt = @Now, UpdatedBy = @ManagerUserId
+        WHERE [Key] = N'SeedDataVersion' AND IsDeleted = 0;
 
     COMMIT TRANSACTION;
 END TRY

@@ -38,6 +38,35 @@ public class UpdateAccountStatusRequest
     public int Status { get; set; }   // 1 = Active, 2 = Inactive, 3 = Pending, 4 = Banned
 }
 
+public class ManagerAccountStatusRequest
+{
+    public int Status { get; set; }   // 1 = Active, 2 = Inactive
+    public string Reason { get; set; } = null!;
+}
+
+public class ManagerAccountStatusHistoryItemDto
+{
+    public Guid Id { get; set; }
+    public Guid? ManagerUserId { get; set; }
+    public string ManagerName { get; set; } = string.Empty;
+    public string ManagerEmail { get; set; } = string.Empty;
+    public int PreviousStatus { get; set; }
+    public string PreviousStatusLabel { get; set; } = string.Empty;
+    public int NewStatus { get; set; }
+    public string NewStatusLabel { get; set; } = string.Empty;
+    public string Reason { get; set; } = string.Empty;
+    public DateTime ChangedAt { get; set; }
+}
+
+public class ManagerAccountStatusHistoryResponse
+{
+    public List<ManagerAccountStatusHistoryItemDto> Items { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+    public int TotalPages => TotalCount == 0 ? 1 : (int)Math.Ceiling((double)TotalCount / PageSize);
+}
+
 public class CreateModeratorRequest
 {
     public string Email { get; set; } = null!;

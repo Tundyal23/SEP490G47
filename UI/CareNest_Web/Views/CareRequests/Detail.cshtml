@@ -1,0 +1,49 @@
+@model CareRequestDto
+@{
+    ViewData["Title"] = Model.Title;
+}
+<div class="page-heading d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div><p class="eyebrow">CHI TIẾT YÊU CẦU</p><h1>@Model.Title</h1><p>Tạo lúc @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Về danh sách</a>
+</div>
+<div class="row g-4">
+    <div class="col-lg-8"><section class="card status-card"><div class="card-body p-4">
+        <h2 class="h5">Nội dung chăm sóc</h2><p class="preline">@Model.Description</p>
+        <dl class="row status-list">
+            <dt class="col-sm-4">Người cao tuổi</dt><dd class="col-sm-8">@(ViewData["ElderName"] as string ?? Model.ElderProfileId?.ToString() ?? "Chưa chọn")</dd>
+            <dt class="col-sm-4">Loại chăm sóc</dt><dd class="col-sm-8">Mã @Model.CareType</dd>
+            <dt class="col-sm-4">Giá</dt><dd class="col-sm-8">@(Model.RateMin?.ToString("N0") ?? "–") – @(Model.RateMax?.ToString("N0") ?? "–") · loại @Model.RateType @(Model.RateNegotiable ? "· có thể thương lượng" : "")</dd>
+            <dt class="col-sm-4">Địa điểm</dt><dd class="col-sm-8">@string.Join(", ", new[] { Model.Location, Model.District, Model.City }.Where(x => !string.IsNullOrWhiteSpace(x)))</dd>
+            <dt class="col-sm-4">Tọa độ</dt><dd class="col-sm-8">@(Model.Latitude.HasValue && Model.Longitude.HasValue ? $"{Model.Latitude}, {Model.Longitude}" : "Chưa có")</dd>
+            <dt class="col-sm-4">Ứng viên</dt><dd class="col-sm-8">@Model.ApplicationCount</dd>
+        </dl>
+        <h3 class="h6 mt-4">Kỹ năng</h3>
+        @if (Model.Requirements.Count == 0) { <p class="text-muted">Không yêu cầu kỹ năng cụ thể.</p> }
+        else { <ul>@foreach (var skill in Model.Requirements) { <li>@skill.SkillName @(skill.IsRequired ? "(bắt buộc)" : "(tùy chọn)")</li> }</ul> }
+        <h3 class="h6 mt-4">Lịch chăm sóc</h3>
+        @if (Model.ScheduleSlots.Count == 0) { <p class="text-muted">Chưa chọn khung giờ.</p> }
+        else { <ul>@foreach (var slot in Model.ScheduleSlots.OrderBy(x => x.DayOfWeek).ThenBy(x => x.TimeSlot)) { <li>@CareRequestLabels.Day(slot.DayOfWeek) · @CareRequestLabels.TimeSlot(slot.TimeSlot) @(slot.IsRequired ? "(bắt buộc)" : "(tùy chọn)")</li> }</ul> }
+    </div></section></div>
+    <div class="col-lg-4"><section class="card status-card"><div class="card-body p-4">
+        <h2 class="h5">Trạng thái</h2>
+        <p><strong>Kiểm duyệt:</strong> @CareRequestLabels.Moderation(Model.ModerationStatus)</p>
+        <p><strong>Hiển thị:</strong> @CareRequestLabels.Visibility(Model.Status)</p>
+        @if (!string.IsNullOrWhiteSpace(Model.ModerationNote)) { <div class="alert alert-warning">Ghi chú Moderator: @Model.ModerationNote</div> }
+        <div class="d-grid gap-2 mt-4">
+            <a asp-action="Applications" asp-route-id="@Model.Id" class="btn btn-primary">Xem @Model.ApplicationCount đơn ứng tuyển</a>
+            <a asp-controller="Caregivers" asp-action="Recommendations" asp-route-careRequestId="@Model.Id" class="btn btn-outline-primary">Gợi ý Caregiver phù hợp</a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Sửa yêu cầu</a>
+            @if (Model.ModerationStatus == 2 && Model.Status != 3)
+            {
+                <form asp-action="ToggleVisibility" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-secondary w-100">@(Model.Status == 1 ? "Ẩn yêu cầu" : "Hiển thị lại")</button>
+                </form>
+            }
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Xóa yêu cầu chăm sóc này?');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger w-100">Xóa yêu cầu</button>
+            </form>
+        </div>
+    </div></section></div>
+</div>

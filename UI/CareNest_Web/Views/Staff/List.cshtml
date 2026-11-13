@@ -1,0 +1,32 @@
+@model CareNest_Web.Models.Staff.StaffPage
+@using CareNest_Web.Models.Staff
+@{
+    ViewData["Title"] = Model.Title;
+    var maxPage = Math.Max(1, (int)Math.Ceiling((double)Model.Total / Model.PageSize));
+}
+<section class="cn-hero cn-hero-compact"><div><span class="cn-kicker">@Model.Role.ToUpperInvariant()</span><h1>@Model.Title</h1><p>@Model.Total mục trong Backend.</p></div>@if (Model.CanCreate) { <a class="btn btn-primary" asp-action="Edit" asp-route-role="@Model.Role" asp-route-module="@Model.Module">+ Tạo mới</a> }</section>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-warning mt-4">@Model.Error</div> }
+<div class="cn-staff-card mt-4">
+    <form method="get" asp-action="List" class="cn-staff-filter">
+        <input type="hidden" name="role" value="@Model.Role" /><input type="hidden" name="module" value="@Model.Module" />
+        <input class="form-control" name="search" value="@Model.Search" placeholder="Tìm kiếm" aria-label="Tìm kiếm" />
+        @if (Model.Module is "accounts" or "plans" or "audit-logs")
+        {
+            <select class="form-select" name="filter" aria-label="Lọc vai trò"><option value="">Tất cả vai trò</option>@foreach (var value in (Model.Module == "plans" ? new[] { "Family", "Caregiver" } : new[] { "Family", "Caregiver", "Moderator", "Manager", "Admin", "FinanceStaff" })) { <option value="@value" selected="@(Model.Filter == value)">@value</option> }</select>
+        }
+        else
+        {
+            <select class="form-select" name="filter" aria-label="Lọc trạng thái"><option value="">Tất cả trạng thái</option><option value="@(Model.Module == "announcements" ? "false" : "true")" selected="@(Model.Filter == (Model.Module == "announcements" ? "false" : "true"))">Đang dùng</option><option value="@(Model.Module == "announcements" ? "true" : "false")" selected="@(Model.Filter == (Model.Module == "announcements" ? "true" : "false"))">Đã tắt / lưu trữ</option></select>
+        }
+        <button class="btn btn-primary" type="submit">Lọc</button>
+    </form>
+    <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr>@foreach (var column in Model.Columns) { <th>@column.Label</th> }<th></th></tr></thead><tbody>
+        @foreach (var item in Model.Items)
+        {
+            var id = StaffPage.Display(item, "Id");
+            <tr>@foreach (var column in Model.Columns) { <td>@StaffPage.Display(item, column.Name)</td> }<td><a asp-action="Detail" asp-route-role="@Model.Role" asp-route-module="@Model.Module" asp-route-id="@id">Chi tiết →</a></td></tr>
+        }
+        @if (Model.Items.Count == 0) { <tr><td colspan="@(Model.Columns.Count + 1)" class="text-center text-muted py-5">Chưa có dữ liệu.</td></tr> }
+    </tbody></table></div>
+    <div class="cn-staff-pagination"><span>Trang @Model.Page / @maxPage</span><div>@if (Model.Page > 1) { <a class="btn btn-outline-secondary" asp-action="List" asp-route-role="@Model.Role" asp-route-module="@Model.Module" asp-route-search="@Model.Search" asp-route-filter="@Model.Filter" asp-route-page="@(Model.Page - 1)">← Trước</a> }@if (Model.Page < maxPage) { <a class="btn btn-outline-secondary" asp-action="List" asp-route-role="@Model.Role" asp-route-module="@Model.Module" asp-route-search="@Model.Search" asp-route-filter="@Model.Filter" asp-route-page="@(Model.Page + 1)">Tiếp →</a> }</div></div>
+</div>

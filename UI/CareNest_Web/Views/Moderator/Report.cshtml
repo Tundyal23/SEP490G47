@@ -1,0 +1,53 @@
+@model CareNest_Web.Models.Moderator.ModeratorReport
+@{
+    ViewData["Title"] = "Chi tiết báo cáo";
+}
+<div class="cn-page-head"><div><span class="cn-kicker">MODERATOR · CHI TIẾT BÁO CÁO</span><h1>Báo cáo cộng đồng</h1><p>Gửi bởi @Model.ReporterName · @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></div><a asp-action="Reports" class="btn btn-outline-secondary">← Về danh sách</a></div>
+<div class="row g-4">
+    <div class="col-lg-8"><section class="cn-surface">
+        <h2>Nội dung phản ánh</h2>
+        <dl class="row status-list">
+            <dt class="col-sm-4">Người báo cáo</dt><dd class="col-sm-8">@Model.ReporterName · @Model.ReporterEmail</dd>
+            <dt class="col-sm-4">Đối tượng</dt><dd class="col-sm-8">@Model.ReportedEntityType · @Model.ReportedEntityId@if (Model.ReportedEntityType == "CareRequest") { <text> · </text><a asp-action="CareRequest" asp-route-id="@Model.ReportedEntityId">Xem yêu cầu chăm sóc</a> }</dd>
+            <dt class="col-sm-4">Lý do</dt><dd class="col-sm-8 preline">@Model.Reason</dd>
+            <dt class="col-sm-4">Mô tả bằng chứng</dt><dd class="col-sm-8 preline">@(Model.EvidenceText ?? "Không có")</dd>
+        </dl>
+        @if (Model.EvidenceMedia.Count > 0)
+        {
+            <h3 class="h5">Ảnh và video minh chứng</h3>
+            <div class="row g-3">
+                @foreach (var media in Model.EvidenceMedia)
+                {
+                    <div class="col-md-6">
+                        @if (media.ContentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase))
+                        {
+                            <video src="@media.Url" controls preload="metadata" class="w-100 rounded"></video>
+                        }
+                        else
+                        {
+                            <a href="@media.Url" target="_blank" rel="noopener noreferrer"><img src="@media.Url" alt="Ảnh minh chứng báo cáo" class="img-fluid rounded" loading="lazy" /></a>
+                        }
+                        <a href="@media.Url" target="_blank" rel="noopener noreferrer" class="d-block mt-1">Mở tệp trong tab mới</a>
+                    </div>
+                }
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Resolution)) { <div class="alert alert-info mt-3">Kết quả: @Model.Resolution · @Model.ActionTaken</div> }
+    </section></div>
+    <div class="col-lg-4"><aside class="cn-surface cn-sticky">
+        <h2>Xử lý báo cáo</h2>
+        @if (Model.Status == 0 && !Model.IsDeleted)
+        {
+            <form asp-action="ResolveReport" asp-route-id="@Model.Id" method="post" class="d-grid gap-2">
+                @Html.AntiForgeryToken()
+                <label for="severity" class="form-label">Mức độ</label><select id="severity" name="severity" class="form-select"><option value="0">Thông thường</option><option value="1">Cao</option><option value="2">Nghiêm trọng</option></select>
+                <label for="resolution" class="form-label">Kết quả xử lý</label><textarea id="resolution" name="resolution" class="form-control" rows="3" required></textarea>
+                <label for="actionTaken" class="form-label">Hành động</label><input id="actionTaken" name="actionTaken" class="form-control" required />
+                <label for="offenderNotificationMessage" class="form-label">Thông báo cho người bị báo cáo (nếu có)</label><textarea id="offenderNotificationMessage" name="offenderNotificationMessage" class="form-control" rows="2"></textarea>
+                <button type="submit" class="btn btn-primary mt-2">Hoàn tất xử lý</button>
+            </form>
+        }
+        else { <p class="cn-muted">@(Model.IsDeleted ? "Báo cáo đã bị vô hiệu hóa." : "Báo cáo không còn ở trạng thái chờ xử lý.")</p> }
+        <form asp-action="ToggleReport" asp-route-id="@Model.Id" method="post" class="mt-3">@Html.AntiForgeryToken()<input type="hidden" name="isActive" value="@(Model.IsDeleted ? "true" : "false")" /><button type="submit" class="btn btn-outline-secondary w-100">@(Model.IsDeleted ? "Kích hoạt báo cáo" : "Vô hiệu hóa báo cáo")</button></form>
+    </aside></div>
+</div>

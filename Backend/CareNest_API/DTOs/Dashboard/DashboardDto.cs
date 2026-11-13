@@ -1,13 +1,58 @@
 ﻿namespace CareNest_API.DTOs.Dashboard;
 public class AdminDashboardStatsDto
 {
-    public UserStatsDto UserStats { get; set; } = null!;
-    public RevenueStatsDto RevenueStats { get; set; } = null!;
-    public SubscriptionStatsDto SubscriptionStats { get; set; } = null!;
-    public PlatformHealthStatsDto PlatformHealth { get; set; } = null!;
-    public ModerationQueueStatsDto ModerationQueue { get; set; } = null!;
-    public ModerationResultsStatsDto ModerationResults { get; set; } = null!;
-    public UserGrowthStatsDto UserGrowth { get; set; } = null!;
+    public AdminAccountOverviewDto AccountOverview { get; set; } = null!;
+    public AdminMasterDataOverviewDto MasterDataOverview { get; set; } = null!;
+    public AdminAnnouncementOverviewDto AnnouncementOverview { get; set; } = null!;
+    public AdminAuditOverviewDto AuditOverview { get; set; } = null!;
+}
+
+public class AdminAccountOverviewDto
+{
+    public int TotalUsers { get; set; }
+    public int ActiveUsers { get; set; }
+    public int InactiveUsers { get; set; }
+    public int PendingUsers { get; set; }
+    public int BannedUsers { get; set; }
+    public int NewUsersLast7Days { get; set; }
+    public int Families { get; set; }
+    public int Caregivers { get; set; }
+    public int Admins { get; set; }
+    public int Managers { get; set; }
+    public int Moderators { get; set; }
+    public int FinanceStaff { get; set; }
+}
+
+public class AdminMasterDataOverviewDto
+{
+    public int TotalSkills { get; set; }
+    public int ActiveSkills { get; set; }
+    public int InactiveSkills { get; set; }
+    public int TotalContractTemplates { get; set; }
+    public int ActiveContractTemplates { get; set; }
+    public int InactiveContractTemplates { get; set; }
+}
+
+public class AdminAnnouncementOverviewDto
+{
+    public int ActiveAnnouncements { get; set; }
+    public int ArchivedAnnouncements { get; set; }
+    public int CreatedLast7Days { get; set; }
+}
+
+public class AdminAuditOverviewDto
+{
+    public int ActivitiesLast24Hours { get; set; }
+    public int ActivitiesLast7Days { get; set; }
+    public List<AdminRecentAuditActivityDto> RecentActivities { get; set; } = new();
+}
+
+public class AdminRecentAuditActivityDto
+{
+    public string Action { get; set; } = string.Empty;
+    public string? EntityType { get; set; }
+    public string? ActorName { get; set; }
+    public DateTime CreatedAt { get; set; }
 }
 
 public class ModeratorDashboardStatsDto
@@ -17,6 +62,62 @@ public class ModeratorDashboardStatsDto
     public ModerationQueueStatsDto ModerationQueue { get; set; } = null!;
     public ModerationResultsStatsDto ModerationResults { get; set; } = null!;
     public UserGrowthStatsDto UserGrowth { get; set; } = null!;
+}
+
+public class ManagerDashboardStatsDto
+{
+    public ManagerCareOperationsStatsDto CareOperations { get; set; } = null!;
+    public ManagerContractOverviewDto ContractOverview { get; set; } = null!;
+    public ManagerSeriousReportOverviewDto SeriousReportOverview { get; set; } = null!;
+    public ManagerActivityOverviewDto ActivityOverview { get; set; } = null!;
+}
+
+public class ManagerCareOperationsStatsDto
+{
+    public int TotalCareRequests { get; set; }
+    public int PendingModerationCareRequests { get; set; }
+    public int PublicCareRequests { get; set; }
+    public int HiddenCareRequests { get; set; }
+    public int ExpiredCareRequests { get; set; }
+    public int RejectedCareRequests { get; set; }
+    public int TotalApplications { get; set; }
+    public int PendingApplications { get; set; }
+    public int ApprovedApplications { get; set; }
+    public int RejectedApplications { get; set; }
+    public int WithdrawnApplications { get; set; }
+    public int TotalBookings { get; set; }
+    public int ConfirmedBookings { get; set; }
+    public int UpcomingBookings { get; set; }
+    public int ActiveBookings { get; set; }
+}
+
+public class ManagerContractOverviewDto
+{
+    public int TotalContracts { get; set; }
+    public int FullySignedContracts { get; set; }
+    public int PendingSignatureContracts { get; set; }
+    public int ActiveContracts { get; set; }
+    public int CompletedContracts { get; set; }
+}
+
+public class ManagerSeriousReportOverviewDto
+{
+    public int PendingManagerDecisions { get; set; }
+}
+
+public class ManagerActivityOverviewDto
+{
+    public int ActivitiesLast24Hours { get; set; }
+    public int ActivitiesLast7Days { get; set; }
+    public List<ManagerRecentActivityDto> RecentActivities { get; set; } = new();
+}
+
+public class ManagerRecentActivityDto
+{
+    public string Action { get; set; } = string.Empty;
+    public string? EntityType { get; set; }
+    public string? ActorName { get; set; }
+    public DateTime CreatedAt { get; set; }
 }
 
 public class PlatformHealthStatsDto

@@ -1,0 +1,11 @@
+@model CareNest_Web.Models.Moderator.PagedModeratorItems<CareNest_Web.Models.Moderator.ModeratorVerification>
+@{
+    ViewData["Title"] = "Xác minh Caregiver";
+    var status = ViewData["Status"] as int?;
+    var requestType = ViewData["RequestType"] as int?;
+}
+<div class="cn-page-head"><div><span class="cn-kicker">MODERATOR</span><h1>Xác minh Caregiver</h1><p>Kiểm tra CCCD, giấy khám sức khỏe và chứng chỉ của người chăm sóc.</p></div><span class="cn-count">@Model.TotalCount hồ sơ</span></div>
+<form asp-action="Verifications" method="get" class="cn-filter-bar"><label><span>Trạng thái</span><select name="status" class="form-select"><option value="1" selected="@(status == 1)">Chờ duyệt</option><option value="2" selected="@(status == 2)">Đã duyệt</option><option value="3" selected="@(status == 3)">Từ chối</option></select></label><label><span>Loại xác minh</span><select name="requestType" class="form-select"><option value="" selected="@(!requestType.HasValue)">Tất cả</option><option value="1" selected="@(requestType == 1)">CCCD</option><option value="3" selected="@(requestType == 3)">Giấy khám sức khỏe</option><option value="2" selected="@(requestType == 2)">Chứng chỉ</option></select></label><button type="submit" class="btn btn-primary">Lọc</button></form>
+@if (ViewData["ApiError"] is string error) { <div class="alert alert-warning">@error</div> }
+@if (Model.Items.Count == 0) { <div class="cn-empty"><span>✓</span><h2>Không có hồ sơ trong bộ lọc này</h2></div> }
+else { <div class="cn-list">@foreach (var item in Model.Items) { <article class="cn-list-row"><div><span class="cn-pill">@(item.Status == 1 ? "Chờ duyệt" : item.Status == 2 ? "Đã duyệt" : "Từ chối")</span><h2><a asp-action="Verification" asp-route-id="@item.Id">@item.CaregiverName</a></h2><p>@item.CaregiverEmail · @(item.RequestType == 3 ? "Giấy khám sức khỏe" : item.RequestType == 2 ? item.CertificateName ?? "Xác minh chứng chỉ" : "Xác minh danh tính")</p><small>Gửi lúc @item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small></div><a asp-action="Verification" asp-route-id="@item.Id" class="btn btn-outline-primary">Xem hồ sơ</a></article> }</div> }

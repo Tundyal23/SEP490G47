@@ -1,44 +1,29 @@
-﻿using Microsoft.Extensions.Configuration;
+using CareNest_API.Services.Interfaces;
 
 namespace CareNest_API.Validations;
-    public class PasswordValidator
+
+public class PasswordValidator(ISystemConfigurationProvider configurationProvider)
+{
+    public (bool IsValid, List<string> Errors) Validate(string password)
     {
-        private readonly int _minLength;
-        private readonly bool _requireDigit;
-        private readonly bool _requireUppercase;
-        private readonly bool _requireLowercase;
-        private readonly bool _requireSpecialChar;
+        var errors = new List<string>();
+        var minLength = configurationProvider.GetInt("PasswordPolicy.MinLength", 8);
+        var requireDigit = configurationProvider.GetBool("PasswordPolicy.RequireDigit", true);
+        var requireUppercase = configurationProvider.GetBool("PasswordPolicy.RequireUppercase", true);
+        var requireLowercase = configurationProvider.GetBool("PasswordPolicy.RequireLowercase", true);
+        var requireSpecialChar = configurationProvider.GetBool("PasswordPolicy.RequireSpecialChar", true);
 
-        public PasswordValidator(IConfiguration config)
-        {
-            var section = config.GetSection("PasswordPolicy");
-            _minLength = section.GetValue("MinLength", 8);
-            _requireDigit = section.GetValue("RequireDigit", true);
-            _requireUppercase = section.GetValue("RequireUppercase", true);
-            _requireLowercase = section.GetValue("RequireLowercase", true);
-            _requireSpecialChar = section.GetValue("RequireSpecialChar", true);
-        }
+        if (string.IsNullOrWhiteSpace(password) || password.Length < minLength)
+            errors.Add($"Mật khẩu phải có ít nhất {minLength} ký tự.");
+        if (requireDigit && !password.Any(char.IsDigit))
+            errors.Add("Mật khẩu phải chứa ít nhất 1 chữ số.");
+        if (requireUppercase && !password.Any(char.IsUpper))
+            errors.Add("Mật khẩu phải chứa ít nhất 1 chữ hoa.");
+        if (requireLowercase && !password.Any(char.IsLower))
+            errors.Add("Mật khẩu phải chứa ít nhất 1 chữ thường.");
+        if (requireSpecialChar && password.All(char.IsLetterOrDigit))
+            errors.Add("Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt.");
 
-        public (bool IsValid, List<string> Errors) Validate(string password)
-        {
-            var errors = new List<string>();
-
-            if (string.IsNullOrWhiteSpace(password) || password.Length < _minLength)
-                errors.Add($"Mật khẩu phải có ít nhất {_minLength} ký tự.");
-
-            if (_requireDigit && !password.Any(char.IsDigit))
-                errors.Add("Mật khẩu phải chứa ít nhất 1 chữ số.");
-
-            if (_requireUppercase && !password.Any(char.IsUpper))
-                errors.Add("Mật khẩu phải chứa ít nhất 1 chữ hoa.");
-
-            if (_requireLowercase && !password.Any(char.IsLower))
-                errors.Add("Mật khẩu phải chứa ít nhất 1 chữ thường.");
-
-            if (_requireSpecialChar && password.All(c => char.IsLetterOrDigit(c)))
-                errors.Add("Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt.");
-
-            return (errors.Count == 0, errors);
-        }
+        return (errors.Count == 0, errors);
     }
-
+}

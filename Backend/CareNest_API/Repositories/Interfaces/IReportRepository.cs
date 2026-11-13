@@ -20,6 +20,7 @@ namespace CareNest_API.Repositories.Interfaces;
         string reportedEntityType);
     Task<(List<Report> Items, int TotalCount)> GetPagedReportsAsync(
         int? status,
+        int? severity,
         string? entityType,
         string? search,
         int page,

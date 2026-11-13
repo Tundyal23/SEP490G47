@@ -1,4 +1,5 @@
 ﻿using CareNest_API.Data;
+using CareNest_API.Helpers;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -61,7 +62,7 @@ namespace CareNest_API.Repositories;
             r.ReporterUserId == reporterUserId &&
             r.ReportedEntityId == reportedEntityId &&
             r.ReportedEntityType == reportedEntityType &&
-            r.Status == 0);
+            (r.Status == ReportWorkflowStatus.Pending || r.Status == ReportWorkflowStatus.Escalated));
 
     public async Task<int> CountReportsSinceAsync(Guid reporterUserId, DateTime sinceUtc) =>
         await _db.Reports.CountAsync(r =>
@@ -89,13 +90,14 @@ namespace CareNest_API.Repositories;
                 r.ReporterUserId == reporterUserId &&
                 r.ReportedEntityId == reportedEntityId &&
                 r.ReportedEntityType == reportedEntityType &&
-                r.Status == 1)
+                (r.Status == ReportWorkflowStatus.ResolvedByModerator || r.Status == ReportWorkflowStatus.ClosedByManager))
             .Select(r => (DateTime?)(r.HandledAt ?? r.UpdatedAt ?? r.CreatedAt))
             .OrderByDescending(x => x)
             .FirstOrDefaultAsync();
 
     public async Task<(List<Report> Items, int TotalCount)> GetPagedReportsAsync(
         int? status,
+        int? severity,
         string? entityType,
         string? search,
         int page,
@@ -104,10 +106,15 @@ namespace CareNest_API.Repositories;
         var query = _db.Reports
             .Include(r => r.ReporterUser)
             .Include(r => r.HandledByNavigation)
+            .Include(r => r.EscalatedByNavigation)
+            .Include(r => r.ManagerDecidedByNavigation)
             .AsQueryable();
 
         if (status.HasValue)
             query = query.Where(r => r.Status == status.Value);
+
+        if (severity.HasValue)
+            query = query.Where(r => r.Severity == severity.Value);
 
         if (!string.IsNullOrWhiteSpace(entityType))
         {
@@ -142,6 +149,8 @@ namespace CareNest_API.Repositories;
         var query = _db.Reports
             .Include(r => r.ReporterUser)
             .Include(r => r.HandledByNavigation)
+            .Include(r => r.EscalatedByNavigation)
+            .Include(r => r.ManagerDecidedByNavigation)
             .AsQueryable();
 
         if (!includeDeleted)

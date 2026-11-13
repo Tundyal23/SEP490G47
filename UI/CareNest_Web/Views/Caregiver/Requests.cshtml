@@ -1,0 +1,28 @@
+@model CareNest_Web.Models.Caregiver.CareRequestDiscoveryPage
+@using System.Globalization
+@{
+    var favorites = ViewData["Favorites"] is true;
+    ViewData["Title"] = favorites ? "Công việc đã lưu" : "Tìm việc chăm sóc";
+}
+@section Styles { <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" /> }
+
+<div class="cn-browse-toolbar">
+    @if (!favorites) { <div class="cn-browse-tabs" aria-label="Chế độ tìm công việc"><a asp-action="Discover" class="active" aria-current="page">Tất cả</a><a asp-action="Recommendations">✦ Gợi ý thông minh</a></div> }
+    @if (!favorites) { <form asp-action="Discover" method="get" class="cn-filter-bar"><label><span>Từ khóa</span><input name="search" value="@Model.Search" class="form-control" placeholder="Tìm theo tiêu đề, mô tả..." aria-label="Từ khóa tìm công việc" /></label><label><span>Tỉnh/thành phố</span><input name="city" value="@Model.City" class="form-control" placeholder="Tìm theo thành phố..." aria-label="Tỉnh thành phố" /></label><button type="submit" class="btn btn-primary">Tìm kiếm</button></form> }
+    <span class="cn-count">@Model.TotalCount yêu cầu</span>
+    <a asp-action="Applications" class="btn btn-outline-primary btn-sm">Lịch sử ứng tuyển</a>
+    <a asp-action="@(favorites ? "Discover" : "Favorites")" class="btn btn-outline-primary btn-sm">@(favorites ? "Tất cả" : "♡ Đã lưu")</a>
+    <a asp-controller="Subscriptions" asp-action="Index" class="btn btn-outline-primary btn-sm">Gói đăng ký</a>
+</div>
+
+<div class="cn-browse-layout">
+    <div class="cn-browse-list">
+        <div class="cn-page-head"><div><span class="cn-kicker">DÀNH CHO CAREGIVER</span><h1>@ViewData["Title"]</h1><p>@(favorites ? "Các yêu cầu bạn đã lưu để xem lại." : "Tìm công việc chăm sóc người cao tuổi phù hợp với bạn.")</p></div></div>
+        @if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-warning" role="alert">@Model.Error</div> }
+        @if (Model.Items.Count == 0) { <div class="cn-empty"><span>⌕</span><h2>Chưa có yêu cầu phù hợp</h2><p>Thử thay đổi từ khóa hoặc quay lại sau.</p></div> }
+        else { <div class="cn-card-grid">@foreach (var item in Model.Items) { <article class="cn-job-card cn-map-item" data-latitude="@(item.Latitude?.ToString("G", CultureInfo.InvariantCulture))" data-longitude="@(item.Longitude?.ToString("G", CultureInfo.InvariantCulture))" data-map-title="@item.Title" data-map-location="@item.District, @item.City" data-map-url="@Url.Action("Request", "Caregiver", new { id = item.Id })"><div class="cn-job-card-top"><span class="cn-pill">Chăm sóc người cao tuổi</span><form asp-action="ToggleFavorite" asp-route-id="@item.Id" method="post">@Html.AntiForgeryToken()<input type="hidden" name="source" value="@(favorites ? "favorites" : "discover")" /><button type="submit" class="cn-icon-button" title="@(item.IsFavorite ? "Bỏ lưu" : "Lưu yêu cầu")" aria-label="@(item.IsFavorite ? "Bỏ lưu" : "Lưu yêu cầu")">@(item.IsFavorite ? "♥" : "♡")</button></form></div><h2><a asp-action="Request" asp-route-id="@item.Id">@item.Title</a></h2><p class="cn-muted">@string.Join(", ", new[] { item.District, item.City }.Where(x => !string.IsNullOrWhiteSpace(x)))</p><p class="clamp-2">@item.Description</p><div class="cn-job-meta"><span>@item.NumberOfElders người cần chăm sóc</span><span>@(item.RateMin?.ToString("N0") ?? "Thỏa thuận") – @(item.RateMax?.ToString("N0") ?? "Thỏa thuận")</span></div><a asp-action="Request" asp-route-id="@item.Id" class="btn btn-outline-primary w-100">Xem chi tiết</a></article> }</div> }
+        @if (Model.TotalPages > 1) { <nav class="cn-pagination" aria-label="Phân trang"><a class="btn btn-outline-secondary @(Model.Page <= 1 ? "disabled" : "")" asp-action="@(favorites ? "Favorites" : "Discover")" asp-route-page="@(Model.Page - 1)" asp-route-search="@Model.Search" asp-route-city="@Model.City">← Trước</a><span>Trang @Model.Page / @Model.TotalPages</span><a class="btn btn-outline-secondary @(Model.Page >= Model.TotalPages ? "disabled" : "")" asp-action="@(favorites ? "Favorites" : "Discover")" asp-route-page="@(Model.Page + 1)" asp-route-search="@Model.Search" asp-route-city="@Model.City">Sau →</a></nav> }
+    </div>
+    <aside class="cn-browse-map" aria-label="Bản đồ vị trí công việc"><div id="careNestMap"></div></aside>
+</div>
+@section Scripts { <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="~/js/browse-map.js" asp-append-version="true"></script> }

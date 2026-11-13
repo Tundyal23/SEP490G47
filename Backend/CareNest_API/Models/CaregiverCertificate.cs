@@ -32,4 +32,6 @@ public partial class CaregiverCertificate
     public bool IsDeleted { get; set; }
 
     public virtual CaregiverProfile CaregiverProfile { get; set; } = null!;
+
+    public virtual ICollection<VerificationRequest> VerificationRequests { get; set; } = new List<VerificationRequest>();
 }
