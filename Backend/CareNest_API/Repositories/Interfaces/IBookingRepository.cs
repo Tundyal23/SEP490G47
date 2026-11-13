@@ -7,7 +7,10 @@ public interface IBookingRepository
     Task<FamilyProfile?> GetFamilyProfileAsync(Guid familyUserId);
     Task<CaregiverProfile?> GetCaregiverProfileAsync(Guid caregiverUserId);
     Task<CareApplication?> GetApprovedApplicationForFamilyAsync(Guid applicationId, Guid familyUserId);
+    Task<ContactRequest?> GetAcceptedContactRequestForFamilyAsync(Guid contactRequestId, Guid familyUserId);
+    Task<ElderProfile?> GetElderProfileForFamilyAsync(Guid elderProfileId, Guid familyProfileId);
     Task<bool> HasActiveBookingForCareRequestAsync(Guid careRequestId);
+    Task<bool> HasActiveBookingForPairAsync(Guid familyProfileId, Guid caregiverProfileId);
     Task<ContractTemplate?> GetDefaultActiveContractTemplateAsync();
     Task<BookingRecord?> GetBookingForFamilyAsync(Guid bookingId, Guid familyUserId);
     Task<BookingRecord?> GetBookingForCaregiverAsync(Guid bookingId, Guid caregiverUserId);
@@ -23,6 +26,7 @@ public interface IBookingRepository
         Guid caregiverUserId, int? contractStatus, int? bookingStatus, string? search, DateOnly? fromDate, DateOnly? toDate, int skip, int take);
     Task<List<CareApplication>> GetApprovedApplicationsForFamilyAsync(Guid familyUserId);
     void AddBooking(BookingRecord booking);
+    void AddCareRequest(CareRequest careRequest);
     void AddContract(Contract contract);
     void AddContractScheduleSlots(IEnumerable<ContractScheduleSlot> slots);
     Task SaveChangesAsync();

@@ -20,6 +20,31 @@ public sealed class CreateBookingRequest
     public List<ContractScheduleSlotRequest> ScheduleSlots { get; set; } = [];
 }
 
+public sealed class CreateDirectHireBookingRequest
+{
+    [Required]
+    public DateOnly StartDate { get; set; }
+
+    [Required]
+    public DateOnly EndDate { get; set; }
+
+    [Required]
+    [Range(typeof(decimal), "0.01", "9999999999999999")]
+    public decimal? AgreedRate { get; set; }
+
+    [Required]
+    public Guid ElderProfileId { get; set; }
+
+    [Range(1, 10, ErrorMessage = "Loại chăm sóc không hợp lệ.")]
+    public int CareType { get; set; }
+
+    [StringLength(2000)]
+    public string? Description { get; set; }
+
+    [MinLength(1, ErrorMessage = "Vui lòng chọn ít nhất một ca làm việc.")]
+    public List<ContractScheduleSlotRequest> ScheduleSlots { get; set; } = [];
+}
+
 public sealed class UpdateBookingRequest
 {
     [Required]

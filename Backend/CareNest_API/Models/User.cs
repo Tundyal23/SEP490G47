@@ -95,6 +95,8 @@ public partial class User
 
     public virtual ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
 
+    public virtual ICollection<UserPushDevice> UserPushDevices { get; set; } = new List<UserPushDevice>();
+
     public virtual ICollection<UserSubscription> UserSubscriptions { get; set; } = new List<UserSubscription>();
 
     public virtual ICollection<VerificationRequest> VerificationRequests { get; set; } = new List<VerificationRequest>();

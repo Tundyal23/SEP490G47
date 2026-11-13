@@ -1,5 +1,6 @@
 using CareNest_API.Data;
 using CareNest_API.Enums;
+using CareNest_API.Helpers;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -76,13 +77,36 @@ public class CareApplicationRepository : ICareApplicationRepository
     public void AddApplication(CareApplication application) => _db.CareApplications.Add(application);
 
     public async Task<(List<CareApplication> Items, int Total)> GetPagedApplicationsForCaregiverAsync(
-        Guid caregiverProfileId, int skip, int take)
+        Guid caregiverProfileId,
+        int? status,
+        string? search,
+        int skip,
+        int take)
     {
-        var query = _db.CareApplications
-            .Where(application => application.CaregiverProfileId == caregiverProfileId && !application.IsDeleted)
+        IQueryable<CareApplication> query = _db.CareApplications
+            .Where(application =>
+                application.CaregiverProfileId == caregiverProfileId &&
+                !application.IsDeleted &&
+                !application.CareRequest.IsDeleted &&
+                (application.CareRequest.ModerationNote == null ||
+                 application.CareRequest.ModerationNote != SystemCareRequestMarkers.DirectHire))
             .Include(application => application.CareRequest)
                 .ThenInclude(request => request.FamilyProfile)
                     .ThenInclude(profile => profile.User);
+
+        if (status.HasValue)
+            query = query.Where(application => application.Status == status.Value);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var keyword = search.Trim();
+            query = query.Where(application =>
+                application.CareRequest.Title.Contains(keyword) ||
+                (application.CareRequest.City ?? string.Empty).Contains(keyword) ||
+                (application.CareRequest.District ?? string.Empty).Contains(keyword) ||
+                application.CareRequest.FamilyProfile.User.FirstName.Contains(keyword) ||
+                application.CareRequest.FamilyProfile.User.LastName.Contains(keyword));
+        }
 
         var total = await query.CountAsync();
         var items = await query
@@ -119,6 +143,15 @@ public class CareApplicationRepository : ICareApplicationRepository
             .OrderBy(application => application.Status == 0 ? 0 : 1)
             .ThenByDescending(application => application.CreatedAt)
             .ToListAsync();
+
+    public Task<bool> HasApprovedApplicationForFamilyAsync(Guid familyProfileId, Guid caregiverUserId) =>
+        _db.CareApplications.AnyAsync(application =>
+            !application.IsDeleted &&
+            application.Status == (int)CareApplicationStatus.Approved &&
+            !application.CareRequest.IsDeleted &&
+            application.CareRequest.FamilyProfileId == familyProfileId &&
+            !application.CaregiverProfile.IsDeleted &&
+            application.CaregiverProfile.UserId == caregiverUserId);
 
     public Task SaveChangesAsync() => _db.SaveChangesAsync();
 }

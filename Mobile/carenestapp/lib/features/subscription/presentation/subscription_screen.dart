@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../shared/widgets/carenest_brand.dart';
+import '../../../shared/widgets/carenest_account_trigger.dart';
+import '../../../shared/widgets/site_chrome.dart';
 import '../../auth/presentation/login_screen.dart';
-import '../../profile/presentation/profile_completeness_screen.dart';
 import '../data/subscription_service.dart';
 import '../models/subscription_models.dart';
 import '../widgets/subscription_components.dart';
@@ -608,6 +608,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           Row(
             children: [
               TextButton(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
                 onPressed: transactions!.page > 1
                     ? () => loadTransactions(transactions!.page - 1)
                     : null,
@@ -620,6 +623,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 ),
               ),
               TextButton(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
                 onPressed: transactions!.hasMore
                     ? () => loadTransactions(transactions!.page + 1)
                     : null,
@@ -646,80 +652,96 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       ],
     ),
   );
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const CareNestBrand(compact: true),
-      actions: [
-        IconButton(
-          tooltip: 'Hồ sơ',
-          onPressed: busy
-              ? null
-              : () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const ProfileCompletenessScreen(),
-                  ),
-                ),
-          icon: const Icon(Icons.account_circle_outlined),
+
+  Widget _pageBody(Widget content) => SingleChildScrollView(
+    physics: const AlwaysScrollableScrollPhysics(),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            MediaQuery.sizeOf(context).width < 600 ? 16 : 32,
+            28,
+            MediaQuery.sizeOf(context).width < 600 ? 16 : 32,
+            46,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1200),
+              child: content,
+            ),
+          ),
         ),
-        IconButton(
-          tooltip: 'Tải lại',
-          onPressed: busy || loading ? null : load,
-          icon: const Icon(Icons.refresh),
-        ),
-        const SizedBox(width: 12),
+        const CareNestSiteFooter(),
       ],
     ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: CareNestColors.mist,
+    appBar: PreferredSize(
+      preferredSize: Size.fromHeight(
+        CareNestSiteHeader.preferredHeight(context),
+      ),
+      child: CareNestSiteHeader(
+        onBack: () => Navigator.of(context).pop(),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Tải lại',
+              onPressed: busy || loading ? null : load,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+            const CareNestSessionAccountTrigger(),
+          ],
+        ),
+        mobileTrailing: const CareNestSessionAccountTrigger(),
+      ),
+    ),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? _pageBody(
+            const SizedBox(
+              height: 360,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          )
         : error != null
-        ? Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(error!, textAlign: TextAlign.center),
-                  const SizedBox(height: 16),
-                  FilledButton(onPressed: load, child: const Text('Thử lại')),
-                ],
+        ? _pageBody(
+            SizedBox(
+              height: 360,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(error!, textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: load, child: const Text('Thử lại')),
+                  ],
+                ),
               ),
             ),
           )
         : data == null
-        ? const SizedBox.shrink()
-        : SingleChildScrollView(
-            padding: EdgeInsets.all(
-              MediaQuery.sizeOf(context).width < 600 ? 16 : 32,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1200),
-                child: Column(
-                  children: [
-                    if (actionError != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 18),
-                        child: Text(
-                          actionError!,
-                          style: const TextStyle(color: CareNestColors.danger),
-                        ),
-                      ),
-                    overview(),
-                    const SizedBox(height: 24),
-                    plans(),
-                    const SizedBox(height: 24),
-                    historySection(),
-                    const SizedBox(height: 32),
-                    const Text(
-                      'CareNest • Kết nối chăm sóc người cao tuổi',
-                      style: TextStyle(color: CareNestColors.muted),
+        ? _pageBody(const SizedBox(height: 360))
+        : _pageBody(
+            Column(
+              children: [
+                if (actionError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: Text(
+                      actionError!,
+                      style: const TextStyle(color: CareNestColors.danger),
                     ),
-                    const SizedBox(height: 20),
-                  ],
-                ),
-              ),
+                  ),
+                overview(),
+                const SizedBox(height: 24),
+                plans(),
+                const SizedBox(height: 24),
+                historySection(),
+              ],
             ),
           ),
   );

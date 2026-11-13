@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/widgets/carenest_account_trigger.dart';
+import '../../../../shared/widgets/site_chrome.dart';
 import '../../data/profile_service.dart';
 
 class MyPackagesScreen extends StatefulWidget {
   final ProfileService? profileService;
 
-  const MyPackagesScreen({
-    super.key,
-    this.profileService,
-  });
+  const MyPackagesScreen({super.key, this.profileService});
 
   @override
   State<MyPackagesScreen> createState() => _MyPackagesScreenState();
@@ -91,28 +90,25 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFFBF8F3), // Nền ấm nhạt tương tự web
-      appBar: AppBar(
-        title: const Text(
-          'Gói của tôi',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-            color: Color(0xFF1F2937),
-          ),
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(
+          CareNestSiteHeader.preferredHeight(context),
         ),
-        backgroundColor: Colors.white,
-        elevation: 0.5,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF1F2937), size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: primaryGreen),
-            tooltip: 'Tải lại',
-            onPressed: _loadSubscriptionData,
+        child: CareNestSiteHeader(
+          onBack: () => Navigator.of(context).maybePop(),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.refresh_rounded, color: primaryGreen),
+                tooltip: 'Tải lại',
+                onPressed: _loadSubscriptionData,
+              ),
+              const CareNestSessionAccountTrigger(),
+            ],
           ),
-        ],
+          mobileTrailing: const CareNestSessionAccountTrigger(),
+        ),
       ),
       body: _isLoading
           ? const Center(
@@ -125,7 +121,10 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
               onRefresh: _loadSubscriptionData,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -136,10 +135,7 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Expanded(
-                                  flex: 6,
-                                  child: _buildHeaderBanner(),
-                                ),
+                                Expanded(flex: 6, child: _buildHeaderBanner()),
                                 const SizedBox(width: 16),
                                 Expanded(
                                   flex: 5,
@@ -228,7 +224,8 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
 
   /// Card Gói của bạn (Dark theme card giống ảnh web)
   Widget _buildCurrentPackageCard() {
-    final hasActiveSub = _currentSubscription != null &&
+    final hasActiveSub =
+        _currentSubscription != null &&
         (_currentSubscription!['isActive'] == true ||
             _currentSubscription!['status'] == 1);
 
@@ -241,11 +238,13 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
 
     final formattedEndDate = _formatDate(endDateStr);
 
-    final postLimit = plan?['benefits']?['monthlyCareRequestLimit'] ??
+    final postLimit =
+        plan?['benefits']?['monthlyCareRequestLimit'] ??
         plan?['benefits']?['monthlyJobPostLimit'] ??
         (hasActiveSub ? 'Theo gói' : '1 tin hiển thị cùng lúc');
 
-    final postDuration = plan?['benefits']?['listingDurationDays'] != null &&
+    final postDuration =
+        plan?['benefits']?['listingDurationDays'] != null &&
             plan!['benefits']['listingDurationDays'] > 0
         ? 'Tối đa ${plan['benefits']['listingDurationDays']} ngày'
         : (hasActiveSub ? 'Theo gói' : 'Tối đa 7 ngày');
@@ -281,11 +280,17 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
               ),
               if (hasActiveSub)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0x3310B981),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF10B981), width: 0.8),
+                    border: Border.all(
+                      color: const Color(0xFF10B981),
+                      width: 0.8,
+                    ),
                   ),
                   child: Text(
                     _currentSubscription?['statusLabel'] ?? 'Đang hoạt động',
@@ -316,10 +321,7 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
             hasActiveSub
                 ? 'Còn $remainingDays ngày${formattedEndDate.isNotEmpty ? ' · Đến ngày $formattedEndDate' : ''}'
                 : 'Bạn đang dùng mức mặc định dành cho Gia đình.',
-            style: const TextStyle(
-              fontSize: 13,
-              color: Color(0xFFD1D5DB),
-            ),
+            style: const TextStyle(fontSize: 13, color: Color(0xFFD1D5DB)),
           ),
           const SizedBox(height: 18),
 
@@ -455,18 +457,29 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
   Widget _buildPlanCard(Map<String, dynamic> plan) {
     final name = plan['name']?.toString() ?? 'Gói dịch vụ';
     final desc = plan['description']?.toString() ?? '';
-    final price = (plan['price'] is num) ? (plan['price'] as num).toDouble() : 0.0;
+    final price = (plan['price'] is num)
+        ? (plan['price'] as num).toDouble()
+        : 0.0;
     final isFree = price == 0;
 
     // Kiểm tra xem đây có phải gói hiện tại của user không (khớp Plan Id hoặc Code)
-    final currentPlanId = _currentSubscription?['plan']?['id']?.toString().toLowerCase();
+    final currentPlanId = _currentSubscription?['plan']?['id']
+        ?.toString()
+        .toLowerCase();
     final thisPlanId = plan['id']?.toString().toLowerCase();
-    final currentPlanCode = _currentSubscription?['plan']?['code']?.toString().toUpperCase();
+    final currentPlanCode = _currentSubscription?['plan']?['code']
+        ?.toString()
+        .toUpperCase();
     final thisPlanCode = plan['code']?.toString().toUpperCase();
 
-    final isCurrent = (_currentSubscription != null &&
-        ((currentPlanId != null && thisPlanId != null && currentPlanId == thisPlanId) ||
-         (currentPlanCode != null && thisPlanCode != null && currentPlanCode == thisPlanCode))) ||
+    final isCurrent =
+        (_currentSubscription != null &&
+            ((currentPlanId != null &&
+                    thisPlanId != null &&
+                    currentPlanId == thisPlanId) ||
+                (currentPlanCode != null &&
+                    thisPlanCode != null &&
+                    currentPlanCode == thisPlanCode))) ||
         (_currentSubscription == null && isFree);
 
     // Trích xuất tính năng/quyền lợi động từ BE & DB
@@ -497,7 +510,9 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
     // Nếu có trường benefits được map từ BE
     final benefits = plan['benefits'] as Map<String, dynamic>?;
     if (benefits != null) {
-      final careLimit = benefits['monthlyCareRequestLimit'] ?? benefits['monthlyJobPostLimit'];
+      final careLimit =
+          benefits['monthlyCareRequestLimit'] ??
+          benefits['monthlyJobPostLimit'];
       if (careLimit is num && careLimit > 0) {
         features.add('Đăng tối đa $careLimit bài đăng/tháng');
       }
@@ -505,13 +520,15 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
       if (durationDays is num && durationDays > 0) {
         features.add('Thời hạn mỗi bài đăng: $durationDays ngày');
       }
-      if (benefits['featuredBadge'] == true && !features.any((item) => item.contains('nổi bật'))) {
+      if (benefits['featuredBadge'] == true &&
+          !features.any((item) => item.contains('nổi bật'))) {
         features.add('Huy hiệu bài đăng nổi bật');
       }
       if (benefits['searchPriority'] == true) {
         features.add('Ưu tiên hiển thị khi tìm kiếm');
       }
-      if (benefits['canUseRecommendation'] == true || plan['canUseRecommendation'] == true) {
+      if (benefits['canUseRecommendation'] == true ||
+          plan['canUseRecommendation'] == true) {
         features.add('Hỗ trợ hệ thống gợi ý hộ lý phù hợp');
       }
     }
@@ -557,7 +574,9 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
               style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.bold,
-                color: isFree ? const Color(0xFF6B7280) : const Color(0xFF2563EB),
+                color: isFree
+                    ? const Color(0xFF6B7280)
+                    : const Color(0xFF2563EB),
               ),
             ),
           ),
@@ -576,10 +595,7 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
             const SizedBox(height: 6),
             Text(
               desc,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Color(0xFF6B7280),
-              ),
+              style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
             ),
           ],
           const SizedBox(height: 16),
@@ -678,7 +694,9 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
               onTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Vui lòng truy cập cổng thanh toán trực tuyến để nâng cấp gói $name.'),
+                    content: Text(
+                      'Vui lòng truy cập cổng thanh toán trực tuyến để nâng cấp gói $name.',
+                    ),
                     backgroundColor: const Color(0xFF006A4E),
                   ),
                 );
@@ -771,10 +789,7 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
               ),
               child: const Text(
                 'Chưa có giao dịch thanh toán gói.',
-                style: TextStyle(
-                  fontSize: 13.5,
-                  color: Color(0xFF6B7280),
-                ),
+                style: TextStyle(fontSize: 13.5, color: Color(0xFF6B7280)),
               ),
             )
           else
@@ -786,14 +801,18 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
 
   /// Thẻ chi tiết một giao dịch
   Widget _buildTransactionItem(Map<String, dynamic> trans) {
-    final amount = (trans['amount'] is num) ? (trans['amount'] as num).toDouble() : 0.0;
+    final amount = (trans['amount'] is num)
+        ? (trans['amount'] as num).toDouble()
+        : 0.0;
     final statusLabel = trans['statusLabel'] ?? 'Thành công';
     final typeLabel = trans['typeLabel'] ?? 'Thanh toán subscription';
     final createdAtStr = trans['createdAt'] as String?;
 
     final formattedDate = _formatDate(createdAtStr, includeTime: true);
 
-    final isSuccess = trans['status'] == 2 || statusLabel.toLowerCase().contains('thành công');
+    final isSuccess =
+        trans['status'] == 2 ||
+        statusLabel.toLowerCase().contains('thành công');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -847,7 +866,9 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isSuccess ? const Color(0xFFE8F5E9) : const Color(0xFFFEF2F2),
+                  color: isSuccess
+                      ? const Color(0xFFE8F5E9)
+                      : const Color(0xFFFEF2F2),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -855,7 +876,9 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: isSuccess ? const Color(0xFF2E7D32) : const Color(0xFFDC2626),
+                    color: isSuccess
+                        ? const Color(0xFF2E7D32)
+                        : const Color(0xFFDC2626),
                   ),
                 ),
               ),

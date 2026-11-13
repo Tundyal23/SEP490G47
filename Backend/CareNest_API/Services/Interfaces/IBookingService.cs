@@ -6,6 +6,7 @@ public interface IBookingService
 {
     Task<IReadOnlyList<ApprovedApplicationForBookingResponse>> GetApprovedApplicationsAsync(Guid familyUserId);
     Task<BookingResponse> CreateAsync(Guid familyUserId, CreateBookingRequest request);
+    Task<BookingResponse> CreateDirectHireAsync(Guid familyUserId, Guid contactRequestId, CreateDirectHireBookingRequest request);
     Task<BookingResponse> UpdateAsync(Guid familyUserId, Guid bookingId, UpdateBookingRequest request);
     Task<BookingResponse> RespondAsync(Guid caregiverUserId, Guid bookingId, RespondBookingRequest request);
     Task<BookingListResponse> GetForFamilyAsync(Guid familyUserId, BookingListQuery query);

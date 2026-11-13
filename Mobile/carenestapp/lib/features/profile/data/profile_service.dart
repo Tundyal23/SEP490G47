@@ -65,4 +65,7 @@ class ProfileService {
       body: data,
     ) as Map,
   );
+
+  Future<void> deleteElder(String id) =>
+      client.request('DELETE', '/Profile/elderly/$id');
 }

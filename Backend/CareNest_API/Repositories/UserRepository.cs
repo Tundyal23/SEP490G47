@@ -19,6 +19,30 @@ namespace CareNest_API.Repositories
         public async Task<User?> FindByIdAsync(Guid id) =>
         await _db.Users.FirstOrDefaultAsync(u => u.Id == id && !u.IsDeleted);
 
+        public async Task<T> WithCredentialLockAsync<T>(Guid userId, Func<User, Task<T>> action)
+        {
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+            try
+            {
+                var user = await _db.Users
+                    .FromSqlInterpolated($"SELECT * FROM [dbo].[Users] WITH (UPDLOCK, HOLDLOCK) WHERE Id = {userId}")
+                    .FirstOrDefaultAsync(u => !u.IsDeleted)
+                    ?? throw new InvalidOperationException("Người dùng không tồn tại.");
+
+                await _db.Entry(user).ReloadAsync();
+                var result = await action(user);
+                await _db.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return result;
+            }
+            catch
+            {
+                try { await transaction.RollbackAsync(); }
+                finally { _db.ChangeTracker.Clear(); }
+                throw;
+            }
+        }
+
         public async Task<List<string>> GetRolesAsync(Guid userId) =>
             await _db.UserRoles
                 .Where(ur => ur.UserId == userId && !ur.IsDeleted && !ur.Role.IsDeleted)
@@ -34,15 +58,38 @@ namespace CareNest_API.Repositories
             if (role == null)
                 throw new InvalidOperationException("Vai trò chưa được cấu hình.");
 
-            if (await _db.UserRoles.AnyAsync(ur => ur.UserId == userId && ur.RoleId == role.Id && !ur.IsDeleted))
+            var nowUtc = DateTime.UtcNow;
+            var activeRoles = await _db.UserRoles
+                .Where(ur => ur.UserId == userId && !ur.IsDeleted)
+                .ToListAsync();
+
+            foreach (var activeRole in activeRoles.Where(ur => ur.RoleId != role.Id))
+            {
+                activeRole.IsDeleted = true;
+                activeRole.UpdatedAt = nowUtc;
+            }
+
+            if (activeRoles.Any(ur => ur.RoleId == role.Id))
                 return;
+
+            var previousRole = await _db.UserRoles
+                .Where(ur => ur.UserId == userId && ur.RoleId == role.Id)
+                .OrderByDescending(ur => ur.UpdatedAt ?? ur.CreatedAt)
+                .FirstOrDefaultAsync();
+            if (previousRole != null)
+            {
+                previousRole.IsDeleted = false;
+                previousRole.UpdatedAt = nowUtc;
+                return;
+            }
 
             _db.UserRoles.Add(new UserRole
             {
                 Id = Guid.NewGuid(),
                 UserId = userId,
                 RoleId = role.Id,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = nowUtc,
+                IsDeleted = false
             });
         }
 

@@ -124,11 +124,21 @@ void main() {
             fontFamilyFallback: ['Arial'],
           ),
         ),
-        home: CaregiverProfileForm(
-          initialSection: initial,
-          service: service,
-          onboarding: onboarding,
-        ),
+        initialRoute: '/form',
+        onGenerateRoute: (settings) => switch (settings.name) {
+          '/' => MaterialPageRoute(
+            builder: (_) =>
+                const Scaffold(body: Center(child: Text('Trang chủ'))),
+          ),
+          '/form' => MaterialPageRoute(
+            builder: (_) => CaregiverProfileForm(
+              initialSection: initial,
+              service: service,
+              onboarding: onboarding,
+            ),
+          ),
+          _ => null,
+        },
       ),
     );
     await tester.pumpAndSettle();
@@ -305,7 +315,7 @@ void main() {
       );
     },
   );
-  testWidgets('complete persisted onboarding opens welcome screen', (t) async {
+  testWidgets('complete persisted onboarding opens the home page', (t) async {
     final writes = <http.Request>[];
     await show(
       t,
@@ -316,6 +326,7 @@ void main() {
     );
     await tap(t, 'Hoàn tất');
     expect(find.byType(CaregiverProfileForm), findsNothing);
+    expect(find.text('Trang chủ'), findsOneWidget);
     expect(writes.length, 4);
   });
 }

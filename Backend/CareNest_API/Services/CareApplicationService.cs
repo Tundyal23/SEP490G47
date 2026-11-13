@@ -1,4 +1,5 @@
 using CareNest_API.DTOs.CareApplication;
+using CareNest_API.DTOs.Communication;
 using CareNest_API.DTOs.Subcription;
 using CareNest_API.Enums;
 using CareNest_API.Helpers;
@@ -14,17 +15,20 @@ public class CareApplicationService : ICareApplicationService
     private readonly INotificationService _notificationService;
     private readonly ISubscriptionService _subscriptionService;
     private readonly IAvatarUrlResolver _avatarUrlResolver;
+    private readonly ICommunicationService _communicationService;
 
     public CareApplicationService(
         ICareApplicationRepository repository,
         INotificationService notificationService,
         ISubscriptionService subscriptionService,
-        IAvatarUrlResolver avatarUrlResolver)
+        IAvatarUrlResolver avatarUrlResolver,
+        ICommunicationService communicationService)
     {
         _repository = repository;
         _notificationService = notificationService;
         _subscriptionService = subscriptionService;
         _avatarUrlResolver = avatarUrlResolver;
+        _communicationService = communicationService;
     }
 
     public async Task<ApplyCareRequestResult> ApplyAsync(Guid userId, Guid careRequestId)
@@ -146,25 +150,42 @@ public class CareApplicationService : ICareApplicationService
     }
 
     public async Task<CaregiverApplicationListResponse?> GetMyApplicationsAsync(Guid userId, int page, int pageSize)
+        => await GetMyApplicationHistoryAsync(userId, new CaregiverApplicationHistoryQuery
+        {
+            Page = page,
+            PageSize = pageSize
+        });
+
+    public async Task<CaregiverApplicationListResponse?> GetMyApplicationHistoryAsync(
+        Guid userId,
+        CaregiverApplicationHistoryQuery query)
     {
+        if (query.Status.HasValue && !Enum.IsDefined(typeof(CareApplicationStatus), query.Status.Value))
+            throw new ArgumentException("Trạng thái đơn ứng tuyển không hợp lệ.");
+
         var caregiver = await _repository.GetCaregiverProfileWithUserAsync(userId);
         if (caregiver == null)
             return null;
 
-        page = Math.Max(page, 1);
-        pageSize = Math.Clamp(pageSize, 1, 50);
+        query.Page = Math.Max(query.Page, 1);
+        query.PageSize = Math.Clamp(query.PageSize, 5, 50);
         var (items, total) = await _repository.GetPagedApplicationsForCaregiverAsync(
-            caregiver.Id, (page - 1) * pageSize, pageSize);
+            caregiver.Id,
+            query.Status,
+            query.Search,
+            (query.Page - 1) * query.PageSize,
+            query.PageSize);
 
         return new CaregiverApplicationListResponse
         {
             Total = total,
-            Page = page,
-            PageSize = pageSize,
+            Page = query.Page,
+            PageSize = query.PageSize,
             Items = items.Select(application => new CaregiverApplicationItemResponse
             {
                 Id = application.Id,
                 CareRequestId = application.CareRequestId,
+                FamilyUserId = application.CareRequest?.FamilyProfile?.UserId ?? Guid.Empty,
                 CareRequestTitle = application.CareRequest?.Title ?? "Yêu cầu chăm sóc",
                 FamilyName = GetDisplayName(application.CareRequest?.FamilyProfile?.User, "Family"),
                 City = application.CareRequest?.City,
@@ -262,6 +283,24 @@ public class CareApplicationService : ICareApplicationService
         });
     }
 
+    public async Task<CaregiverApplicationRelationshipResponse?> GetFamilyRelationshipAsync(
+        Guid userId,
+        Guid caregiverUserId)
+    {
+        var familyProfileId = await _repository.GetFamilyProfileIdByUserIdAsync(userId);
+        if (!familyProfileId.HasValue)
+            return null;
+
+        var hasApprovedApplication = await _repository.HasApprovedApplicationForFamilyAsync(
+            familyProfileId.Value,
+            caregiverUserId);
+
+        return new CaregiverApplicationRelationshipResponse
+        {
+            HasApprovedApplication = hasApprovedApplication
+        };
+    }
+
     public async Task<ReviewCareApplicationResult> ReviewAsync(
         Guid userId, Guid applicationId, ReviewCareApplicationRequest? request)
     {
@@ -301,6 +340,20 @@ public class CareApplicationService : ICareApplicationService
         await _repository.SaveChangesAsync();
 
         var caregiverUserId = application.CaregiverProfile.UserId;
+        if (isApproved)
+        {
+            var conversation = await _communicationService.GetOrCreateConversationAsync(
+                userId,
+                caregiverUserId);
+            var message = await _communicationService.SendMessageAsync(new SendMessageDto
+            {
+                ConversationId = conversation.Id,
+                Content = $"Đơn ứng tuyển cho yêu cầu chăm sóc \"{application.CareRequest.Title}\" đã được chấp nhận. Hai bên có thể bắt đầu trao đổi.",
+                MessageType = 3
+            }, userId);
+            await _communicationService.BroadcastPersistedMessageAsync(message.Id);
+        }
+
         await _notificationService.createNotification(
             caregiverUserId,
             isApproved ? "Đơn ứng tuyển được chấp nhận" : "Đơn ứng tuyển bị từ chối",

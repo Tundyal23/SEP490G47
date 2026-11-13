@@ -22,6 +22,7 @@ QuestPDF.Settings.License = LicenseType.Community;
 
 builder.Services.AddControllers();
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<SessionConnectionRegistry>();
 builder.Services.AddSingleton<ISystemConfigurationProvider, SystemConfigurationProvider>();
 builder.Services.Configure<AzureBlobOptions>(builder.Configuration.GetSection(AzureBlobOptions.SectionName));
 builder.Services.Configure<AzureOpenAIOptions>(builder.Configuration.GetSection(AzureOpenAIOptions.SectionName));
@@ -35,7 +36,7 @@ builder.Services.AddSingleton(_ => string.IsNullOrWhiteSpace(azureBlobConnection
 builder.Services.AddHttpClient("Nominatim", client =>
 {
     client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
-    client.Timeout = TimeSpan.FromSeconds(10);
+    client.Timeout = TimeSpan.FromSeconds(4);
 });
 builder.Services.Configure<CassoOptions>(builder.Configuration.GetSection("Casso"));
 builder.Services.Configure<PayOsOptions>(builder.Configuration.GetSection("PayOs"));
@@ -206,6 +207,10 @@ if (useLocalAvatarStorage)
     builder.Services.AddScoped<IAzureBlobStorageService, DevelopmentAvatarStorageService>();
 else
     builder.Services.AddScoped<IAzureBlobStorageService, AzureBlobStorageService>();
+if (useLocalAvatarStorage)
+    builder.Services.AddScoped<IBlogMediaStorageService, DevelopmentBlogMediaStorageService>();
+else
+    builder.Services.AddScoped<IBlogMediaStorageService, BlogMediaStorageService>();
 builder.Services.AddScoped<IAvatarUrlResolver, AvatarUrlResolver>();
 builder.Services.AddScoped<IVerificationDocumentStorageService, VerificationDocumentStorageService>();
 builder.Services.AddScoped<ICaregiverVerificationService, CaregiverVerificationService>();
@@ -221,6 +226,8 @@ builder.Services.AddScoped<IBlogCategoryService, BlogCategoryService>();
 builder.Services.AddScoped<IFaqService, FaqService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
+builder.Services.AddScoped<IPushDeviceService, PushDeviceService>();
+builder.Services.AddScoped<IPushNotificationService, FirebasePushNotificationService>();
 builder.Services.AddScoped<PasswordValidator>();
 
 
@@ -311,7 +318,16 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("RestApi", policy => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
     options.AddPolicy("SignalR", policy => policy
-        .WithOrigins(frontendOrigins)
+        .SetIsOriginAllowed(origin =>
+        {
+            if (frontendOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase))
+                return true;
+
+            if (!builder.Environment.IsDevelopment() || !Uri.TryCreate(origin, UriKind.Absolute, out var uri))
+                return false;
+
+            return uri.Host is "localhost" or "127.0.0.1";
+        })
         .AllowAnyMethod()
         .AllowAnyHeader()
         .AllowCredentials());
@@ -355,6 +371,7 @@ app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHub<CareNest_API.Hubs.ChatHub>("/hubs/chat").RequireCors("SignalR");
+app.MapHub<CareNest_API.Hubs.NotificationHub>("/hubs/notifications").RequireCors("SignalR");
 
 app.MapGet("/health/db", async (CareNestDbContext dbContext) =>
 {

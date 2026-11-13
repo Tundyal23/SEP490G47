@@ -35,6 +35,25 @@ public sealed class BookingsController(IBookingService service) : ControllerBase
         catch (InvalidOperationException exception) { return BadRequest(Fail(exception.Message)); }
     }
 
+    [HttpPost("contact-requests/{contactRequestId:guid}/hire")]
+    [Authorize(Roles = "Family")]
+    public async Task<IActionResult> CreateDirectHire(Guid contactRequestId, [FromBody] CreateDirectHireBookingRequest request)
+    {
+        try
+        {
+            var result = await service.CreateDirectHireAsync(GetCurrentUserId(), contactRequestId, request);
+            return CreatedAtAction(nameof(GetDetail), new { bookingId = result.Id }, new
+            {
+                success = true,
+                message = "Đã tạo lời mời thuê trực tiếp và Care Agreement chờ Caregiver xác nhận.",
+                data = result
+            });
+        }
+        catch (KeyNotFoundException exception) { return NotFound(Fail(exception.Message)); }
+        catch (ArgumentException exception) { return BadRequest(Fail(exception.Message)); }
+        catch (InvalidOperationException exception) { return BadRequest(Fail(exception.Message)); }
+    }
+
     [HttpGet("family")]
     [Authorize(Roles = "Family")]
     public async Task<IActionResult> GetFamilyBookings([FromQuery] BookingListQuery query)

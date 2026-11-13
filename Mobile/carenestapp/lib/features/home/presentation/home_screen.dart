@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/site_chrome.dart';
 import 'account_screens.dart';
 import 'screen/change_password_screen.dart';
 import 'screen/favorite_caregivers_screen.dart';
 import 'screen/my_packages_screen.dart';
 import 'screen/profile_screen.dart';
+import '../../reviews/presentation/family_reviews_page.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -35,20 +39,29 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF9F6F0),
-      appBar: AppBar(
-        title: const Text(
-          'CareNest Home',
-          style: TextStyle(fontWeight: FontWeight.bold),
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(
+          CareNestSiteHeader.preferredHeight(context),
         ),
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.account_circle, size: 32),
-            tooltip: 'Tài khoản',
-            onPressed: () => _showAccountMenu(context),
+        child: CareNestSiteHeader(
+          onBack: () => Navigator.of(context).maybePop(),
+          trailing: InkWell(
+            key: const ValueKey('legacy-account-trigger'),
+            onTap: () => _showAccountMenu(context),
+            borderRadius: BorderRadius.circular(999),
+            child: CircleAvatar(
+              radius: 20,
+              backgroundColor: CareNestColors.mist,
+              child: Text(
+                _avatarInitial,
+                style: const TextStyle(
+                  color: CareNestColors.forest,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
           ),
-          const SizedBox(width: 12),
-        ],
+        ),
       ),
       body: Center(
         child: Column(
@@ -104,33 +117,37 @@ class HomeScreen extends StatelessWidget {
   void _navigateToPage(BuildContext context, String title) {
     Navigator.pop(context); // Đóng Account Menu trước
 
+    if (title == 'Đánh giá của tôi') {
+      Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => const FamilyReviewsPage(),
+      ));
+      return;
+    }
+
+    if (title == 'Yêu cầu xác minh') {
+      Navigator.of(context).pushNamed('/verifications');
+      return;
+    }
+
     if (title == 'Xem hồ sơ') {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => ProfileScreen(
-            fullName: fullName,
-            email: email,
-            role: role,
-          ),
+          builder: (_) =>
+              ProfileScreen(fullName: fullName, email: email, role: role),
         ),
       );
       return;
     }
 
     if (title == 'Gói của tôi') {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => const MyPackagesScreen(),
-        ),
-      );
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const MyPackagesScreen()));
       return;
     }
 
-    if (title == 'Hộ lý yêu thích') {
+    if (title == 'Hộ lý yêu thích' || title == 'Người chăm sóc yêu thích') {
       Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => const FavoriteCaregiversScreen(),
-        ),
+        MaterialPageRoute(builder: (_) => const FavoriteCaregiversScreen()),
       );
       return;
     }
@@ -254,7 +271,8 @@ class HomeScreen extends StatelessWidget {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF006A4E).withValues(alpha: 0.15),
+                                    color: const Color(0xFF006A4E)
+                                        .withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
@@ -289,9 +307,7 @@ class HomeScreen extends StatelessWidget {
                     // Danh sách Menu theo vai trò (Gia đình hoặc Hộ lý)
                     Flexible(
                       child: SingleChildScrollView(
-                        child: Column(
-                          children: _buildRoleMenuItems(context),
-                        ),
+                        child: Column(children: _buildRoleMenuItems(context)),
                       ),
                     ),
                   ],
@@ -306,19 +322,13 @@ class HomeScreen extends StatelessWidget {
 
   void _navigateToChangePassword(BuildContext context) {
     Navigator.pop(context); // Đóng Account Menu
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const ChangePasswordScreen(),
-      ),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen()));
   }
 
   void _handleLogout(BuildContext context) {
     Navigator.pop(context);
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      '/login',
-      (route) => false,
-    );
+    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
   }
 
   List<Widget> _buildRoleMenuItems(BuildContext context) {
@@ -364,8 +374,8 @@ class HomeScreen extends StatelessWidget {
         ),
         AccountMenuItemHover(
           icon: Icons.favorite_border_rounded,
-          title: 'Hộ lý yêu thích',
-          onTap: () => _navigateToPage(context, 'Hộ lý yêu thích'),
+          title: 'Người chăm sóc yêu thích',
+          onTap: () => _navigateToPage(context, 'Người chăm sóc yêu thích'),
         ),
         AccountMenuItemHover(
           icon: Icons.badge_outlined,
@@ -373,10 +383,7 @@ class HomeScreen extends StatelessWidget {
           onTap: () => _navigateToPage(context, 'Lịch sử yêu cầu liên hệ'),
         ),
         const SizedBox(height: 12),
-        _buildLogoutItem(
-          context,
-          onTap: () => _handleLogout(context),
-        ),
+        _buildLogoutItem(context, onTap: () => _handleLogout(context)),
       ];
     } else {
       // Menu cho vai trò "Hộ lý" (Ảnh 3)
@@ -421,16 +428,14 @@ class HomeScreen extends StatelessWidget {
           title: 'Yêu cầu liên hệ đã nhận',
           onTap: () => _navigateToPage(context, 'Yêu cầu liên hệ đã nhận'),
         ),
-        AccountMenuItemHover(
-          icon: Icons.verified_user_outlined,
-          title: 'Yêu cầu xác minh',
-          onTap: () => _navigateToPage(context, 'Yêu cầu xác minh'),
-        ),
+        if (role.toLowerCase() == 'caregiver')
+          AccountMenuItemHover(
+            icon: Icons.verified_user_outlined,
+            title: 'Yêu cầu xác minh',
+            onTap: () => _navigateToPage(context, 'Yêu cầu xác minh'),
+          ),
         const SizedBox(height: 12),
-        _buildLogoutItem(
-          context,
-          onTap: () => _handleLogout(context),
-        ),
+        _buildLogoutItem(context, onTap: () => _handleLogout(context)),
       ];
     }
   }
@@ -446,7 +451,10 @@ class HomeScreen extends StatelessWidget {
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(16),
         child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 0,
+          ),
           dense: true,
           leading: Container(
             padding: const EdgeInsets.all(6),
@@ -474,7 +482,9 @@ class HomeScreen extends StatelessWidget {
             color: Color(0xFFD93838),
           ),
           onTap: onTap,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
       ),
     );
@@ -524,7 +534,10 @@ class _AccountMenuItemHoverState extends State<AccountMenuItemHover> {
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(16),
           child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 0,
+            ),
             dense: true,
             leading: Container(
               padding: const EdgeInsets.all(6),
@@ -554,7 +567,9 @@ class _AccountMenuItemHoverState extends State<AccountMenuItemHover> {
               color: _isHovered ? primaryGreen : Colors.black45,
             ),
             onTap: widget.onTap,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
           ),
         ),
       ),

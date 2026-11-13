@@ -32,8 +32,11 @@ public sealed class VerificationDocumentResponse
     public DateTime CreatedAt { get; set; }
 }
 
+public sealed record CaregiverVerificationPage(List<VerificationRequestResponse> Items, int TotalCount, int Page, int PageSize);
+
 public class VerificationRequestResponse
 {
+    public string? ReviewerName { get; set; }
     public Guid Id { get; set; }
     public VerificationRequestType RequestType { get; set; }
     public CaregiverVerificationRequestStatus Status { get; set; }

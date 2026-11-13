@@ -13,12 +13,13 @@ public sealed class VerificationDocumentStorageService : IVerificationDocumentSt
     private const string ReferencePrefix = "blob://verification-documents/";
     private const long MaxIdentityImageSize = 5 * 1024 * 1024;
     private const long MaxCertificateSize = 10 * 1024 * 1024;
-    private readonly BlobServiceClient _blobServiceClient;
+    private readonly IServiceProvider _services;
+    private BlobServiceClient Client => _services.GetRequiredService<BlobServiceClient>();
     private readonly AzureBlobOptions _options;
 
-    public VerificationDocumentStorageService(BlobServiceClient blobServiceClient, IOptions<AzureBlobOptions> options)
+    public VerificationDocumentStorageService(IServiceProvider services, IOptions<AzureBlobOptions> options)
     {
-        _blobServiceClient = blobServiceClient;
+        _services = services;
         _options = options.Value;
     }
 
@@ -31,7 +32,7 @@ public sealed class VerificationDocumentStorageService : IVerificationDocumentSt
     {
         var type = ParseDocumentType(documentType);
         var extension = ValidateFile(type, file);
-        var container = _blobServiceClient.GetBlobContainerClient(_options.VerificationDocumentContainer);
+        var container = Client.GetBlobContainerClient(_options.VerificationDocumentContainer);
         await container.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
 
         var blobName = $"{caregiverProfileId:N}/{verificationRequestId:N}/{type}/{Guid.NewGuid():N}{extension}";
@@ -63,16 +64,16 @@ public sealed class VerificationDocumentStorageService : IVerificationDocumentSt
         if (!TryGetBlobName(documentReference, out var blobName))
             return;
 
-        var container = _blobServiceClient.GetBlobContainerClient(_options.VerificationDocumentContainer);
+        var container = Client.GetBlobContainerClient(_options.VerificationDocumentContainer);
         await container.GetBlobClient(blobName).DeleteIfExistsAsync(DeleteSnapshotsOption.IncludeSnapshots, cancellationToken: cancellationToken);
     }
 
     public string? CreateReadUrl(string? documentReference)
     {
         if (!TryGetBlobName(documentReference, out var blobName))
-            return documentReference;
+            return null; // Never expose legacy public links for sensitive documents.
 
-        var blob = _blobServiceClient
+        var blob = Client
             .GetBlobContainerClient(_options.VerificationDocumentContainer)
             .GetBlobClient(blobName);
         if (!blob.CanGenerateSasUri)

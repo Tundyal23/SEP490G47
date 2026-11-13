@@ -17,17 +17,20 @@ public sealed class CareTaskService : ICareTaskService
     private readonly ICareTaskEvidenceStorageService _evidenceStorage;
     private readonly INotificationService _notificationService;
     private readonly ICommunicationService _communicationService;
+    private readonly IPushNotificationService _pushNotificationService;
 
     public CareTaskService(
         ICareTaskRepository repository,
         ICareTaskEvidenceStorageService evidenceStorage,
         INotificationService notificationService,
-        ICommunicationService communicationService)
+        ICommunicationService communicationService,
+        IPushNotificationService pushNotificationService)
     {
         _repository = repository;
         _evidenceStorage = evidenceStorage;
         _notificationService = notificationService;
         _communicationService = communicationService;
+        _pushNotificationService = pushNotificationService;
     }
 
     public async Task<List<CareTaskContractResponse>> GetFamilyContractsAsync(Guid familyUserId)
@@ -38,7 +41,14 @@ public sealed class CareTaskService : ICareTaskService
             ContractId = contract.Id,
             CaregiverUserId = contract.BookingRecord.CaregiverProfile.UserId,
             StartDate = contract.BookingRecord.StartDate,
-            EndDate = contract.BookingRecord.EndDate
+            EndDate = contract.BookingRecord.EndDate,
+            ScheduleSlots = contract.ContractScheduleSlots
+                .Where(slot => !slot.IsDeleted)
+                .Select(slot => new CareTaskContractScheduleSlotResponse
+                {
+                    DayOfWeek = slot.DayOfWeek,
+                    TimeSlot = slot.TimeSlot
+                }).ToList()
         }).ToList();
     }
 
@@ -75,7 +85,7 @@ public sealed class CareTaskService : ICareTaskService
             CreatedBy = familyUserId,
             IsDeleted = false
         };
-        var occurrences = BuildOccurrences(template, now, familyUserId);
+        var occurrences = BuildOccurrences(template, contract, now, familyUserId);
         if (occurrences.Count == 0)
             throw new InvalidOperationException("Vui lòng chọn thời gian thực hiện trong tương lai.");
         _repository.AddTemplate(template);
@@ -118,7 +128,7 @@ public sealed class CareTaskService : ICareTaskService
         template.UpdatedBy = familyUserId;
 
         var newOccurrences = request.IsActive
-            ? BuildOccurrences(template, now, familyUserId)
+            ? BuildOccurrences(template, contract, now, familyUserId)
                 .Where(candidate => !template.CareTaskOccurrences.Any(existing =>
                     !existing.IsDeleted && existing.ScheduledStartAtUtc == candidate.ScheduledStartAtUtc))
                 .ToList()
@@ -277,12 +287,17 @@ public sealed class CareTaskService : ICareTaskService
         var now = DateTime.UtcNow;
         var occurrences = await _repository.GetOccurrencesNeedingReminderAsync(now);
         foreach (var occurrence in occurrences)
+        {
             occurrence.ReminderSentAt = now;
-        var changedCount = occurrences.Count(occurrence => occurrence.UpdatedAt == now);
-        if (changedCount == 0) return 0;
+            occurrence.UpdatedAt = now;
+        }
+        if (occurrences.Count == 0) return 0;
         await _repository.SaveChangesAsync();
         foreach (var occurrence in occurrences)
         {
+            // Also protects caregivers from reminders for older templates
+            // created before contract schedule validation was introduced.
+            if (!OccurrenceFitsContract(occurrence)) continue;
             await _notificationService.createNotification(
                 occurrence.CareTaskTemplate.Contract.BookingRecord.CaregiverProfile.UserId,
                 "Bạn có nhiệm vụ chăm sóc cần thực hiện",
@@ -291,8 +306,20 @@ public sealed class CareTaskService : ICareTaskService
                 occurrence.Id,
                 "CareTaskOccurrence",
                 null);
+            await _pushNotificationService.SendToUserAsync(
+                occurrence.CareTaskTemplate.Contract.BookingRecord.CaregiverProfile.UserId,
+                new PushNotificationMessage(
+                    "Bạn có nhiệm vụ chăm sóc cần thực hiện",
+                    $"Nhiệm vụ \"{occurrence.CareTaskTemplate.Title}\" sắp đến giờ thực hiện.",
+                    new Dictionary<string, string>
+                    {
+                        ["route"] = "/notifications",
+                        ["type"] = "care_task_reminder",
+                        ["occurrenceId"] = occurrence.Id.ToString()
+                    }),
+                cancellationToken);
         }
-        return changedCount;
+        return occurrences.Count;
     }
 
     public async Task<int> UpdateOccurrenceStatusesAsync(CancellationToken cancellationToken = default)
@@ -377,6 +404,18 @@ public sealed class CareTaskService : ICareTaskService
         if (repeatPattern == CareTaskRepeatPattern.Weekly && (!daysOfWeekMask.HasValue || daysOfWeekMask.Value == 0))
             throw new InvalidOperationException("Nhiệm vụ lặp theo tuần phải chọn ít nhất một ngày.");
 
+        var eligibleDays = contract.ContractScheduleSlots
+            .Where(slot => !slot.IsDeleted && FitsTimeSlot(slot.TimeSlot, startTime, endTime))
+            .Select(slot => OccurrenceDayForSlot(slot.DayOfWeek, slot.TimeSlot, endTime))
+            .ToHashSet();
+        if (eligibleDays.Count == 0)
+            throw new InvalidOperationException("Giờ nhiệm vụ phải nằm trọn trong một ca làm việc của hợp đồng.");
+        if (!eligibleDays.Contains((int)startDate.DayOfWeek))
+            throw new InvalidOperationException("Ngày bắt đầu không có ca làm việc phù hợp trong hợp đồng.");
+        if (repeatPattern == CareTaskRepeatPattern.Weekly &&
+            Enumerable.Range(0, 7).Any(day => (daysOfWeekMask!.Value & (1 << day)) != 0 && !eligibleDays.Contains(day)))
+            throw new InvalidOperationException("Ngày lặp đã chọn không có ca làm việc phù hợp trong hợp đồng.");
+
         try
         {
             var timeZone = TimeZoneInfo.FindSystemTimeZoneById(string.IsNullOrWhiteSpace(timeZoneId) ? "SE Asia Standard Time" : timeZoneId.Trim());
@@ -389,13 +428,16 @@ public sealed class CareTaskService : ICareTaskService
         }
     }
 
-    private static List<CareTaskOccurrence> BuildOccurrences(CareTaskTemplate template, DateTime nowUtc, Guid userId)
+    private static List<CareTaskOccurrence> BuildOccurrences(CareTaskTemplate template, Contract contract, DateTime nowUtc, Guid userId)
     {
         var timeZone = TimeZoneInfo.FindSystemTimeZoneById(template.TimeZoneId);
         var occurrences = new List<CareTaskOccurrence>();
         for (var date = template.StartDate; date <= template.EndDate; date = date.AddDays(1))
         {
-            if (!ShouldCreateOccurrence(template, date)) continue;
+            if (!ShouldCreateOccurrence(template, date) ||
+                !contract.ContractScheduleSlots.Any(slot => !slot.IsDeleted &&
+                    OccurrenceDayForSlot(slot.DayOfWeek, slot.TimeSlot, template.ScheduledEndTime!.Value) == (int)date.DayOfWeek &&
+                    FitsTimeSlot(slot.TimeSlot, template.ScheduledStartTime, template.ScheduledEndTime!.Value))) continue;
             var startUtc = ToUtc(date, template.ScheduledStartTime, timeZone);
             if (startUtc <= nowUtc) continue;
             occurrences.Add(new CareTaskOccurrence
@@ -422,6 +464,35 @@ public sealed class CareTaskService : ICareTaskService
             _ => false
         };
 
+    private static bool FitsTimeSlot(int slot, TimeOnly start, TimeOnly end) => slot switch
+    {
+        0 => start >= new TimeOnly(6, 0) && end <= new TimeOnly(12, 0),
+        1 => start >= new TimeOnly(12, 0) && end <= new TimeOnly(18, 0),
+        2 => start >= new TimeOnly(18, 0) && end <= new TimeOnly(22, 0),
+        3 => (start >= new TimeOnly(22, 0) && end > start) ||
+             (start >= TimeOnly.MinValue && end <= new TimeOnly(6, 0)),
+        _ => false
+    };
+
+    private static int OccurrenceDayForSlot(int contractDay, int slot, TimeOnly end) =>
+        slot == 3 && end <= new TimeOnly(6, 0)
+            ? (contractDay + 1) % 7
+            : contractDay;
+
+    private static bool OccurrenceFitsContract(CareTaskOccurrence occurrence)
+    {
+        var template = occurrence.CareTaskTemplate;
+        var booking = template.Contract.BookingRecord;
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(template.TimeZoneId);
+        var local = TimeZoneInfo.ConvertTimeFromUtc(occurrence.ScheduledStartAtUtc, zone);
+        var date = DateOnly.FromDateTime(local);
+        return date >= booking.StartDate &&
+            (!booking.EndDate.HasValue || date <= booking.EndDate.Value) &&
+            template.Contract.ContractScheduleSlots.Any(slot => !slot.IsDeleted &&
+                OccurrenceDayForSlot(slot.DayOfWeek, slot.TimeSlot, template.ScheduledEndTime!.Value) == (int)date.DayOfWeek &&
+                FitsTimeSlot(slot.TimeSlot, template.ScheduledStartTime, template.ScheduledEndTime!.Value));
+    }
+
     private static DateTime ToUtc(DateOnly date, TimeOnly time, TimeZoneInfo timeZone) =>
         TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(date.ToDateTime(time), DateTimeKind.Unspecified), timeZone);
 
@@ -439,10 +510,14 @@ public sealed class CareTaskService : ICareTaskService
         ElderProfileId = occurrence.CareTaskTemplate.ElderProfileId,
         Title = occurrence.CareTaskTemplate.Title,
         Description = occurrence.CareTaskTemplate.Description,
-        ScheduledStartAtUtc = occurrence.ScheduledStartAtUtc,
-        ScheduledEndAtUtc = occurrence.ScheduledEndAtUtc,
+        ScheduledStartAtUtc = DateTime.SpecifyKind(occurrence.ScheduledStartAtUtc, DateTimeKind.Utc),
+        ScheduledEndAtUtc = occurrence.ScheduledEndAtUtc is { } scheduledEnd
+            ? DateTime.SpecifyKind(scheduledEnd, DateTimeKind.Utc)
+            : null,
         Status = (CareTaskOccurrenceStatus)occurrence.Status,
-        CompletedAt = occurrence.CompletedAt,
+        CompletedAt = occurrence.CompletedAt is { } completedAt
+            ? DateTime.SpecifyKind(completedAt, DateTimeKind.Utc)
+            : null,
         CompletionNote = occurrence.CompletionNote,
         Evidences = occurrence.CareTaskEvidences.Where(evidence => !evidence.IsDeleted).OrderBy(evidence => evidence.UploadedAt)
             .Select(MapEvidence).ToList()

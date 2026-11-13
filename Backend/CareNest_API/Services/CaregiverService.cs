@@ -144,7 +144,7 @@ namespace CareNest_API.Services;
             FeaturedBadge = entitlement.Benefits.FeaturedBadge,
             SearchPriority = entitlement.Benefits.SearchPriority,
             VerificationStatus = caregiver.VerificationStatus,
-            VerificationStatusLabel = EnumDisplayHelper.GetDisplayName(verificationStatus),
+            VerificationStatusLabel = GetVerificationStatusLabel(verificationStatus),
             EducationLevel = caregiver.EducationLevel,
             EducationLevelLabel = educationLevel.HasValue ? EnumDisplayHelper.GetDisplayName(educationLevel.Value) : null,
             Skills = caregiver.CaregiverSkills
@@ -214,6 +214,15 @@ namespace CareNest_API.Services;
             ProficiencyLevelLabel = proficiency.HasValue ? EnumDisplayHelper.GetDisplayName(proficiency.Value) : null
         };
     }
+
+    private static string GetVerificationStatusLabel(VerificationStatus status) => status switch
+    {
+        VerificationStatus.NotSubmitted => "Chưa xác minh",
+        VerificationStatus.Pending => "Đang chờ xác minh",
+        VerificationStatus.Approved => "Đã xác minh",
+        VerificationStatus.Rejected => "Bị từ chối xác minh",
+        _ => "Chưa xác minh"
+    };
 
 
     private static int? CalculateAge(DateOnly? dateOfBirth)

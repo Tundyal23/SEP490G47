@@ -1,6 +1,10 @@
+import 'dart:convert';
+
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../blog/presentation/widgets/blog_html_content.dart';
 import '../data/moderator_content_service.dart';
 import '../models/moderator_content_models.dart';
 import 'widgets/moderator_widgets.dart';
@@ -1018,6 +1022,7 @@ class _BlogEditorPage extends StatefulWidget {
 
 class _BlogEditorPageState extends State<_BlogEditorPage> {
   final _formKey = GlobalKey<FormState>();
+  final _contentFocusNode = FocusNode();
   late final TextEditingController _title;
   late final TextEditingController _slug;
   late final TextEditingController _summary;
@@ -1027,7 +1032,9 @@ class _BlogEditorPageState extends State<_BlogEditorPage> {
   String? _categoryId;
   bool _slugEdited = false;
   bool _saving = false;
+  bool _uploadingImage = false;
   String? _error;
+  String? _imageUploadError;
 
   bool get _editing => widget.item != null;
 
@@ -1058,7 +1065,113 @@ class _BlogEditorPageState extends State<_BlogEditorPage> {
     _summary.dispose();
     _content.dispose();
     _thumbnail.dispose();
+    _contentFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickAndInsertImage() async {
+    final selection = _content.selection;
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(
+          label: 'Ảnh bài viết',
+          extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'],
+        ),
+      ],
+    );
+    if (file == null || !mounted) return;
+
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    if (bytes.length > 10 * 1024 * 1024) {
+      setState(() => _imageUploadError = 'Ảnh blog không được vượt quá 10 MB.');
+      return;
+    }
+
+    setState(() {
+      _uploadingImage = true;
+      _imageUploadError = null;
+    });
+    try {
+      final imageUrl = await widget.service.uploadBlogImage(
+        bytes: bytes,
+        filename: file.name,
+        mimeType: _imageMimeType(file),
+      );
+      if (!mounted) return;
+      _insertImageAtSelection(imageUrl, file.name, selection);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã tải ảnh lên và chèn vào bài viết.')),
+      );
+    } on ModeratorApiException catch (error) {
+      if (mounted) setState(() => _imageUploadError = error.message);
+    } finally {
+      if (mounted) setState(() => _uploadingImage = false);
+    }
+  }
+
+  void _insertImageAtSelection(
+    String imageUrl,
+    String filename,
+    TextSelection selection,
+  ) {
+    final escapedUrl = HtmlEscape(HtmlEscapeMode.attribute).convert(imageUrl);
+    final escapedName = HtmlEscape(HtmlEscapeMode.attribute).convert(filename);
+    _insertAtSelection(
+      '<p><img src="$escapedUrl" alt="$escapedName" /></p>',
+      selection,
+    );
+  }
+
+  void _wrapSelection(
+    String openingTag,
+    String closingTag,
+    String placeholder,
+  ) {
+    final selection = _content.selection;
+    final text = _selectedText(selection);
+    _insertAtSelection(
+      '$openingTag${text.isEmpty ? placeholder : text}$closingTag',
+      selection,
+    );
+  }
+
+  String _selectedText(TextSelection selection) {
+    final content = _content.text;
+    if (!selection.isValid || selection.isCollapsed) return '';
+    final start = selection.start.clamp(0, content.length).toInt();
+    final end = selection.end.clamp(start, content.length).toInt();
+    return content.substring(start, end);
+  }
+
+  void _insertAtSelection(String insertion, TextSelection selection) {
+    final value = _content.value;
+    final start = selection.isValid
+        ? selection.start.clamp(0, value.text.length).toInt()
+        : value.text.length;
+    final end = selection.isValid
+        ? selection.end.clamp(start, value.text.length).toInt()
+        : value.text.length;
+    final text =
+        '${value.text.substring(0, start)}$insertion${value.text.substring(end)}';
+    _content.value = value.copyWith(
+      text: text,
+      selection: TextSelection.collapsed(offset: start + insertion.length),
+      composing: TextRange.empty,
+    );
+    _contentFocusNode.requestFocus();
+    setState(() {});
+  }
+
+  String _imageMimeType(XFile file) {
+    final declared = file.mimeType?.toLowerCase();
+    if (declared != null && declared.startsWith('image/')) return declared;
+
+    final filename = file.name.toLowerCase();
+    if (filename.endsWith('.png')) return 'image/png';
+    if (filename.endsWith('.webp')) return 'image/webp';
+    if (filename.endsWith('.gif')) return 'image/gif';
+    return 'image/jpeg';
   }
 
   Future<void> _save() async {
@@ -1178,7 +1291,7 @@ class _BlogEditorPageState extends State<_BlogEditorPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Row(
+                        Row(
                           children: [
                             Expanded(
                               child: _BlogPanelHeading(
@@ -1187,7 +1300,7 @@ class _BlogEditorPageState extends State<_BlogEditorPage> {
                               ),
                             ),
                             Text(
-                              'Hỗ trợ nội dung dài và liên kết hình ảnh',
+                              'Soạn HTML và chèn ảnh trực tiếp',
                               style: TextStyle(
                                 color: CareNestColors.muted,
                                 fontSize: 11,
@@ -1195,9 +1308,34 @@ class _BlogEditorPageState extends State<_BlogEditorPage> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 14),
+                        _BlogContentToolbar(
+                          uploadingImage: _uploadingImage,
+                          onInsertImage: _pickAndInsertImage,
+                          onBold: () => _wrapSelection(
+                            '<strong>',
+                            '</strong>',
+                            'Chữ đậm',
+                          ),
+                          onItalic: () =>
+                              _wrapSelection('<em>', '</em>', 'Chữ nghiêng'),
+                          onHeading: () =>
+                              _wrapSelection('<h2>', '</h2>', 'Tiêu đề'),
+                          onQuote: () => _wrapSelection(
+                            '<blockquote>',
+                            '</blockquote>',
+                            'Trích dẫn',
+                          ),
+                          onList: () => _wrapSelection(
+                            '<ul><li>',
+                            '</li></ul>',
+                            'Nội dung danh sách',
+                          ),
+                        ),
+                        const SizedBox(height: 14),
                         TextFormField(
                           controller: _content,
+                          focusNode: _contentFocusNode,
                           minLines: 15,
                           maxLines: 24,
                           onChanged: (_) => setState(() {}),
@@ -1209,6 +1347,16 @@ class _BlogEditorPageState extends State<_BlogEditorPage> {
                             'Nội dung bài viết không được để trống.',
                           ),
                         ),
+                        if (_imageUploadError != null) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            _imageUploadError!,
+                            style: const TextStyle(
+                              color: CareNestColors.danger,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         Container(
                           decoration: BoxDecoration(
@@ -1241,20 +1389,18 @@ class _BlogEditorPageState extends State<_BlogEditorPage> {
                                 ),
                                 child: Padding(
                                   padding: const EdgeInsets.all(16),
-                                  child: Text(
-                                    _content.text.trim().isEmpty
-                                        ? 'Bản xem trước của bài viết sẽ hiển thị tại đây.'
-                                        : _content.text.trim(),
-                                    style: TextStyle(
-                                      color: _content.text.trim().isEmpty
-                                          ? CareNestColors.muted
-                                          : CareNestColors.ink,
-                                      height: 1.6,
-                                      fontStyle: _content.text.trim().isEmpty
-                                          ? FontStyle.italic
-                                          : FontStyle.normal,
-                                    ),
-                                  ),
+                                  child: _content.text.trim().isEmpty
+                                      ? const Text(
+                                          'Bản xem trước của bài viết sẽ hiển thị tại đây.',
+                                          style: TextStyle(
+                                            color: CareNestColors.muted,
+                                            height: 1.6,
+                                            fontStyle: FontStyle.italic,
+                                          ),
+                                        )
+                                      : BlogHtmlContent(
+                                          html: _content.text.trim(),
+                                        ),
                                 ),
                               ),
                             ],
@@ -1451,6 +1597,100 @@ class _BlogEditorPageState extends State<_BlogEditorPage> {
 
   String? Function(String?) _required(String message) =>
       (value) => value == null || value.trim().isEmpty ? message : null;
+}
+
+class _BlogContentToolbar extends StatelessWidget {
+  const _BlogContentToolbar({
+    required this.uploadingImage,
+    required this.onInsertImage,
+    required this.onBold,
+    required this.onItalic,
+    required this.onHeading,
+    required this.onQuote,
+    required this.onList,
+  });
+
+  final bool uploadingImage;
+  final VoidCallback onInsertImage;
+  final VoidCallback onBold;
+  final VoidCallback onItalic;
+  final VoidCallback onHeading;
+  final VoidCallback onQuote;
+  final VoidCallback onList;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      _BlogToolbarIconButton(
+        tooltip: 'In đậm',
+        icon: Icons.format_bold_rounded,
+        onPressed: onBold,
+      ),
+      _BlogToolbarIconButton(
+        tooltip: 'In nghiêng',
+        icon: Icons.format_italic_rounded,
+        onPressed: onItalic,
+      ),
+      _BlogToolbarIconButton(
+        tooltip: 'Tiêu đề',
+        icon: Icons.title_rounded,
+        onPressed: onHeading,
+      ),
+      _BlogToolbarIconButton(
+        tooltip: 'Danh sách',
+        icon: Icons.format_list_bulleted_rounded,
+        onPressed: onList,
+      ),
+      _BlogToolbarIconButton(
+        tooltip: 'Trích dẫn',
+        icon: Icons.format_quote_rounded,
+        onPressed: onQuote,
+      ),
+      const SizedBox(width: 4),
+      FilledButton.icon(
+        onPressed: uploadingImage ? null : onInsertImage,
+        icon: uploadingImage
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : const Icon(Icons.image_outlined, size: 19),
+        label: Text(uploadingImage ? 'Đang tải ảnh...' : 'Chèn ảnh'),
+      ),
+    ],
+  );
+}
+
+class _BlogToolbarIconButton extends StatelessWidget {
+  const _BlogToolbarIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(40, 40),
+        padding: EdgeInsets.zero,
+      ),
+      child: Icon(icon, size: 20),
+    ),
+  );
 }
 
 class _BlogEditorHeader extends StatelessWidget {

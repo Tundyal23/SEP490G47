@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/carenest_account_trigger.dart';
+import '../../../shared/widgets/site_chrome.dart';
+import 'widgets/blog_html_content.dart';
 import '../../../shared/widgets/carenest_brand.dart';
 import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
@@ -103,13 +105,7 @@ class _BlogPageState extends State<BlogPage> {
   }
 
   void _openJobs() {
-    final user = widget.user;
-    if (user == null) {
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const LoginScreen()));
-      return;
-    }
-    Navigator.of(context).pushReplacementNamed('/jobs', arguments: user);
+    Navigator.of(context).pushReplacementNamed('/jobs', arguments: widget.user);
   }
 
   void _openCaregivers() {
@@ -159,6 +155,7 @@ class _BlogPageState extends State<BlogPage> {
                       ),
                     ),
                     SliverToBoxAdapter(child: _buildContent()),
+                    const SliverToBoxAdapter(child: CareNestSiteFooter()),
                   ],
                 ),
               ),
@@ -331,19 +328,9 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
                 (_) => false,
                 arguments: widget.user,
               ),
-              onJobs: () {
-                final user = widget.user;
-                if (user == null) {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const LoginScreen(),
-                    ),
-                  );
-                  return;
-                }
-                Navigator.of(context)
-                    .pushReplacementNamed('/jobs', arguments: user);
-              },
+              onJobs: () =>
+                  Navigator.of(context)
+                      .pushReplacementNamed('/jobs', arguments: widget.user),
               onCaregivers: () => Navigator.of(context)
                   .pushReplacementNamed('/caregivers', arguments: widget.user),
               onFaq: () =>
@@ -409,7 +396,9 @@ class _BlogHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 76,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.sizeOf(context).width < 980 ? 12 : 24,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         border: const Border(bottom: BorderSide(color: CareNestColors.border)),
@@ -433,8 +422,43 @@ class _BlogHeader extends StatelessWidget {
                   tooltip: 'Quay lại',
                 ),
                 const SizedBox(width: 5),
-                const CareNestBrand(compact: true),
+                CareNestBrand(
+                  compact: true,
+                  showName: constraints.maxWidth >= 600,
+                ),
                 const Spacer(),
+                PopupMenuButton<String>(
+                  tooltip: 'Mở menu',
+                  icon: const Icon(Icons.menu_rounded),
+                  onSelected: (destination) {
+                    switch (destination) {
+                      case 'home':
+                        onHome();
+                        return;
+                      case 'jobs':
+                        onJobs();
+                        return;
+                      case 'caregivers':
+                        onCaregivers();
+                        return;
+                      case 'blog':
+                        return;
+                      case 'faq':
+                        onFaq();
+                        return;
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'home', child: Text('Trang chủ')),
+                    PopupMenuItem(value: 'jobs', child: Text('Tìm công việc')),
+                    PopupMenuItem(
+                      value: 'caregivers',
+                      child: Text('Tìm người chăm sóc'),
+                    ),
+                    PopupMenuItem(value: 'blog', child: Text('Blog')),
+                    PopupMenuItem(value: 'faq', child: Text('Hỏi đáp')),
+                  ],
+                ),
                 if (user == null)
                   IconButton(
                     onPressed: () => Navigator.of(context).push(
@@ -638,7 +662,7 @@ class _BlogHero extends StatelessWidget {
                     onPressed: onSearch,
                     style: FilledButton.styleFrom(
                       backgroundColor: CareNestColors.forest,
-                      minimumSize: const Size(70, 52),
+                      minimumSize: const Size(70, 48),
                     ),
                     child: const Text('Tìm'),
                   ),
@@ -851,8 +875,10 @@ class _BlogResultBar extends StatelessWidget {
             fontWeight: FontWeight.w800,
           ),
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             const Text(
               'Sắp xếp: ',
@@ -1109,99 +1135,75 @@ class _BlogArticle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final images = _imageUrls(blog.content);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(18, 30, 18, 70),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _BreadcrumbLink(
-                      label: 'Trang chủ',
-                      onTap: () =>
-                          Navigator.of(context)
-                              .pushNamedAndRemoveUntil('/', (_) => false),
-                    ),
-                    const _BreadcrumbArrow(),
-                    _BreadcrumbLink(
-                      label: 'Blog',
-                      onTap: () =>
-                          Navigator.of(context).pushReplacementNamed('/blog'),
-                    ),
-                    if (blog.categoryName != null) ...[
-                      const _BreadcrumbArrow(),
-                      Text(
-                        blog.categoryName!,
-                        style: const TextStyle(
-                          color: CareNestColors.muted,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                    const _BreadcrumbArrow(),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 300),
-                      child: Text(
-                        blog.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: CareNestColors.ink,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 28),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final desktop = constraints.maxWidth >= 900;
-                  final article = _BlogArticleCard(blog: blog, images: images);
-                  final relatedPanel = _RelatedBlogs(
-                    blogs: related,
-                    onOpen: onOpenRelated,
-                  );
-                  if (!desktop) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Column(
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1180),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
                       children: [
-                        article,
-                        const SizedBox(height: 20),
-                        TextButton.icon(
-                          onPressed: () =>
+                        _BreadcrumbLink(
+                          label: 'Trang chủ',
+                          onTap: () =>
+                              Navigator.of(context)
+                                  .pushNamedAndRemoveUntil('/', (_) => false),
+                        ),
+                        const _BreadcrumbArrow(),
+                        _BreadcrumbLink(
+                          label: 'Blog',
+                          onTap: () =>
                               Navigator.of(context)
                                   .pushReplacementNamed('/blog'),
-                          icon: const Icon(Icons.arrow_back_rounded),
-                          label: const Text('Quay lại danh sách bài viết'),
-                          style: TextButton.styleFrom(
-                            alignment: Alignment.centerLeft,
+                        ),
+                        if (blog.categoryName != null) ...[
+                          const _BreadcrumbArrow(),
+                          Text(
+                            blog.categoryName!,
+                            style: const TextStyle(
+                              color: CareNestColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                        const _BreadcrumbArrow(),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 300),
+                          child: Text(
+                            blog.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: CareNestColors.ink,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                        if (related.isNotEmpty) ...[
-                          const SizedBox(height: 24),
-                          relatedPanel,
-                        ],
                       ],
-                    );
-                  }
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final desktop = constraints.maxWidth >= 900;
+                      final article = _BlogArticleCard(blog: blog);
+                      final relatedPanel = _RelatedBlogs(
+                        blogs: related,
+                        onOpen: onOpenRelated,
+                      );
+                      if (!desktop) {
+                        return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             article,
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 20),
                             TextButton.icon(
                               onPressed: () =>
                                   Navigator.of(context)
@@ -1212,28 +1214,59 @@ class _BlogArticle extends StatelessWidget {
                                 alignment: Alignment.centerLeft,
                               ),
                             ),
+                            if (related.isNotEmpty) ...[
+                              const SizedBox(height: 24),
+                              relatedPanel,
+                            ],
                           ],
-                        ),
-                      ),
-                      const SizedBox(width: 38),
-                      SizedBox(width: 300, child: relatedPanel),
-                    ],
-                  );
-                },
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                article,
+                                const SizedBox(height: 14),
+                                TextButton.icon(
+                                  onPressed: () =>
+                                      Navigator.of(context)
+                                          .pushReplacementNamed('/blog'),
+                                  icon: const Icon(Icons.arrow_back_rounded),
+                                  label: const Text(
+                                    'Quay lại danh sách bài viết',
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    alignment: Alignment.centerLeft,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 38),
+                          SizedBox(width: 300, child: relatedPanel),
+                        ],
+                      );
+                    },
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: 32),
+          const CareNestSiteFooter(),
+        ],
       ),
     );
   }
 }
 
 class _BlogArticleCard extends StatelessWidget {
-  const _BlogArticleCard({required this.blog, required this.images});
+  const _BlogArticleCard({required this.blog});
 
   final PublicBlog blog;
-  final List<String> images;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -1321,25 +1354,7 @@ class _BlogArticleCard extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 27),
-              Text(
-                _plainText(blog.content),
-                style: const TextStyle(
-                  color: CareNestColors.ink,
-                  fontSize: 15,
-                  height: 1.75,
-                ),
-              ),
-              for (final image in images) ...[
-                const SizedBox(height: 20),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.network(
-                    image,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
-                ),
-              ],
+              BlogHtmlContent(html: blog.content),
               const SizedBox(height: 30),
               const Divider(color: CareNestColors.border),
               const SizedBox(height: 20),
@@ -1658,17 +1673,4 @@ String _plainText(String html) {
       .replaceAll(RegExp(r'[ \t]+'), ' ')
       .replaceAll(RegExp(r'\n\s*\n\s*\n+'), '\n\n')
       .trim();
-}
-
-List<String> _imageUrls(String html) {
-  final expression = RegExp(
-    r'''<img[^>]+src\s*=\s*["']([^"']+)["']''',
-    caseSensitive: false,
-  );
-  return expression
-      .allMatches(html)
-      .map((match) => match.group(1))
-      .whereType<String>()
-      .toSet()
-      .toList(growable: false);
 }

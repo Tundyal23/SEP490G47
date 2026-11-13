@@ -52,6 +52,10 @@ public sealed class CaregiverCareRequestScheduleResponse
 public class CaregiverCareRequestDiscoveryItemResponse
 {
     public Guid Id { get; set; }
+    public Guid? PosterUserId { get; set; }
+    public string? PosterName { get; set; }
+    public string? PosterAvatarUrl { get; set; }
+    public string? PosterDescription { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public int CareType { get; set; }

@@ -14,9 +14,15 @@ public interface ICareApplicationRepository
     Task<CareApplication?> GetExistingApplicationAsync(Guid careRequestId, Guid caregiverProfileId);
     Task<int> CountMonthlyApplicationsAsync(Guid caregiverProfileId, DateTime startOfMonth);
     void AddApplication(CareApplication application);
-    Task<(List<CareApplication> Items, int Total)> GetPagedApplicationsForCaregiverAsync(Guid caregiverProfileId, int skip, int take);
+    Task<(List<CareApplication> Items, int Total)> GetPagedApplicationsForCaregiverAsync(
+        Guid caregiverProfileId,
+        int? status,
+        string? search,
+        int skip,
+        int take);
     Task<CareApplication?> GetApplicationForWithdrawAsync(Guid applicationId, Guid caregiverProfileId);
     Task<CareApplication?> GetApplicationForReviewAsync(Guid applicationId);
     Task<List<CareApplication>> GetApplicationsByCareRequestAsync(Guid careRequestId, int? status);
+    Task<bool> HasApprovedApplicationForFamilyAsync(Guid familyProfileId, Guid caregiverUserId);
     Task SaveChangesAsync();
 }

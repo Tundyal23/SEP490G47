@@ -25,7 +25,9 @@ public sealed class ManagerAccountService(
             throw new ArgumentException("Trạng thái lọc không hợp lệ.");
         var page = Math.Max(1, query.Page);
         var pageSize = Math.Clamp(query.PageSize, 1, 100);
-        var users = db.Users.AsNoTracking().Where(user => !user.IsDeleted);
+        var users = db.Users.AsNoTracking();
+        if (!query.IncludeDeleted)
+            users = users.Where(user => !user.IsDeleted);
         if (role != null)
             users = users.Where(user => user.UserRoles.Any(link =>
                 !link.IsDeleted && !link.Role.IsDeleted && link.Role.Name == role));
@@ -136,6 +138,7 @@ public sealed class ManagerAccountService(
         if (oldRoles.Count == 1 && oldRoles[0] == roleName)
             throw new InvalidOperationException("Tài khoản đã có vai trò này.");
         await EnsureManagerSurvivesAsync(user);
+        await EnsureAdminSurvivesAsync(user);
         var role = await FindRoleAsync(roleName);
         var now = DateTime.UtcNow;
         foreach (var link in user.UserRoles.Where(link => !link.IsDeleted))
@@ -189,7 +192,10 @@ public sealed class ManagerAccountService(
             user.EmailConfirmed = true;
         }
         if (request.Status == (int)UserStatus.Inactive)
+        {
             await EnsureManagerSurvivesAsync(user);
+            await EnsureAdminSurvivesAsync(user);
+        }
 
         user.Status = request.Status;
         user.UpdatedAt = DateTime.UtcNow;
@@ -209,6 +215,7 @@ public sealed class ManagerAccountService(
         var user = await FindAsync(userId) ?? throw new KeyNotFoundException("Không tìm thấy tài khoản.");
         if (user.IsDeleted) throw new InvalidOperationException("Tài khoản đã bị xóa.");
         await EnsureManagerSurvivesAsync(user);
+        await EnsureAdminSurvivesAsync(user);
         var old = new { user.IsDeleted, user.Status };
         user.IsDeleted = true;
         user.Status = (int)UserStatus.Inactive;
@@ -271,6 +278,17 @@ public sealed class ManagerAccountService(
             candidate.Status == (int)UserStatus.Active && candidate.UserRoles.Any(link =>
                 !link.IsDeleted && !link.Role.IsDeleted && link.Role.Name == SystemRoles.Manager));
         if (count <= 1) throw new InvalidOperationException("Không thể bỏ Manager đang hoạt động cuối cùng.");
+    }
+
+    private async Task EnsureAdminSurvivesAsync(User user)
+    {
+        if (user.Status != (int)UserStatus.Active || user.IsDeleted || !ActiveRoles(user).Contains(SystemRoles.Admin))
+            return;
+
+        var count = await db.Users.CountAsync(candidate => !candidate.IsDeleted &&
+            candidate.Status == (int)UserStatus.Active && candidate.UserRoles.Any(link =>
+                !link.IsDeleted && !link.Role.IsDeleted && link.Role.Name == SystemRoles.Admin));
+        if (count <= 1) throw new InvalidOperationException("Không thể thay đổi Admin đang hoạt động cuối cùng.");
     }
 
     private static List<string> ActiveRoles(User user) => user.UserRoles

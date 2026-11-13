@@ -2509,6 +2509,17 @@ namespace CareNest_API.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int>("PaymentProvider")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -2526,12 +2537,19 @@ namespace CareNest_API.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex(new[] { "PaymentProvider", "Status", "CompletedAt" }, "IX_Transactions_FinanceReport")
+                        .HasFilter("([IsDeleted]=(0))");
+
                     b.HasIndex(new[] { "Status" }, "IX_Transactions_Status")
                         .HasFilter("([IsDeleted]=(0))");
 
                     b.HasIndex(new[] { "UserId", "CreatedAt" }, "IX_Transactions_UserId_CreatedAt")
                         .IsDescending(false, true)
                         .HasFilter("([IsDeleted]=(0))");
+
+                    b.HasIndex(new[] { "PaymentGatewayTransactionId" }, "UX_Transactions_PaymentGatewayTransactionId")
+                        .IsUnique()
+                        .HasFilter("([PaymentGatewayTransactionId] IS NOT NULL AND [IsDeleted]=(0))");
 
                     b.ToTable("Transactions");
                 });
@@ -2665,6 +2683,63 @@ namespace CareNest_API.Data.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("CareNest_API.Models.UserPushDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("(newid())");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(getutcdate())");
+
+                    b.Property<DateTime?>("DeactivatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(getutcdate())");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .IsFixedLength()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "UserId", "IsActive" }, "IX_UserPushDevices_UserId_IsActive")
+                        .HasFilter("([IsDeleted]=(0))");
+
+                    b.HasIndex(new[] { "TokenHash" }, "UQ_UserPushDevices_TokenHash")
+                        .IsUnique()
+                        .HasFilter("([IsDeleted]=(0))");
+
+                    b.ToTable("UserPushDevices");
+                });
+
             modelBuilder.Entity("CareNest_API.Models.UserRole", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2698,6 +2773,10 @@ namespace CareNest_API.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex(new[] { "RoleId" }, "IX_UserRoles_RoleId");
+
+                    b.HasIndex(new[] { "UserId" }, "UQ_UserRoles_OneActiveRole")
+                        .IsUnique()
+                        .HasFilter("([IsDeleted]=(0))");
 
                     b.HasIndex(new[] { "UserId", "RoleId" }, "UQ_UserRoles_UserId_RoleId")
                         .IsUnique()
@@ -2756,12 +2835,14 @@ namespace CareNest_API.Data.Migrations
                     b.HasIndex(new[] { "EndDate" }, "IX_UserSubscriptions_EndDate")
                         .HasFilter("([IsDeleted]=(0))");
 
-                    b.HasIndex(new[] { "PaymentTransactionId" }, "IX_UserSubscriptions_PaymentTransactionId");
-
                     b.HasIndex(new[] { "SubscriptionPlanId" }, "IX_UserSubscriptions_SubscriptionPlanId");
 
                     b.HasIndex(new[] { "UserId", "Status" }, "IX_UserSubscriptions_UserId_Status")
                         .HasFilter("([IsDeleted]=(0))");
+
+                    b.HasIndex(new[] { "PaymentTransactionId" }, "UX_UserSubscriptions_PaymentTransactionId")
+                        .IsUnique()
+                        .HasFilter("([PaymentTransactionId] IS NOT NULL AND [IsDeleted]=(0))");
 
                     b.ToTable("UserSubscriptions");
                 });
@@ -3516,6 +3597,18 @@ namespace CareNest_API.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CareNest_API.Models.UserPushDevice", b =>
+                {
+                    b.HasOne("CareNest_API.Models.User", "User")
+                        .WithMany("UserPushDevices")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_UserPushDevices_Users");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("CareNest_API.Models.UserRole", b =>
                 {
                     b.HasOne("CareNest_API.Models.Role", "Role")
@@ -3770,6 +3863,8 @@ namespace CareNest_API.Data.Migrations
                     b.Navigation("ReviewReviewerUsers");
 
                     b.Navigation("Transactions");
+
+                    b.Navigation("UserPushDevices");
 
                     b.Navigation("UserRoles");
 

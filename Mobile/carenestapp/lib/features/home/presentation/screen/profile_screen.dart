@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../data/profile_service.dart';
-import '../../../auth/presentation/family_register_screen.dart';
-import '../../../auth/presentation/caregiver_register_screen.dart';
+import '../../../profile/data/profile_service.dart' as profile_data;
+import '../../../profile/models/caregiver_onboarding.dart';
+import '../../../profile/presentation/profile_edit_screen.dart';
+import '../../../profile/presentation/elder_management_dialog.dart';
+import '../../../../shared/widgets/carenest_account_trigger.dart';
+import '../../../../shared/widgets/site_chrome.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -14,6 +18,9 @@ class ProfileScreen extends StatefulWidget {
     this.initialProfileData,
     this.initialElders = const [],
     this.readOnly = false,
+    this.onContact,
+    this.onMessage,
+    this.headerAction,
   });
 
   final String fullName;
@@ -23,6 +30,9 @@ class ProfileScreen extends StatefulWidget {
   final Map<String, dynamic>? initialProfileData;
   final List<Map<String, dynamic>> initialElders;
   final bool readOnly;
+  final Future<void> Function()? onContact;
+  final Future<void> Function()? onMessage;
+  final Widget? headerAction;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -35,6 +45,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Map<String, dynamic>? _profileData;
   List<Map<String, dynamic>> _elders = [];
+  List<Map<String, dynamic>> _reviews = [];
+  int _reviewPage = 0;
+  int _reviewTotal = 0;
+  bool _loadingMoreReviews = false;
 
   // Màu sắc chủ đạo chuẩn CareNest (Trắng - Xanh)
   static const Color _primaryGreen = Color(0xFF006A4E);
@@ -57,6 +71,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           .map((elder) => Map<String, dynamic>.from(elder))
           .toList(growable: false);
       _isLoading = false;
+      if (widget.readOnly) {
+        _loadInitialPublicProfileDetails();
+      }
     } else {
       _fetchProfileData();
     }
@@ -74,11 +91,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!_isCaregiver) {
         elders = await _profileService.getElders();
       }
+      final reviews = _isCaregiver
+          ? await _getCaregiverReviews(profile)
+          : const <Map<String, dynamic>>[];
 
       if (!mounted) return;
       setState(() {
         _profileData = profile;
         _elders = elders;
+        _reviews = reviews;
         _isLoading = false;
       });
     } catch (e) {
@@ -87,6 +108,69 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _isLoading = false;
         _errorMessage = 'Không thể tải dữ liệu hồ sơ: $e';
       });
+    }
+  }
+
+  Future<void> _loadInitialPublicProfileDetails() async {
+    final initialProfile = _profileData;
+    if (initialProfile == null) return;
+
+    final userId = initialProfile['userId']?.toString() ?? '';
+    if (userId.isEmpty) return;
+
+    final publicProfile = await _profileService.getPublicProfile(userId);
+    final profile = publicProfile ?? initialProfile;
+    final reviews = _isCaregiver
+        ? await _getCaregiverReviews(profile)
+        : const <Map<String, dynamic>>[];
+
+    if (!mounted) return;
+    setState(() {
+      _profileData = profile;
+      _reviews = reviews;
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> _getCaregiverReviews(
+    Map<String, dynamic>? profile,
+  ) async {
+    final caregiverProfileId = profile?['caregiverProfileId']?.toString() ?? '';
+    if (caregiverProfileId.isEmpty) return const [];
+
+    final data = await _profileService.getCaregiverReviews(caregiverProfileId);
+    if (data == null) return const [];
+
+    _reviewPage = 1;
+    _reviewTotal = (data['total'] as num?)?.toInt() ?? 0;
+
+    final items = data['items'];
+    return items is List
+        ? items
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList(growable: false)
+        : const [];
+  }
+
+  Future<void> _loadMoreCaregiverReviews() async {
+    if (_loadingMoreReviews || _reviews.length >= _reviewTotal) return;
+    final id = _profileData?['caregiverProfileId']?.toString() ?? '';
+    if (id.isEmpty) return;
+    setState(() => _loadingMoreReviews = true);
+    try {
+      final data = await _profileService.getCaregiverReviews(id, page: _reviewPage + 1);
+      if (!mounted || data == null) return;
+      final items = (data['items'] as List? ?? const [])
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+      setState(() {
+        _reviews.addAll(items);
+        _reviewPage++;
+        _reviewTotal = (data['total'] as num?)?.toInt() ?? _reviewTotal;
+      });
+    } finally {
+      if (mounted) setState(() => _loadingMoreReviews = false);
     }
   }
 
@@ -108,32 +192,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _onEditProfile() async {
-    if (_isCaregiver) {
-      // Điều hướng sang màn hình cập nhật hồ sơ cơ bản của Hộ lý
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => CaregiverRegisterScreen(
-            fullName: widget.fullName,
-            email: widget.email,
-            profileService: _profileService,
-          ),
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProfileEditScreen(
+          role: _isCaregiver ? 'Caregiver' : 'Family',
+          singlePageEdit: true,
         ),
-      );
-    } else {
-      // Điều hướng sang màn hình cập nhật hồ sơ cơ bản của Gia đình
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => FamilyRegisterScreen(
-            fullName: widget.fullName,
-            email: widget.email,
-            profileService: _profileService,
-          ),
-        ),
-      );
-    }
+      ),
+    );
     // Khi quay trở lại thì tải lại dữ liệu mới nhất
     _fetchProfileData();
   }
+
+  Future<void> _openElderManager() => showElderManagementDialog(
+    context,
+    service: profile_data.ProfileService(),
+    elders: _elders,
+    familyDescription: () =>
+        (_profileData?['familyDescription'] as String?)?.trim() ?? '',
+    onChanged: (elders) {
+      if (!mounted) return;
+      setState(() {
+        _elders = elders;
+        _profileData?['numberOfElders'] = elders.length;
+      });
+    },
+  );
 
   String _getCareLevelLabel(dynamic level) {
     if (level == null) return 'Cơ bản';
@@ -178,34 +262,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  int _intValue(dynamic value) {
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  double? _doubleValue(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '');
+  }
+
+  String _verificationLabel(int status) => switch (status) {
+    2 => 'Đã xác minh',
+    1 => 'Đang chờ duyệt',
+    3 => 'Cần bổ sung',
+    _ => 'Chưa xác minh',
+  };
+
+  Color _verificationColor(int status) => switch (status) {
+    2 => _primaryGreen,
+    1 => const Color(0xFFB45309),
+    3 => const Color(0xFFB91C1C),
+    _ => _mutedColor,
+  };
+
+  String _formatReviewDate(dynamic value) {
+    final parsed = DateTime.tryParse(value?.toString() ?? '');
+    if (parsed == null) return '';
+    return '${parsed.day.toString().padLeft(2, '0')}/${parsed.month.toString().padLeft(2, '0')}/${parsed.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _bgColor,
-      appBar: AppBar(
-        title: Text(
-          widget.readOnly
-              ? (_isCaregiver ? 'Hồ sơ người chăm sóc' : 'Thông tin gia đình')
-              : (_isCaregiver ? 'Hồ sơ người chăm sóc' : 'Hồ sơ của tôi'),
-          style: const TextStyle(
-            color: _inkColor,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(
+          CareNestSiteHeader.preferredHeight(context),
         ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: _inkColor,
-            size: 20,
-          ),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: _borderColor, height: 1),
+        child: CareNestSiteHeader(
+          onBack: () => Navigator.of(context).pop(),
+          trailing: const CareNestSessionAccountTrigger(),
         ),
       ),
       body: _isLoading
@@ -235,28 +332,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onRefresh: widget.readOnly ? () async {} : _fetchProfileData,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 24,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 820),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // 1. Thẻ Header Profile (Avatar, Tên, Badge Hộ lý/Gia đình, Tuổi/Thành phố, Nút Sửa)
-                        _buildProfileHeaderCard(),
-                        const SizedBox(height: 20),
-
-                        // 2. Nội dung phân nhánh: Hộ lý vs Gia đình
-                        if (_isCaregiver)
-                          _buildCaregiverBody()
-                        else
-                          _buildFamilyBody(),
-                      ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 24,
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1200),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildProfileHeaderCard(),
+                              const SizedBox(height: 20),
+                              if (_isCaregiver)
+                                _buildCaregiverBody()
+                              else
+                                _buildFamilyBody(),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    const CareNestSiteFooter(),
+                  ],
                 ),
               ),
             ),
@@ -278,11 +380,149 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ? _calculateAge(_profileData?['dateOfBirth'] as String?)
         : '$profileAge tuổi';
 
-    final verificationStatus =
-        _profileData?['verificationStatus'] as String? ??
-        ((_profileData?['verificationStatusCode'] == 2)
-            ? 'Đã xác minh'
-            : 'Chưa xác minh');
+    final verificationStatusCode = _intValue(
+      _profileData?['verificationStatusCode'],
+    );
+    final verificationStatus = _verificationLabel(verificationStatusCode);
+    final averageRating = _doubleValue(_profileData?['averageRating']);
+    final totalReviews = _intValue(_profileData?['totalReviews']);
+
+    final avatar = Container(
+      width: 80,
+      height: 80,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0FDF4),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: (avatarUrl != null && avatarUrl.isNotEmpty)
+          ? Image.network(
+              avatarUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (ctx, err, stack) => const Icon(
+                Icons.person_rounded,
+                size: 42,
+                color: _mutedColor,
+              ),
+            )
+          : const Icon(Icons.person_rounded, size: 42, color: _mutedColor),
+    );
+
+    final profileDetails = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          displayFullName,
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: _inkColor,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: _lightGreenBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                _isCaregiver ? 'NGƯỜI CHĂM SÓC' : 'GIA ĐÌNH',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: _primaryGreen,
+                ),
+              ),
+            ),
+            if (_isCaregiver)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: verificationStatusCode == 2
+                      ? const Color(0xFFDEF7EC)
+                      : const Color(0xFFF3F4F6),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  verificationStatus,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: verificationStatusCode == 2
+                        ? const Color(0xFF03543F)
+                        : _mutedColor,
+                  ),
+                ),
+              ),
+            if (_isCaregiver && totalReviews > 0 && averageRating != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7E8),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.star_rounded,
+                      size: 14,
+                      color: Color(0xFFF59E0B),
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      '${averageRating.toStringAsFixed(1)} ($totalReviews)',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF92400E),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            Text(
+              ageStr.isNotEmpty ? '$city · $ageStr' : city,
+              style: const TextStyle(fontSize: 13, color: _mutedColor),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    final editButton = FilledButton(
+      onPressed: _onEditProfile,
+      child: const Text('Chỉnh sửa hồ sơ'),
+    );
+    final contactButton = FilledButton.icon(
+      onPressed: widget.onContact,
+      icon: const Icon(Icons.send_rounded, size: 18),
+      label: const Text('Gửi yêu cầu liên hệ'),
+    );
+    final messageButton = FilledButton.icon(
+      onPressed: widget.onMessage,
+      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+      label: const Text('Nhắn tin'),
+    );
+    final actionButton =
+        widget.headerAction ??
+        (widget.readOnly
+            ? (widget.onMessage != null ? messageButton : contactButton)
+            : editButton);
+    final showAction =
+        !widget.readOnly ||
+        widget.onContact != null ||
+        widget.onMessage != null ||
+        widget.headerAction != null;
 
     return Container(
       width: double.infinity,
@@ -299,142 +539,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Avatar xem trước
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF0FDF4),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: _borderColor),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: (avatarUrl != null && avatarUrl.isNotEmpty)
-                ? Image.network(
-                    avatarUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (ctx, err, stack) => const Icon(
-                      Icons.person_rounded,
-                      size: 42,
-                      color: _mutedColor,
-                    ),
-                  )
-                : const Icon(
-                    Icons.person_rounded,
-                    size: 42,
-                    color: _mutedColor,
-                  ),
-          ),
-          const SizedBox(width: 20),
-
-          // Tên + Badge + Địa điểm / Trạng thái
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 600;
+          if (isCompact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  displayFullName,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: _inkColor,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Badge vai trò: HỘ LÝ / GIA ĐÌNH
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _lightGreenBg,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        _isCaregiver ? 'NGƯỜI CHĂM SÓC' : 'GIA ĐÌNH',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: _primaryGreen,
-                        ),
-                      ),
-                    ),
-                    if (_isCaregiver)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: verificationStatus == 'Đã xác minh'
-                              ? const Color(0xFFDEF7EC)
-                              : const Color(0xFFF3F4F6),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          verificationStatus,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: verificationStatus == 'Đã xác minh'
-                                ? const Color(0xFF03543F)
-                                : _mutedColor,
-                          ),
-                        ),
-                      ),
-                    Text(
-                      ageStr.isNotEmpty ? '$city · $ageStr' : city,
-                      style: const TextStyle(fontSize: 13, color: _mutedColor),
-                    ),
+                    avatar,
+                    const SizedBox(width: 16),
+                    Expanded(child: profileDetails),
                   ],
                 ),
+                if (showAction) ...[const SizedBox(height: 20), actionButton],
               ],
-            ),
-          ),
-          if (!widget.readOnly) ...[
-            const SizedBox(width: 16),
-            InkWell(
-              onTap: _onEditProfile,
-              borderRadius: BorderRadius.circular(22),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: _primaryGreen,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _primaryGreen.withValues(alpha: 0.25),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: const Text(
-                  'Chỉnh sửa hồ sơ',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              avatar,
+              const SizedBox(width: 20),
+              Expanded(child: profileDetails),
+              if (showAction) ...[const SizedBox(width: 16), actionButton],
+            ],
+          );
+        },
       ),
     );
   }
@@ -470,7 +604,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     flex: 5,
                     child: Column(
                       children: [
+                        _buildCaregiverVerificationCard(),
+                        const SizedBox(height: 20),
                         _buildCaregiverJobDetailsCard(),
+                        const SizedBox(height: 20),
+                        _buildCaregiverCertificatesCard(),
                         const SizedBox(height: 20),
                         _buildContactInfoCard(),
                       ],
@@ -483,7 +621,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   _buildCaregiverBioCard(),
                   const SizedBox(height: 20),
+                  _buildCaregiverVerificationCard(),
+                  const SizedBox(height: 20),
                   _buildCaregiverJobDetailsCard(),
+                  const SizedBox(height: 20),
+                  _buildCaregiverCertificatesCard(),
                   const SizedBox(height: 20),
                   _buildCaregiverSkillsCard(),
                   const SizedBox(height: 20),
@@ -495,6 +637,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             }
           },
         ),
+        const SizedBox(height: 20),
+        _buildCaregiverReviewsCard(),
       ],
     );
   }
@@ -594,6 +738,359 @@ class _ProfileScreenState extends State<ProfileScreen> {
             'KHOẢNG CÁCH DI CHUYỂN TỐI ĐA',
             distance != null ? '$distance km' : 'Chưa cập nhật',
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCaregiverVerificationCard() {
+    final identityStatus = _intValue(_profileData?['verificationStatusCode']);
+    final hasHealthCertificate = _profileData?['hasHealthCertificate'] == true;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Xác minh & an toàn',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: _inkColor,
+            ),
+          ),
+          const SizedBox(height: 14),
+          _buildVerificationRow(
+            icon: Icons.verified_user_outlined,
+            title: 'Danh tính',
+            status: identityStatus,
+          ),
+          const SizedBox(height: 10),
+          _buildVerificationRow(
+            icon: Icons.health_and_safety_outlined,
+            title: 'Giấy khám sức khỏe',
+            status: hasHealthCertificate ? 2 : 0,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVerificationRow({
+    required IconData icon,
+    required String title,
+    required int status,
+  }) {
+    final color = _verificationColor(status);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: _inkColor,
+              ),
+            ),
+          ),
+          Text(
+            _verificationLabel(status),
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCaregiverCertificatesCard() {
+    final rawCertificates = _profileData?['certificates'];
+    final certificates = rawCertificates is List
+        ? rawCertificates
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList(growable: false)
+        : const <Map<String, dynamic>>[];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              const Text(
+                'Chứng chỉ & bằng cấp',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: _inkColor,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: _lightGreenBg,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${certificates.length} chứng chỉ',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: _primaryGreen,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (certificates.isEmpty)
+            const Text(
+              'Chưa có chứng chỉ hoặc bằng cấp được cập nhật.',
+              style: TextStyle(fontSize: 13.5, color: _mutedColor, height: 1.4),
+            )
+          else
+            ...certificates.map(_buildCertificateItem),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCertificateItem(Map<String, dynamic> certificate) {
+    final status = _intValue(certificate['verificationStatus']);
+    final organization = certificate['issuingOrganization']?.toString().trim();
+    final color = _verificationColor(status);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9FBFA),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _borderColor),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.workspace_premium_outlined, color: color, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  certificate['name']?.toString().trim().isNotEmpty == true
+                      ? certificate['name'].toString().trim()
+                      : 'Chứng chỉ chuyên môn',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: _inkColor,
+                  ),
+                ),
+                if (organization != null && organization.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    'Cấp bởi: $organization',
+                    style: const TextStyle(fontSize: 12, color: _mutedColor),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Text(
+                  _verificationLabel(status),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCaregiverReviewsCard() {
+    final averageRating = _doubleValue(_profileData?['averageRating']);
+    final totalReviews = _intValue(_profileData?['totalReviews']);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              const Text(
+                'Đánh giá từ gia đình',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: _inkColor,
+                ),
+              ),
+              if (totalReviews > 0 && averageRating != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.star_rounded,
+                      size: 19,
+                      color: Color(0xFFF59E0B),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${averageRating.toStringAsFixed(1)} · $totalReviews đánh giá',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: _inkColor,
+                      ),
+                    ),
+                  ],
+                )
+              else
+                const Text(
+                  'Chưa có đánh giá',
+                  style: TextStyle(fontSize: 12.5, color: _mutedColor),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (_reviews.isEmpty)
+            const Text(
+              'Người chăm sóc chưa nhận được đánh giá nào từ gia đình.',
+              style: TextStyle(fontSize: 13.5, color: _mutedColor),
+            )
+          else
+            ..._reviews.map(_buildReviewItem),
+          if (_reviews.length < _reviewTotal)
+            Center(
+              child: TextButton(
+                onPressed: _loadingMoreReviews ? null : _loadMoreCaregiverReviews,
+                child: Text(_loadingMoreReviews ? 'Đang tải...' : 'Xem thêm nhận xét'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReviewItem(Map<String, dynamic> review) {
+    final rating = _intValue(review['rating']).clamp(0, 5);
+    final comment = review['comment']?.toString().trim() ?? '';
+    final createdAt = _formatReviewDate(review['createdAt']);
+    final reviewerName = review['reviewerName']?.toString().trim();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9FBFA),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: _lightGreenBg,
+                child: Text(
+                  reviewerName != null && reviewerName.isNotEmpty
+                      ? reviewerName.substring(0, 1).toUpperCase()
+                      : 'G',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: _primaryGreen,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  reviewerName?.isNotEmpty == true ? reviewerName! : 'Gia đình',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: _inkColor,
+                  ),
+                ),
+              ),
+              for (var index = 1; index <= 5; index++)
+                Icon(
+                  Icons.star_rounded,
+                  size: 16,
+                  color: index <= rating
+                      ? const Color(0xFFF59E0B)
+                      : const Color(0xFFE5E7EB),
+                ),
+            ],
+          ),
+          if (comment.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              comment,
+              style: const TextStyle(
+                fontSize: 13.5,
+                color: _inkColor,
+                height: 1.45,
+              ),
+            ),
+          ],
+          if (createdAt.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              createdAt,
+              style: const TextStyle(fontSize: 11, color: _mutedColor),
+            ),
+          ],
         ],
       ),
     );
@@ -701,10 +1198,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final rawAvailabilities = _profileData?['availabilities'] as List?;
     final availabilities =
         rawAvailabilities?.map((e) => e as Map<String, dynamic>).toList() ?? [];
-
-    final activeCount = availabilities
-        .where((e) => e['isAvailable'] == true)
-        .length;
+    final selectedSlots = <(int, int)>{};
+    for (final availability in availabilities) {
+      final day = availability['dayOfWeek'];
+      final slot = availability['timeSlot'];
+      if (availability['isAvailable'] == true &&
+          day is num &&
+          slot is num &&
+          day >= 0 &&
+          day <= 6 &&
+          slot >= 0 &&
+          slot <= 3) {
+        selectedSlots.add((day.toInt(), slot.toInt()));
+      }
+    }
+    final activeCount = selectedSlots.length;
 
     return Container(
       width: double.infinity,
@@ -761,8 +1269,116 @@ class _ProfileScreenState extends State<ProfileScreen> {
               height: 1.4,
             ),
           ),
+          if (activeCount > 0) ...[
+            const SizedBox(height: 18),
+            _buildCaregiverAvailabilityGrid(selectedSlots),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _buildCaregiverAvailabilityGrid(Set<(int, int)> selectedSlots) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 520;
+        final labelWidth = compact ? 46.0 : 88.0;
+        final dayWidth =
+            ((constraints.maxWidth - labelWidth) /
+                    WeeklyAvailability.days.length)
+                .clamp(compact ? 32.0 : 40.0, compact ? 46.0 : 58.0)
+                .toDouble();
+        final cellHeight = compact ? 34.0 : 42.0;
+
+        Widget headerCell(String label) => SizedBox(
+          width: dayWidth,
+          height: 32,
+          child: Center(
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: _mutedColor,
+              ),
+            ),
+          ),
+        );
+
+        Widget scheduleCell(int day, int slot) {
+          final isSelected = selectedSlots.contains((day, slot));
+          return Semantics(
+            label:
+                '${WeeklyAvailability.dayLabels[WeeklyAvailability.days.indexOf(day)]}, ${WeeklyAvailability.slotLabels[slot]}',
+            selected: isSelected,
+            child: Tooltip(
+              message: isSelected ? 'Sẵn sàng nhận việc' : 'Chưa chọn',
+              child: Container(
+                width: dayWidth - 4,
+                height: cellHeight - 4,
+                margin: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: isSelected ? _primaryGreen : const Color(0xFFF7FAF8),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: isSelected ? _primaryGreen : _borderColor,
+                  ),
+                ),
+                child: isSelected
+                    ? const Icon(
+                        Icons.check_rounded,
+                        size: 17,
+                        color: Colors.white,
+                      )
+                    : null,
+              ),
+            ),
+          );
+        }
+
+        return Column(
+          children: [
+            Row(
+              children: [
+                SizedBox(width: labelWidth),
+                for (final label in WeeklyAvailability.dayLabels)
+                  headerCell(label),
+              ],
+            ),
+            for (
+              var slot = 0;
+              slot < WeeklyAvailability.slotLabels.length;
+              slot++
+            )
+              Row(
+                children: [
+                  SizedBox(
+                    width: labelWidth,
+                    height: cellHeight,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        WeeklyAvailability.slotLabels[slot],
+                        style: TextStyle(
+                          fontSize: compact ? 10 : 11,
+                          fontWeight: FontWeight.w600,
+                          color: _inkColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                  for (final day in WeeklyAvailability.days)
+                    SizedBox(
+                      width: dayWidth,
+                      height: cellHeight,
+                      child: Center(child: scheduleCell(day, slot)),
+                    ),
+                ],
+              ),
+          ],
+        );
+      },
     );
   }
 
@@ -1036,6 +1652,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Khung: Danh sách người già cần chăm sóc (Role Gia đình)
   Widget _buildEldersCard() {
+    final declaredElderCount = _intValue(_profileData?['numberOfElders']);
+    final displayElderCount = _elders.isNotEmpty
+        ? _elders.length
+        : declaredElderCount;
+    final hideElderDetails =
+        widget.readOnly && _elders.isEmpty && declaredElderCount > 0;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -1047,42 +1669,78 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final title = const Text(
                 'Người già cần chăm sóc',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: _inkColor,
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: _lightGreenBg,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${_elders.length} người',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: _primaryGreen,
+              );
+              final actions = Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (!widget.readOnly)
+                    OutlinedButton.icon(
+                      onPressed: _openElderManager,
+                      icon: const Icon(
+                        Icons.manage_accounts_outlined,
+                        size: 18,
+                      ),
+                      label: const Text('Quản lý người cao tuổi'),
+                    ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _lightGreenBg,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$displayElderCount người',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: _primaryGreen,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ],
+                ],
+              );
+
+              if (constraints.maxWidth < 520) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [title, const SizedBox(height: 12), actions],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: title),
+                  const SizedBox(width: 12),
+                  actions,
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
           if (_elders.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 20),
               child: Center(
                 child: Text(
-                  'Chưa có thông tin người già cần chăm sóc.',
-                  style: TextStyle(fontSize: 13.5, color: _mutedColor),
+                  hideElderDetails
+                      ? 'Gia đình có $declaredElderCount người cao tuổi cần chăm sóc. Chi tiết được ẩn để bảo vệ riêng tư.'
+                      : 'Chưa có thông tin người già cần chăm sóc.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 13.5, color: _mutedColor),
                 ),
               ),
             )
@@ -1120,9 +1778,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final indexBadge = Container(
                 width: 28,
                 height: 28,
                 decoration: const BoxDecoration(
@@ -1138,18 +1796,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     color: _primaryGreen,
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Text(
+              );
+              final title = Text(
                 'Người cao tuổi #$index',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
                   color: _inkColor,
                 ),
-              ),
-              const Spacer(),
-              Container(
+              );
+              final careLevelBadge = Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 3,
@@ -1169,8 +1827,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     color: _primaryGreen,
                   ),
                 ),
-              ),
-            ],
+              );
+
+              if (constraints.maxWidth < 460) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        indexBadge,
+                        const SizedBox(width: 10),
+                        Expanded(child: title),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    careLevelBadge,
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  indexBadge,
+                  const SizedBox(width: 10),
+                  Expanded(child: title),
+                  const SizedBox(width: 10),
+                  careLevelBadge,
+                ],
+              );
+            },
           ),
           if (characteristic != null && characteristic.trim().isNotEmpty) ...[
             const SizedBox(height: 10),

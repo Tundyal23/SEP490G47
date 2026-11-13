@@ -27,7 +27,7 @@ class CaregiverDiscoveryService {
     int? timeSlot,
     List<String> skillIds = const [],
     int page = 1,
-    int pageSize = 50,
+    int pageSize = 12,
   }) async {
     final data = await _requestData(
       'GET',
@@ -57,9 +57,18 @@ class CaregiverDiscoveryService {
     return CaregiverDiscoveryItem.fromJson(_asMap(data));
   }
 
+  Future<bool> hasApprovedApplicationWith(String caregiverUserId) async {
+    final data = await _requestData(
+      'GET',
+      '/care-applications/relationship/caregivers/$caregiverUserId',
+    );
+    final relationship = _asMap(data);
+    return relationship['hasApprovedApplication'] == true;
+  }
+
   Future<CaregiverDiscoveryPageResult> favorites({
     int page = 1,
-    int pageSize = 50,
+    int pageSize = 12,
   }) async {
     final data = await _requestData(
       'GET',

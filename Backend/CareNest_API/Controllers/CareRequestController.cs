@@ -12,9 +12,33 @@ namespace CareNest_API.Controllers;
 public sealed class CareRequestController : ControllerBase
 {
     private readonly ICareRequestService _careRequestService;
+    private readonly ICaregiverCareRequestDiscoveryService _discoveryService;
 
-    public CareRequestController(ICareRequestService careRequestService) =>
+    public CareRequestController(
+        ICareRequestService careRequestService,
+        ICaregiverCareRequestDiscoveryService discoveryService)
+    {
         _careRequestService = careRequestService;
+        _discoveryService = discoveryService;
+    }
+
+    [AllowAnonymous]
+    [HttpGet("public")]
+    public async Task<IActionResult> GetPublic([FromQuery] CaregiverCareRequestDiscoveryQuery query)
+    {
+        if (!ModelState.IsValid)
+            return ValidationProblem(ModelState);
+
+        try
+        {
+            var data = await _discoveryService.GetPublicListAsync(query);
+            return Ok(new { success = true, data });
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { success = false, message = exception.Message });
+        }
+    }
 
     [HttpGet("my")]
     public async Task<IActionResult> GetMy()

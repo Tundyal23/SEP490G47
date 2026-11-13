@@ -42,4 +42,5 @@ public partial class Contract
     public virtual ContractTemplate? ContractTemplate { get; set; }
 
     public virtual ICollection<ContractScheduleSlot> ContractScheduleSlots { get; set; } = new List<ContractScheduleSlot>();
+
 }

@@ -127,7 +127,7 @@ public class CommunicationService : ICommunicationService
     {
         if (string.IsNullOrWhiteSpace(dto.Content))
             throw new ArgumentException("Nội dung tin nhắn không được để trống.");
-        if (dto.MessageType is < 1 or > 3)
+        if (dto.MessageType is < 1 or > 4)
             throw new ArgumentException("Loại tin nhắn không hợp lệ.");
 
         var senderParticipant = await _repo.GetParticipantAsync(dto.ConversationId, senderId)

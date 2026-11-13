@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../../core/network/api_client.dart';
 import '../../../core/network/api_config.dart';
 import '../../../core/network/session_store.dart';
 import '../models/moderator_content_models.dart';
@@ -114,6 +115,53 @@ class ModeratorContentService {
         .toList();
   }
 
+  Future<BlogCategoryPageResult> getBlogCategoryList({
+    String? search,
+    bool? isDeleted,
+    int page = 1,
+    int pageSize = 10,
+  }) async {
+    final data = await _requestData(
+      'GET',
+      '/BlogCategory/moderator-view-blog-category-list',
+      query: {
+        'search': search,
+        'isDeleted': isDeleted,
+        'page': page,
+        'pageSize': pageSize,
+      },
+    );
+    return BlogCategoryPageResult.fromJson(_asMap(data));
+  }
+
+  Future<ApiActionResult> createBlogCategory({
+    required String name,
+    required String slug,
+  }) => _requestAction(
+    'POST',
+    '/BlogCategory/moderator-create-blog-category',
+    body: {'name': name.trim(), 'slug': slug.trim()},
+  );
+
+  Future<ApiActionResult> updateBlogCategory({
+    required String id,
+    required String name,
+    required String slug,
+  }) => _requestAction(
+    'PUT',
+    '/BlogCategory/moderator-update-blog-category/$id',
+    body: {'name': name.trim(), 'slug': slug.trim()},
+  );
+
+  Future<ApiActionResult> toggleBlogCategory({
+    required String id,
+    required bool activate,
+  }) => _requestAction(
+    'PUT',
+    '/BlogCategory/moderator-toggle-status/$id',
+    query: {'activate': activate},
+  );
+
   Future<ApiActionResult> createBlog({
     required String title,
     required String slug,
@@ -167,6 +215,29 @@ class ModeratorContentService {
     '/Blog/moderator-toggle-blog-status/$id',
     query: {'activate': activate},
   );
+
+  Future<String> uploadBlogImage({
+    required List<int> bytes,
+    required String filename,
+    required String mimeType,
+  }) async {
+    try {
+      final data = await ApiClient.shared.request(
+        'POST',
+        '/Blog/moderator-upload-image',
+        body: ApiFile(bytes: bytes, filename: filename, mimeType: mimeType),
+      );
+      final url = data is Map ? data['url']?.toString().trim() : null;
+      if (url == null || url.isEmpty) {
+        throw const ModeratorApiException(
+          'Máy chủ không trả về liên kết ảnh đã tải lên.',
+        );
+      }
+      return url;
+    } on ApiException catch (error) {
+      throw ModeratorApiException(error.message);
+    }
+  }
 
   Future<dynamic> _requestData(
     String method,

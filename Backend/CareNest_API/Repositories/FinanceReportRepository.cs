@@ -50,6 +50,62 @@ public sealed class FinanceReportRepository(CareNestDbContext db) : IFinanceRepo
             providers.Select(item => new FinanceRevenueByProvider(ProviderLabel(item.Key), item.Revenue, item.PaymentCount)).ToList());
     }
 
+    public async Task<FinanceDashboardData> GetDashboardAsync(FinanceReportQuery query)
+    {
+        var summary = await GetSummaryAsync(query);
+        var successfulTransactions = FilterTransactions(query)
+            .Where(transaction => transaction.Status == 2 && transaction.CompletedAt.HasValue);
+
+        var trend = await successfulTransactions
+            .GroupBy(transaction => transaction.CompletedAt!.Value.Date)
+            .Select(group => new
+            {
+                DateUtc = group.Key,
+                Revenue = group.Sum(transaction => transaction.Amount),
+                PaymentCount = group.Count()
+            })
+            .OrderBy(item => item.DateUtc)
+            .ToListAsync();
+
+        var recentRows = await ProjectTransactions(FilterTransactions(query)
+                .OrderByDescending(transaction => transaction.CreatedAt)
+                .Take(6))
+            .ToListAsync();
+
+        return new FinanceDashboardData(
+            summary,
+            trend.Select(item => new FinanceRevenueTrendPoint(item.DateUtc, item.Revenue, item.PaymentCount)).ToList(),
+            recentRows.Select(ToTransactionListItem).ToList());
+    }
+
+    public async Task<FinanceTransactionPage> GetTransactionsAsync(FinanceTransactionQuery query)
+    {
+        var transactions = FilterTransactions(query);
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var search = query.Search.Trim();
+            transactions = transactions.Where(transaction =>
+                transaction.User.Email.Contains(search) ||
+                transaction.User.FirstName.Contains(search) ||
+                transaction.User.LastName.Contains(search) ||
+                (transaction.PaymentGatewayTransactionId ?? string.Empty).Contains(search));
+        }
+
+        var totalCount = await transactions.CountAsync();
+        var rows = await ProjectTransactions(transactions
+                .OrderByDescending(transaction => transaction.CreatedAt)
+                .Skip((query.Page - 1) * query.PageSize)
+                .Take(query.PageSize))
+            .ToListAsync();
+
+        return new FinanceTransactionPage(
+            rows.Select(ToTransactionListItem).ToList(),
+            query.Page,
+            query.PageSize,
+            totalCount,
+            Math.Max(1, (int)Math.Ceiling(totalCount / (double)query.PageSize)));
+    }
+
     public async Task<FinanceReportData> GetTransactionReportAsync(FinanceReportQuery query)
     {
         var transactions = await FilterTransactions(query)
@@ -79,6 +135,38 @@ public sealed class FinanceReportRepository(CareNestDbContext db) : IFinanceRepo
 
     public Task SaveChangesAsync() => db.SaveChangesAsync();
 
+    private static IQueryable<FinanceTransactionRow> ProjectTransactions(IQueryable<Models.Transaction> transactions) =>
+        transactions.Select(transaction => new FinanceTransactionRow(
+            transaction.Id,
+            transaction.User.FirstName,
+            transaction.User.LastName,
+            transaction.User.Email,
+            transaction.UserSubscriptions
+                .Where(subscription => !subscription.IsDeleted)
+                .Select(subscription => subscription.SubscriptionPlan.Name)
+                .FirstOrDefault(),
+            transaction.Amount,
+            transaction.Status,
+            transaction.PaymentProvider,
+            transaction.PaymentGatewayTransactionId,
+            transaction.CreatedAt,
+            transaction.CompletedAt));
+
+    private static FinanceTransactionListItem ToTransactionListItem(FinanceTransactionRow row) =>
+        new(
+            row.Id,
+            $"{row.FirstName} {row.LastName}".Trim(),
+            row.Email,
+            row.PlanName,
+            row.Amount,
+            row.Status,
+            StatusLabel(row.Status),
+            row.PaymentProvider,
+            ProviderLabel(row.PaymentProvider),
+            row.GatewayReference,
+            row.CreatedAt.ToUniversalTime(),
+            row.CompletedAt?.ToUniversalTime());
+
     private IQueryable<Models.Transaction> FilterTransactions(FinanceReportQuery query)
     {
         var transactions = db.Transactions.AsNoTracking().Where(transaction =>
@@ -86,6 +174,8 @@ public sealed class FinanceReportRepository(CareNestDbContext db) : IFinanceRepo
 
         if (query.PaymentProvider.HasValue)
             transactions = transactions.Where(transaction => transaction.PaymentProvider == query.PaymentProvider.Value);
+        if (query.Status.HasValue)
+            transactions = transactions.Where(transaction => transaction.Status == query.Status.Value);
         if (query.PlanId.HasValue)
             transactions = transactions.Where(transaction => transaction.UserSubscriptions.Any(subscription =>
                 !subscription.IsDeleted && subscription.SubscriptionPlanId == query.PlanId.Value));
@@ -96,16 +186,29 @@ public sealed class FinanceReportRepository(CareNestDbContext db) : IFinanceRepo
     private static string ProviderLabel(int provider) => provider switch
     {
         1 => "PayOS",
-        2 => "Bank transfer (Casso)",
-        _ => "Legacy / unknown"
+        2 => "Chuyển khoản ngân hàng (Casso)",
+        _ => "Khác"
     };
 
     private static string StatusLabel(int status) => status switch
     {
-        1 => "Pending",
-        2 => "Successful",
-        3 => "Failed",
-        5 => "Waiting for reconciliation",
-        _ => $"Unknown ({status})"
+        1 => "Chờ thanh toán",
+        2 => "Hoàn tất",
+        3 => "Thất bại",
+        5 => "Chờ đối soát",
+        _ => $"Không xác định ({status})"
     };
+
+    private sealed record FinanceTransactionRow(
+        Guid Id,
+        string FirstName,
+        string LastName,
+        string Email,
+        string? PlanName,
+        decimal Amount,
+        int Status,
+        int PaymentProvider,
+        string? GatewayReference,
+        DateTime CreatedAt,
+        DateTime? CompletedAt);
 }

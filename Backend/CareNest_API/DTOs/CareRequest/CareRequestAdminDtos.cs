@@ -57,9 +57,21 @@ public sealed class ModeratorCareRequestResponse
     public string Description { get; set; } = string.Empty;
     public string FamilyName { get; set; } = string.Empty;
     public Guid FamilyUserId { get; set; }
+    public string FamilyEmail { get; set; } = string.Empty;
+    public string? FamilyPhoneNumber { get; set; }
+    public int CareType { get; set; }
+    public decimal? RateMin { get; set; }
+    public decimal? RateMax { get; set; }
+    public int RateType { get; set; }
+    public bool RateNegotiable { get; set; }
+    public int? NumberOfElders { get; set; }
+    public int? MinCaregiverAge { get; set; }
+    public int? MaxCaregiverAge { get; set; }
     public int Status { get; set; }
     public int ModerationStatus { get; set; }
     public string? ModerationNote { get; set; }
+    public string? ModeratedByName { get; set; }
+    public DateTime? ModeratedAt { get; set; }
     public string? City { get; set; }
     public string? District { get; set; }
     public string? Location { get; set; }
@@ -69,4 +81,10 @@ public sealed class ModeratorCareRequestResponse
     public DateTime? PublishedAt { get; set; }
     public DateTime? ExpiresAt { get; set; }
     public int ApplicationCount { get; set; }
+    public List<CareRequestSkillResponse> Requirements { get; set; } = [];
+    public List<CareRequestScheduleSlotResponse> ScheduleSlots { get; set; } = [];
+    public string? ElderCharacteristic { get; set; }
+    public byte? ElderCareLevel { get; set; }
+    public string? ElderSpecialNeeds { get; set; }
+    public string? ElderNotes { get; set; }
 }

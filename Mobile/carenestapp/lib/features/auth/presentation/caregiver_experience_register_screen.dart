@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../shared/utils/money_input.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../home/data/profile_service.dart';
@@ -28,12 +31,14 @@ class _CaregiverExperienceRegisterScreenState
   late final ProfileService _profileService;
 
   final TextEditingController _bioController = TextEditingController();
-  final TextEditingController _experienceController =
-      TextEditingController(text: '0');
+  final TextEditingController _experienceController = TextEditingController(
+    text: '0',
+  );
   final TextEditingController _salaryMinController = TextEditingController();
   final TextEditingController _salaryMaxController = TextEditingController();
-  final TextEditingController _maxDistanceController =
-      TextEditingController(text: '10');
+  final TextEditingController _maxDistanceController = TextEditingController(
+    text: '10',
+  );
 
   int? _selectedEducationLevel;
   bool _isLoading = false;
@@ -82,8 +87,7 @@ class _CaregiverExperienceRegisterScreenState
           _bioController.text = profile['bio'] as String;
         }
         if (profile['yearsOfExperience'] != null) {
-          _experienceController.text =
-              profile['yearsOfExperience'].toString();
+          _experienceController.text = profile['yearsOfExperience'].toString();
         }
         if (profile['educationLevel'] != null) {
           _selectedEducationLevel = profile['educationLevel'] as int?;
@@ -99,8 +103,7 @@ class _CaregiverExperienceRegisterScreenState
           );
         }
         if (profile['maxTravelDistance'] != null) {
-          _maxDistanceController.text =
-              profile['maxTravelDistance'].toString();
+          _maxDistanceController.text = profile['maxTravelDistance'].toString();
         }
       });
     }
@@ -108,27 +111,13 @@ class _CaregiverExperienceRegisterScreenState
 
   String _formatCurrencyNumber(double val) {
     return val.toInt().toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]}.',
-        );
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]}.',
+    );
   }
 
   double? _parseCurrency(String text) {
-    final clean = text.replaceAll('.', '').replaceAll(',', '').trim();
-    return double.tryParse(clean);
-  }
-
-  void _formatCurrencyInput(TextEditingController controller) {
-    final text = controller.text.replaceAll('.', '').replaceAll(',', '').trim();
-    if (text.isEmpty) return;
-    final val = double.tryParse(text);
-    if (val != null) {
-      final formatted = _formatCurrencyNumber(val);
-      controller.value = TextEditingValue(
-        text: formatted,
-        selection: TextSelection.collapsed(offset: formatted.length),
-      );
-    }
+    return MoneyInput.parse(text);
   }
 
   void _stepExperience(int delta) {
@@ -165,14 +154,16 @@ class _CaregiverExperienceRegisterScreenState
     // Validate mức lương theo chuẩn Backend RateValidationRules: 8.000.000 - 50.000.000 VND
     if (minSalary != null && (minSalary < 8000000 || minSalary > 50000000)) {
       setState(() {
-        _errorMessage = 'Lương từ phải trong khoảng 8.000.000 đến 50.000.000 VND.';
+        _errorMessage =
+            'Lương từ phải trong khoảng 8.000.000 đến 50.000.000 VND.';
       });
       return;
     }
 
     if (maxSalary != null && (maxSalary < 8000000 || maxSalary > 50000000)) {
       setState(() {
-        _errorMessage = 'Lương đến phải trong khoảng 8.000.000 đến 50.000.000 VND.';
+        _errorMessage =
+            'Lương đến phải trong khoảng 8.000.000 đến 50.000.000 VND.';
       });
       return;
     }
@@ -195,7 +186,8 @@ class _CaregiverExperienceRegisterScreenState
     final distance = int.tryParse(_maxDistanceController.text.trim());
     if (distance != null && (distance < 0 || distance > 1000)) {
       setState(() {
-        _errorMessage = 'Khoảng cách di chuyển tối đa phải trong khoảng 0-1000 km.';
+        _errorMessage =
+            'Khoảng cách di chuyển tối đa phải trong khoảng 0-1000 km.';
       });
       return;
     }
@@ -382,9 +374,7 @@ class _CaregiverExperienceRegisterScreenState
                                   ),
                                 ),
                                 const SizedBox(width: 16),
-                                Expanded(
-                                  child: _buildEducationDropdown(),
-                                ),
+                                Expanded(child: _buildEducationDropdown()),
                               ],
                             ),
                             const SizedBox(height: 18),
@@ -472,7 +462,7 @@ class _CaregiverExperienceRegisterScreenState
                           OutlinedButton(
                             onPressed: _isLoading ? null : _onBack,
                             style: OutlinedButton.styleFrom(
-                              minimumSize: Size.zero,
+                              minimumSize: const Size(0, 48),
                               side: const BorderSide(color: _borderColor),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 28,
@@ -495,7 +485,7 @@ class _CaregiverExperienceRegisterScreenState
                           ElevatedButton(
                             onPressed: _isLoading ? null : _onSubmit,
                             style: ElevatedButton.styleFrom(
-                              minimumSize: Size.zero,
+                              minimumSize: const Size(0, 48),
                               backgroundColor: _primaryGreen,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(
@@ -513,8 +503,9 @@ class _CaregiverExperienceRegisterScreenState
                                     height: 18,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      valueColor:
-                                          AlwaysStoppedAnimation<Color>(Colors.white),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
                                     ),
                                   )
                                 : const Text(
@@ -552,10 +543,7 @@ class _CaregiverExperienceRegisterScreenState
     );
   }
 
-  InputDecoration _inputDecoration({
-    required String hint,
-    Widget? suffixIcon,
-  }) {
+  InputDecoration _inputDecoration({required String hint, Widget? suffixIcon}) {
     return InputDecoration(
       hintText: hint,
       hintStyle: const TextStyle(color: Color(0xFF9EABA7), fontSize: 13),
@@ -682,15 +670,13 @@ class _CaregiverExperienceRegisterScreenState
         TextFormField(
           controller: controller,
           keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-          ],
+          inputFormatters: [MoneyInput.digitsOnly],
           style: const TextStyle(
             color: _inkColor,
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
-          onChanged: (_) => _formatCurrencyInput(controller),
+          onTapOutside: (_) => MoneyInput.formatController(controller),
           decoration: _inputDecoration(
             hint: hint,
             suffixIcon: const Padding(

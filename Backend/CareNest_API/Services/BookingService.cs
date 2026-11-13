@@ -38,11 +38,107 @@ public sealed class BookingService(
         var application = await repository.GetApprovedApplicationForFamilyAsync(request.CareApplicationId, familyUserId)
             ?? throw new KeyNotFoundException("Không tìm thấy đơn ứng tuyển đã được duyệt của Family hiện tại.");
 
-        ValidateBookingTerms(application.CareRequest, request.StartDate, request.EndDate, request.AgreedRate);
-        ValidateScheduleSlots(request.ScheduleSlots);
         if (await repository.HasActiveBookingForCareRequestAsync(application.CareRequestId))
             throw new InvalidOperationException("Yêu cầu chăm sóc này đã có booking đang chờ hoặc đã được xác nhận.");
 
+        return await CreateForApprovedApplicationAsync(
+            familyUserId,
+            application,
+            request.StartDate,
+            request.EndDate,
+            request.AgreedRate,
+            request.ScheduleSlots);
+    }
+
+    public async Task<BookingResponse> CreateDirectHireAsync(
+        Guid familyUserId,
+        Guid contactRequestId,
+        CreateDirectHireBookingRequest request)
+    {
+        var family = await RequireFamilyAsync(familyUserId);
+        var contactRequest = await repository.GetAcceptedContactRequestForFamilyAsync(contactRequestId, familyUserId)
+            ?? throw new KeyNotFoundException("Không tìm thấy yêu cầu liên hệ đã được chấp thuận của Family hiện tại.");
+        var elder = await repository.GetElderProfileForFamilyAsync(request.ElderProfileId, family.Id)
+            ?? throw new KeyNotFoundException("Không tìm thấy người cao tuổi thuộc Family hiện tại.");
+
+        if (request.CareType is < 1 or > 10)
+            throw new ArgumentException("Loại chăm sóc không hợp lệ.");
+        if (request.AgreedRate is not > 0)
+            throw new ArgumentException("Vui lòng nhập mức giá đã thỏa thuận lớn hơn 0.");
+        ValidateScheduleSlots(request.ScheduleSlots);
+        if (await repository.HasActiveBookingForPairAsync(family.Id, contactRequest.CaregiverProfileId))
+        {
+            throw new InvalidOperationException(
+                "Family và Caregiver này đang có một booking chờ xác nhận hoặc đã được xác nhận.");
+        }
+
+        var now = DateTime.UtcNow;
+        var careRequest = new CareRequest
+        {
+            Id = Guid.NewGuid(),
+            FamilyProfileId = family.Id,
+            ElderProfileId = elder.Id,
+            Title = "Thuê người chăm sóc trực tiếp",
+            Description = NormalizeDirectHireDescription(request.Description, contactRequest.Message),
+            CareType = request.CareType,
+            RateMin = request.AgreedRate,
+            RateMax = request.AgreedRate,
+            RateType = contactRequest.CaregiverProfile.RateType,
+            RateNegotiable = false,
+            NumberOfElders = family.NumberOfElders is > 0 ? family.NumberOfElders : 1,
+            Location = family.User.Address,
+            City = family.User.City,
+            District = family.User.District,
+            Latitude = family.User.Latitude,
+            Longitude = family.User.Longitude,
+            Status = (int)CareRequestStatus.Hidden,
+            ModerationStatus = (int)CareRequestModerationStatus.Approved,
+            ModerationNote = SystemCareRequestMarkers.DirectHire,
+            ModeratedAt = now,
+            ClosedAt = now,
+            CreatedAt = now,
+            CreatedBy = familyUserId,
+            IsDeleted = false,
+            FamilyProfile = family,
+            ElderProfile = elder
+        };
+        var application = new CareApplication
+        {
+            Id = Guid.NewGuid(),
+            CareRequestId = careRequest.Id,
+            CaregiverProfileId = contactRequest.CaregiverProfileId,
+            Status = (int)CareApplicationStatus.Approved,
+            ReviewedAt = now,
+            CreatedAt = now,
+            CreatedBy = familyUserId,
+            UpdatedAt = now,
+            UpdatedBy = familyUserId,
+            IsDeleted = false,
+            CareRequest = careRequest,
+            CaregiverProfile = contactRequest.CaregiverProfile
+        };
+        careRequest.CareApplications.Add(application);
+        repository.AddCareRequest(careRequest);
+
+        return await CreateForApprovedApplicationAsync(
+            familyUserId,
+            application,
+            request.StartDate,
+            request.EndDate,
+            request.AgreedRate,
+            request.ScheduleSlots);
+    }
+
+    private async Task<BookingResponse> CreateForApprovedApplicationAsync(
+        Guid familyUserId,
+        CareApplication application,
+        DateOnly startDate,
+        DateOnly endDate,
+        decimal? agreedRate,
+        IReadOnlyCollection<ContractScheduleSlotRequest> scheduleSlots)
+    {
+        ValidateBookingTerms(application.CareRequest, startDate, endDate, agreedRate);
+        ValidateScheduleSlots(scheduleSlots);
         var template = await repository.GetDefaultActiveContractTemplateAsync()
             ?? throw new InvalidOperationException("Hệ thống chưa có Contract Template đang hoạt động.");
         var now = DateTime.UtcNow;
@@ -52,10 +148,10 @@ public sealed class BookingService(
             CareApplicationId = application.Id,
             FamilyProfileId = application.CareRequest.FamilyProfileId,
             CaregiverProfileId = application.CaregiverProfileId,
-            StartDate = request.StartDate,
-            EndDate = request.EndDate,
-            ContractDuration = CalculateDuration(request.StartDate, request.EndDate),
-            AgreedRate = request.AgreedRate,
+            StartDate = startDate,
+            EndDate = endDate,
+            ContractDuration = CalculateDuration(startDate, endDate),
+            AgreedRate = agreedRate,
             Status = (int)BookingStatus.PendingCaregiverConfirmation,
             FamilyConfirmedAt = now,
             ContractTemplateId = template.Id,
@@ -82,7 +178,7 @@ public sealed class BookingService(
             BookingRecord = booking,
             ContractTemplate = template
         };
-        foreach (var slot in CreateScheduleSlots(contract.Id, request.ScheduleSlots, familyUserId, now))
+        foreach (var slot in CreateScheduleSlots(contract.Id, scheduleSlots, familyUserId, now))
             contract.ContractScheduleSlots.Add(slot);
         contract.ContractContent = RenderContractContent(template.Content, booking, application.CareRequest, contract.ContractScheduleSlots);
         booking.Contracts.Add(contract);
@@ -97,6 +193,10 @@ public sealed class BookingService(
             booking.Id,
             "BookingRecord",
             familyUserId);
+        await SendContractOfferMessageAsync(
+            familyUserId,
+            application.CaregiverProfile.UserId,
+            contract);
 
         return MapBooking(booking, familyUserId);
     }
@@ -156,24 +256,14 @@ public sealed class BookingService(
         var now = DateTime.UtcNow;
         var contract = GetCurrentContract(booking)
             ?? throw new InvalidOperationException("Không tìm thấy Care Agreement của booking.");
-        booking.UpdatedAt = now;
-        booking.UpdatedBy = caregiverUserId;
-
         if (request.Accept)
         {
-            booking.Status = (int)BookingStatus.Confirmed;
-            booking.CaregiverConfirmedAt = now;
-            contract.SignedByFamily = true;
-            contract.FamilySignedAt ??= booking.FamilyConfirmedAt ?? now;
-            contract.SignedByCaregiver = true;
-            contract.CaregiverSignedAt = now;
-            contract.SignedAt = now;
-            contract.Status = (int)ContractStatus.FullySigned;
-            contract.UpdatedAt = now;
-            contract.UpdatedBy = caregiverUserId;
+            ConfirmCareAgreement(booking, contract, caregiverUserId, now);
         }
         else
         {
+            booking.UpdatedAt = now;
+            booking.UpdatedBy = caregiverUserId;
             booking.Status = (int)BookingStatus.Declined;
             booking.CaregiverDeclinedAt = now;
             booking.CaregiverDeclineReason = request.DeclineReason!.Trim();
@@ -186,32 +276,7 @@ public sealed class BookingService(
         var familyUserId = booking.FamilyProfile.UserId;
         if (request.Accept)
         {
-            await notificationService.createNotification(
-                familyUserId,
-                "Caregiver đã xác nhận booking",
-                $"{GetFullName(booking.CaregiverProfile.User)} đã xác nhận booking cho yêu cầu \"{booking.CareApplication.CareRequest.Title}\".",
-                NotificationTypes.BookingConfirmed,
-                booking.Id,
-                "BookingRecord",
-                caregiverUserId);
-            await notificationService.createNotification(
-                familyUserId,
-                "Care Agreement đã hoàn tất",
-                "Family và Caregiver đã xác nhận điều khoản hợp đồng. Bạn có thể tải PDF Care Agreement.",
-                NotificationTypes.CareAgreementFullySigned,
-                contract.Id,
-                "Contract",
-                caregiverUserId);
-            await notificationService.createNotification(
-                booking.CaregiverProfile.UserId,
-                "Care Agreement đã hoàn tất",
-                "Bạn và Family đã xác nhận điều khoản hợp đồng. Bạn có thể tải PDF Care Agreement.",
-                NotificationTypes.CareAgreementFullySigned,
-                contract.Id,
-                "Contract",
-                caregiverUserId);
-            await SendSystemMessageAsync(caregiverUserId, familyUserId,
-                "Caregiver đã xác nhận toàn bộ điều khoản Care Agreement. Hai bên có thể xem và tải PDF hợp đồng.");
+            await NotifyCareAgreementFullySignedAsync(booking, contract, caregiverUserId);
         }
         else
         {
@@ -335,10 +400,19 @@ public sealed class BookingService(
 
     public async Task<CareAgreementResponse> SignCareAgreementAsync(Guid userId, Guid contractId)
     {
-        var contract = await repository.GetContractForParticipantAsync(contractId, userId)
+        await RequireCaregiverAsync(userId);
+        var contract = await repository.GetContractForCaregiverAsync(contractId, userId)
             ?? throw new KeyNotFoundException("Không tìm thấy Care Agreement.");
-        _ = contract;
-        throw new InvalidOperationException("Care Agreement được xác nhận khi Caregiver phản hồi booking. Endpoint ký riêng không còn được sử dụng.");
+        var booking = contract.BookingRecord;
+        if ((BookingStatus)booking.Status != BookingStatus.PendingCaregiverConfirmation ||
+            (ContractStatus)contract.Status != ContractStatus.PendingSignatures ||
+            !contract.SignedByFamily || contract.SignedByCaregiver)
+            throw new InvalidOperationException("Care Agreement này không còn ở trạng thái chờ bạn ký.");
+
+        ConfirmCareAgreement(booking, contract, userId, DateTime.UtcNow);
+        await repository.SaveChangesAsync();
+        await NotifyCareAgreementFullySignedAsync(booking, contract, userId);
+        return MapContract(contract, booking, userId);
     }
 
     public async Task<(byte[] Content, string FileName)> DownloadCareAgreementPdfAsync(Guid userId, Guid contractId)
@@ -457,6 +531,17 @@ public sealed class BookingService(
             throw new ArgumentException("Lịch làm việc không được chứa ca bị trùng lặp.");
     }
 
+    private static string NormalizeDirectHireDescription(string? description, string? contactMessage)
+    {
+        var value = string.IsNullOrWhiteSpace(description) ? contactMessage : description;
+        value = value?.Trim();
+        if (string.IsNullOrWhiteSpace(value) || value.Length < 10)
+            value = "Thuê người chăm sóc trực tiếp sau khi hai bên đã kết nối.";
+        if (value.Length > 2000)
+            throw new ArgumentException("Mô tả thuê trực tiếp không được vượt quá 2000 ký tự.");
+        return value;
+    }
+
     private static string RenderContractContent(
         string templateContent,
         BookingRecord booking,
@@ -490,6 +575,70 @@ public sealed class BookingService(
             .ThenBy(slot => slot.TimeSlot)
             .GroupBy(slot => slot.DayOfWeek)
             .Select(group => $"{GetDayOfWeekLabel(group.Key)}: {string.Join(", ", group.Select(slot => GetTimeSlotLabel(slot.TimeSlot)))}"));
+
+    private static void ConfirmCareAgreement(BookingRecord booking, Contract contract, Guid caregiverUserId, DateTime now)
+    {
+        booking.Status = (int)BookingStatus.Confirmed;
+        booking.CaregiverConfirmedAt = now;
+        booking.CaregiverDeclinedAt = null;
+        booking.CaregiverDeclineReason = null;
+        booking.UpdatedAt = now;
+        booking.UpdatedBy = caregiverUserId;
+        contract.SignedByFamily = true;
+        contract.FamilySignedAt ??= booking.FamilyConfirmedAt ?? now;
+        contract.SignedByCaregiver = true;
+        contract.CaregiverSignedAt = now;
+        contract.SignedAt = now;
+        contract.Status = (int)ContractStatus.FullySigned;
+        contract.UpdatedAt = now;
+        contract.UpdatedBy = caregiverUserId;
+    }
+
+    private async Task NotifyCareAgreementFullySignedAsync(BookingRecord booking, Contract contract, Guid caregiverUserId)
+    {
+        var familyUserId = booking.FamilyProfile.UserId;
+        await notificationService.createNotification(
+            familyUserId,
+            "Caregiver đã xác nhận booking",
+            $"{GetFullName(booking.CaregiverProfile.User)} đã xác nhận booking cho yêu cầu \"{booking.CareApplication.CareRequest.Title}\".",
+            NotificationTypes.BookingConfirmed,
+            booking.Id,
+            "BookingRecord",
+            caregiverUserId);
+        await notificationService.createNotification(
+            familyUserId,
+            "Care Agreement đã hoàn tất",
+            "Family và Caregiver đã xác nhận điều khoản hợp đồng. Bạn có thể tải PDF Care Agreement.",
+            NotificationTypes.CareAgreementFullySigned,
+            contract.Id,
+            "Contract",
+            caregiverUserId);
+        await notificationService.createNotification(
+            booking.CaregiverProfile.UserId,
+            "Care Agreement đã hoàn tất",
+            "Bạn và Family đã xác nhận điều khoản hợp đồng. Bạn có thể tải PDF Care Agreement.",
+            NotificationTypes.CareAgreementFullySigned,
+            contract.Id,
+            "Contract",
+            caregiverUserId);
+        await SendSystemMessageAsync(
+            caregiverUserId,
+            familyUserId,
+            "Caregiver đã ký Care Agreement. Hợp đồng đã hoàn tất, hai bên có thể bắt đầu trao đổi.");
+    }
+
+    private async Task SendContractOfferMessageAsync(Guid senderUserId, Guid recipientUserId, Contract contract)
+    {
+        var conversation = await communicationService.GetOrCreateConversationAsync(senderUserId, recipientUserId);
+        var message = await communicationService.SendMessageAsync(new SendMessageDto
+        {
+            ConversationId = conversation.Id,
+            Content = "Đề nghị ký hợp đồng chăm sóc",
+            MessageType = 4,
+            AttachmentUrl = contract.Id.ToString()
+        }, senderUserId);
+        await communicationService.BroadcastPersistedMessageAsync(message.Id);
+    }
 
     private async Task SendSystemMessageAsync(Guid senderUserId, Guid recipientUserId, string content)
     {
@@ -556,7 +705,10 @@ public sealed class BookingService(
             SignedByCaregiver = contract.SignedByCaregiver,
             CaregiverSignedAt = contract.CaregiverSignedAt,
             SignedAt = contract.SignedAt,
-            CanCurrentUserSign = false,
+            CanCurrentUserSign = booking.CaregiverProfile.UserId == currentUserId &&
+                (BookingStatus)booking.Status == BookingStatus.PendingCaregiverConfirmation &&
+                (ContractStatus)contract.Status == ContractStatus.PendingSignatures &&
+                contract.SignedByFamily && !contract.SignedByCaregiver,
             CanDownloadPdf = (ContractStatus)contract.Status == ContractStatus.FullySigned &&
                 contract.SignedByFamily && contract.SignedByCaregiver,
             ScheduleSlots = MapScheduleSlots(contract.ContractScheduleSlots)

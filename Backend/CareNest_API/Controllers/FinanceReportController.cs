@@ -11,12 +11,38 @@ namespace CareNest_API.Controllers;
 [Route("api/finance/reports")]
 public sealed class FinanceReportController(IFinanceReportService service) : ControllerBase
 {
+    [HttpGet("/api/finance/dashboard")]
+    public async Task<IActionResult> GetDashboard([FromQuery] FinanceReportQuery query)
+    {
+        try
+        {
+            return Ok(new { success = true, data = await service.GetDashboardAsync(query) });
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { success = false, message = exception.Message });
+        }
+    }
+
     [HttpGet("summary")]
     public async Task<IActionResult> GetSummary([FromQuery] FinanceReportQuery query)
     {
         try
         {
             return Ok(new { success = true, data = await service.GetSummaryAsync(query) });
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { success = false, message = exception.Message });
+        }
+    }
+
+    [HttpGet("/api/finance/transactions")]
+    public async Task<IActionResult> GetTransactions([FromQuery] FinanceTransactionQuery query)
+    {
+        try
+        {
+            return Ok(new { success = true, data = await service.GetTransactionsAsync(query) });
         }
         catch (ArgumentException exception)
         {

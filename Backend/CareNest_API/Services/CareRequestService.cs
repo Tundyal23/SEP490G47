@@ -13,6 +13,7 @@ public sealed class CareRequestService : ICareRequestService
     private readonly IProfileService _profileService;
     private readonly ISubscriptionService _subscriptionService;
     private readonly IGeocodingService _geocodingService;
+    private readonly ILocationService _locationService;
     private readonly INotificationService _notificationService;
 
     public CareRequestService(
@@ -20,12 +21,14 @@ public sealed class CareRequestService : ICareRequestService
         IProfileService profileService,
         ISubscriptionService subscriptionService,
         IGeocodingService geocodingService,
+        ILocationService locationService,
         INotificationService notificationService)
     {
         _careRepository = careRepository;
         _profileService = profileService;
         _subscriptionService = subscriptionService;
         _geocodingService = geocodingService;
+        _locationService = locationService;
         _notificationService = notificationService;
     }
 
@@ -111,8 +114,14 @@ public sealed class CareRequestService : ICareRequestService
         await ValidateRequestAsync(family.Id, request, cancellationToken);
 
         var now = DateTime.UtcNow;
+        var originalCoordinates = (careRequest.Latitude, careRequest.Longitude);
+        var addressChanged = !HasSameAddress(careRequest, request);
         ApplyEditableFields(careRequest, request, userId, now);
-        await ApplyCoordinatesAsync(careRequest, request, cancellationToken);
+        await ApplyCoordinatesAsync(
+            careRequest,
+            request,
+            cancellationToken,
+            preserveCoordinates: addressChanged ? null : originalCoordinates);
 
         var requirements = CreateRequirements(careRequest.Id, request.Requirements, userId, now);
         var schedules = CreateSchedules(careRequest.Id, request.ScheduleSlots, userId, now);
@@ -184,10 +193,13 @@ public sealed class CareRequestService : ICareRequestService
         CreateCareRequestRequest request,
         CancellationToken cancellationToken)
     {
-        if (request.RateMin.HasValue && request.RateMax.HasValue && request.RateMin.Value > request.RateMax.Value)
-            throw new InvalidOperationException("Mức giá thấp nhất không được lớn hơn mức giá cao nhất.");
-        if (!request.RateNegotiable && (!request.RateMin.HasValue || !request.RateMax.HasValue))
-            throw new InvalidOperationException("Vui lòng nhập mức giá khi không chọn thương lượng.");
+        var rateError = CareRequestRateValidationRules.GetFirstError(
+            request.RateMin,
+            request.RateMax,
+            request.RateType,
+            request.RateNegotiable);
+        if (rateError is not null)
+            throw new InvalidOperationException(rateError);
         if (request.MinCaregiverAge.HasValue && request.MaxCaregiverAge.HasValue &&
             request.MinCaregiverAge.Value > request.MaxCaregiverAge.Value)
         {
@@ -318,12 +330,27 @@ public sealed class CareRequestService : ICareRequestService
             IsDeleted = false
         }).ToList();
 
-    private async Task ApplyCoordinatesAsync(CareRequest careRequest, CreateCareRequestRequest request, CancellationToken cancellationToken)
+    private async Task ApplyCoordinatesAsync(
+        CareRequest careRequest,
+        CreateCareRequestRequest request,
+        CancellationToken cancellationToken,
+        (decimal? Latitude, decimal? Longitude)? preserveCoordinates = null)
     {
         if (request.Latitude.HasValue && request.Longitude.HasValue)
         {
             careRequest.Latitude = request.Latitude;
             careRequest.Longitude = request.Longitude;
+            return;
+        }
+
+        var localCoordinates = await ResolveLocationTreeCoordinatesAsync(
+            careRequest.City,
+            careRequest.District,
+            cancellationToken);
+        if (localCoordinates.HasValue)
+        {
+            careRequest.Latitude = localCoordinates.Value.Latitude;
+            careRequest.Longitude = localCoordinates.Value.Longitude;
             return;
         }
 
@@ -341,9 +368,53 @@ public sealed class CareRequestService : ICareRequestService
             careRequest.City,
             careRequest.District,
             cancellationToken);
-        careRequest.Latitude = coordinates?.Lat;
-        careRequest.Longitude = coordinates?.Lng;
+        if (coordinates.HasValue)
+        {
+            careRequest.Latitude = coordinates.Value.Lat;
+            careRequest.Longitude = coordinates.Value.Lng;
+            return;
+        }
+
+        if (preserveCoordinates is { Latitude: not null, Longitude: not null })
+        {
+            careRequest.Latitude = preserveCoordinates.Value.Latitude;
+            careRequest.Longitude = preserveCoordinates.Value.Longitude;
+            return;
+        }
+
+        throw new InvalidOperationException(
+            "Không thể xác định tọa độ cho khu vực đã chọn. Vui lòng chọn lại tỉnh/thành phố và phường/xã.");
     }
+
+    private async Task<(decimal Latitude, decimal Longitude)?> ResolveLocationTreeCoordinatesAsync(
+        string? city,
+        string? district,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(city))
+            return null;
+
+        var locations = await _locationService.GetLocationTreeAsync(cancellationToken);
+        var province = locations.FirstOrDefault(item =>
+            string.Equals(item.Name, city.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (province is null)
+            return null;
+
+        var matchedDistrict = string.IsNullOrWhiteSpace(district)
+            ? null
+            : province.Districts.FirstOrDefault(item =>
+                string.Equals(item.Name, district.Trim(), StringComparison.OrdinalIgnoreCase));
+        var latitude = matchedDistrict?.Latitude ?? province.Latitude;
+        var longitude = matchedDistrict?.Longitude ?? province.Longitude;
+        return latitude.HasValue && longitude.HasValue
+            ? (latitude.Value, longitude.Value)
+            : null;
+    }
+
+    private static bool HasSameAddress(CareRequest careRequest, CreateCareRequestRequest request) =>
+        string.Equals(NormalizeOptional(careRequest.Location), NormalizeOptional(request.Location), StringComparison.Ordinal) &&
+        string.Equals(NormalizeOptional(careRequest.City), NormalizeOptional(request.City), StringComparison.Ordinal) &&
+        string.Equals(NormalizeOptional(careRequest.District), NormalizeOptional(request.District), StringComparison.Ordinal);
 
     private static CareRequestResponse Map(CareRequest request) => new()
     {

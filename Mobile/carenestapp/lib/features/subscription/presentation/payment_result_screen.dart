@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/site_chrome.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../data/subscription_service.dart';
 import '../models/subscription_models.dart';
@@ -302,119 +303,126 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
         : result!.status == 4
         ? 'Giao dịch đã hoàn tiền'
         : 'Thanh toán không thành công / đã hủy';
-    return Scaffold(
-      appBar: AppBar(title: const Text('Kết quả thanh toán')),
+    return CareNestSiteFrame(
+      onBack: back,
       body: SingleChildScrollView(
-        padding: EdgeInsets.all(
-          MediaQuery.sizeOf(context).width < 600 ? 16 : 32,
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1000),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SubscriptionPanel(
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.all(
+                MediaQuery.sizeOf(context).width < 600 ? 16 : 32,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1000),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SubscriptionBadge('THANH TOÁN'),
-                      const SizedBox(height: 20),
-                      Icon(
-                        success
-                            ? Icons.check_circle_outline
-                            : pending
-                            ? Icons.hourglass_top
-                            : Icons.receipt_long,
-                        size: 48,
-                        color: success
-                            ? CareNestColors.forest
-                            : CareNestColors.muted,
-                      ),
-                      const SizedBox(height: 18),
-                      Text(
-                        title,
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        success
-                            ? 'Máy chủ đã xác nhận giao dịch và ghi nhận gói đăng ký.'
-                            : 'Trạng thái được kiểm tra trực tiếp từ máy chủ. Việc mở hoặc quay về từ PayOS không tự kích hoạt gói.',
-                        style: const TextStyle(
-                          color: CareNestColors.muted,
-                          height: 1.6,
-                        ),
-                      ),
-                      if (checking)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 16),
-                          child: LinearProgressIndicator(),
-                        ),
-                      if (error != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: Text(
-                            error!,
-                            style: const TextStyle(
-                              color: CareNestColors.danger,
+                      SubscriptionPanel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SubscriptionBadge('THANH TOÁN'),
+                            const SizedBox(height: 20),
+                            Icon(
+                              success
+                                  ? Icons.check_circle_outline
+                                  : pending
+                                  ? Icons.hourglass_top
+                                  : Icons.receipt_long,
+                              size: 48,
+                              color: success
+                                  ? CareNestColors.forest
+                                  : CareNestColors.muted,
                             ),
-                          ),
+                            const SizedBox(height: 18),
+                            Text(
+                              title,
+                              style: Theme.of(context).textTheme.headlineMedium,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              success
+                                  ? 'Máy chủ đã xác nhận giao dịch và ghi nhận gói đăng ký.'
+                                  : 'Trạng thái được kiểm tra trực tiếp từ máy chủ. Việc mở hoặc quay về từ PayOS không tự kích hoạt gói.',
+                              style: const TextStyle(
+                                color: CareNestColors.muted,
+                                height: 1.6,
+                              ),
+                            ),
+                            if (checking)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 16),
+                                child: LinearProgressIndicator(),
+                              ),
+                            if (error != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 16),
+                                child: Text(
+                                  error!,
+                                  style: const TextStyle(
+                                    color: CareNestColors.danger,
+                                  ),
+                                ),
+                              ),
+                            if (expiredPolling)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 12),
+                                child: Text(
+                                  'Đã tạm dừng kiểm tra tự động. Bạn có thể kiểm tra lại hoặc xem lịch sử sau.',
+                                ),
+                              ),
+                            const SizedBox(height: 20),
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              children: [
+                                FilledButton(
+                                  onPressed: checking || transferring
+                                      ? null
+                                      : () => check(manual: true),
+                                  child: const Text('Kiểm tra lại trạng thái'),
+                                ),
+                                TextButton(
+                                  onPressed: back,
+                                  child: const Text('Về gói dịch vụ'),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                      if (expiredPolling)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 12),
-                          child: Text(
-                            'Đã tạm dừng kiểm tra tự động. Bạn có thể kiểm tra lại hoặc xem lịch sử sau.',
-                          ),
-                        ),
-                      const SizedBox(height: 20),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        children: [
-                          FilledButton(
-                            onPressed: checking || transferring
-                                ? null
-                                : () => check(manual: true),
-                            child: const Text('Kiểm tra lại trạng thái'),
-                          ),
-                          TextButton(
-                            onPressed: back,
-                            child: const Text('Về gói dịch vụ'),
-                          ),
-                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      LayoutBuilder(
+                        builder: (_, s) {
+                          final info = details();
+                          if (!pending) return info;
+                          final payment = checkout();
+                          return s.maxWidth >= 750
+                              ? Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(child: info),
+                                    const SizedBox(width: 20),
+                                    Expanded(child: payment),
+                                  ],
+                                )
+                              : Column(
+                                  children: [
+                                    info,
+                                    const SizedBox(height: 20),
+                                    payment,
+                                  ],
+                                );
+                        },
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
-                LayoutBuilder(
-                  builder: (_, s) {
-                    final info = details();
-                    if (!pending) return info;
-                    final payment = checkout();
-                    return s.maxWidth >= 750
-                        ? Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(child: info),
-                              const SizedBox(width: 20),
-                              Expanded(child: payment),
-                            ],
-                          )
-                        : Column(
-                            children: [
-                              info,
-                              const SizedBox(height: 20),
-                              payment,
-                            ],
-                          );
-                  },
-                ),
-              ],
+              ),
             ),
-          ),
+            const CareNestSiteFooter(),
+          ],
         ),
       ),
     );

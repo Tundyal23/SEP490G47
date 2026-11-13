@@ -14,26 +14,52 @@ namespace CareNest_API.Services;
     }
     public async Task<AdminDashboardStatsDto> GetAdminDashboardStatsAsync()
     {
-        var userStats = await GetUserStatsAsync();
-        var revenueStats = await GetRevenueStatsAsync();
-        var subscriptionStats = await GetSubscriptionStatsAsync();
-        var (pendingVerifications, pendingCareRequests, pendingReports, activeCares, totalContracts) =
-            await GetCurrentModerationHealthCountersAsync();
+        var overview = await _dashboardRepo.GetAdminGovernanceDashboardAsync(DateTime.UtcNow);
 
         return new AdminDashboardStatsDto
         {
-            UserStats = userStats,
-            RevenueStats = revenueStats,
-            SubscriptionStats = subscriptionStats,
-            PlatformHealth = new PlatformHealthStatsDto
+            AccountOverview = new AdminAccountOverviewDto
             {
-                PendingVerifications = pendingVerifications,
-                ActiveCareRequest = activeCares,
-                TotalContracts = totalContracts
+                TotalUsers = overview.TotalUsers,
+                ActiveUsers = overview.ActiveUsers,
+                InactiveUsers = overview.InactiveUsers,
+                PendingUsers = overview.PendingUsers,
+                BannedUsers = overview.BannedUsers,
+                NewUsersLast7Days = overview.NewUsersLast7Days,
+                Families = overview.Families,
+                Caregivers = overview.Caregivers,
+                Admins = overview.Admins,
+                Managers = overview.Managers,
+                Moderators = overview.Moderators,
+                FinanceStaff = overview.FinanceStaff
             },
-            ModerationQueue = await GetModerationQueueStatsAsync(pendingVerifications, pendingCareRequests, pendingReports),
-            ModerationResults = await GetModerationResultsAsync(),
-            UserGrowth = await GetUserGrowthStatsAsync()
+            MasterDataOverview = new AdminMasterDataOverviewDto
+            {
+                TotalSkills = overview.TotalSkills,
+                ActiveSkills = overview.ActiveSkills,
+                InactiveSkills = overview.InactiveSkills,
+                TotalContractTemplates = overview.TotalContractTemplates,
+                ActiveContractTemplates = overview.ActiveContractTemplates,
+                InactiveContractTemplates = overview.InactiveContractTemplates
+            },
+            AnnouncementOverview = new AdminAnnouncementOverviewDto
+            {
+                ActiveAnnouncements = overview.ActiveAnnouncements,
+                ArchivedAnnouncements = overview.ArchivedAnnouncements,
+                CreatedLast7Days = overview.AnnouncementsCreatedLast7Days
+            },
+            AuditOverview = new AdminAuditOverviewDto
+            {
+                ActivitiesLast24Hours = overview.AuditActivitiesLast24Hours,
+                ActivitiesLast7Days = overview.AuditActivitiesLast7Days,
+                RecentActivities = overview.RecentAuditActivities.Select(activity => new AdminRecentAuditActivityDto
+                {
+                    Action = activity.Action,
+                    EntityType = activity.EntityType,
+                    ActorName = activity.ActorName,
+                    CreatedAt = activity.CreatedAt
+                }).ToList()
+            }
         };
     }
 
@@ -63,10 +89,10 @@ namespace CareNest_API.Services;
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var careOperations = await _dashboardRepo.GetManagerCareOperationsAsync(today);
         var contractOverview = await _dashboardRepo.GetManagerContractOverviewAsync(today);
+        var activityOverview = await _dashboardRepo.GetManagerActivityOverviewAsync(DateTime.UtcNow);
 
         return new ManagerDashboardStatsDto
         {
-            UserStats = await GetUserStatsAsync(),
             CareOperations = new ManagerCareOperationsStatsDto
             {
                 TotalCareRequests = careOperations.TotalCareRequests,
@@ -93,13 +119,22 @@ namespace CareNest_API.Services;
                 ActiveContracts = contractOverview.ActiveContracts,
                 CompletedContracts = contractOverview.CompletedContracts
             },
-            RevenueStats = await GetRevenueStatsAsync(),
-            SubscriptionStats = await GetSubscriptionStatsAsync(),
             SeriousReportOverview = new ManagerSeriousReportOverviewDto
             {
                 PendingManagerDecisions = await _dashboardRepo.GetEscalatedReportsCountAsync()
             },
-            UserGrowth = await GetUserGrowthStatsAsync()
+            ActivityOverview = new ManagerActivityOverviewDto
+            {
+                ActivitiesLast24Hours = activityOverview.ActivitiesLast24Hours,
+                ActivitiesLast7Days = activityOverview.ActivitiesLast7Days,
+                RecentActivities = activityOverview.RecentActivities.Select(activity => new ManagerRecentActivityDto
+                {
+                    Action = activity.Action,
+                    EntityType = activity.EntityType,
+                    ActorName = activity.ActorName,
+                    CreatedAt = activity.CreatedAt
+                }).ToList()
+            }
         };
     }
 

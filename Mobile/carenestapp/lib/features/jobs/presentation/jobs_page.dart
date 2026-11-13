@@ -5,19 +5,37 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/maps/carto_basemap_config.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/carenest_account_trigger.dart';
 import '../../../shared/widgets/carenest_brand.dart';
+import '../../../shared/widgets/site_chrome.dart';
+import '../../../shared/utils/money_input.dart';
 import '../../auth/models/authenticated_user.dart';
+import '../../auth/presentation/login_screen.dart';
+import '../../contracts/presentation/create_booking_dialog.dart';
 import '../../home/presentation/screen/profile_screen.dart';
+import '../../messages/data/message_service.dart';
+import '../../messages/models/message_models.dart';
 import '../../subscription/presentation/subscription_screen.dart';
 import '../data/care_request_service.dart';
 import '../models/care_request_models.dart';
+import '../utils/care_request_rate_rules.dart';
 
 class JobsPage extends StatefulWidget {
-  const JobsPage({super.key, required this.user});
+  const JobsPage({
+    super.key,
+    this.user,
+    this.initialViewMode,
+    this.initialCareRequestId,
+    this.openApplications = false,
+  });
 
-  final AuthenticatedUser user;
+  final AuthenticatedUser? user;
+  final String? initialViewMode;
+  final String? initialCareRequestId;
+  final bool openApplications;
 
   @override
   State<JobsPage> createState() => _JobsPageState();
@@ -32,8 +50,9 @@ class _JobsPageState extends State<JobsPage> {
 
   List<CareRequestItem> _items = const [];
   List<CareRequestItem> _ownedItems = const [];
-  CareRequestFilterOptions _options = CareRequestFilterOptions.empty;
   bool _loading = true;
+  bool _loadingMoreJobs = false;
+  bool _hasMoreJobs = false;
   bool _mapOnlyOnMobile = false;
   bool _mapAreaFilter = false;
   bool _mapReady = false;
@@ -44,7 +63,6 @@ class _JobsPageState extends State<JobsPage> {
   bool _mapSearching = false;
   bool _suppressNextMapSearch = false;
   Timer? _mapSearchDebounce;
-  int _mapSearchGeneration = 0;
   String? _error;
   String? _city;
   String? _district;
@@ -52,28 +70,36 @@ class _JobsPageState extends State<JobsPage> {
   String _sortBy = 'newest';
   String _viewMode = 'all';
   String? _selectedId;
+  int _jobsPage = 0;
+  bool _initialTargetHandled = false;
 
-  bool get _isFamily => widget.user.hasRole('family');
-  bool get _isCaregiver => widget.user.hasRole('caregiver');
+  bool get _isFamily => widget.user?.hasRole('family') ?? false;
+  bool get _isCaregiver => widget.user?.hasRole('caregiver') ?? false;
 
-  bool _isApprovedPublicRequest(CareRequestItem item) {
-    final expiresAt = item.expiresAt;
-    return item.status == 1 &&
-        item.moderationStatus == 2 &&
-        (expiresAt == null ||
-            !expiresAt.toUtc().isBefore(DateTime.now().toUtc()));
-  }
-
-  List<CareRequestItem> _itemsVisibleForRole(Iterable<CareRequestItem> items) {
-    if (_isFamily && !_isCaregiver) {
-      return items.where((item) => item.isOwner).toList(growable: false);
+  void _openSmartJobSuggestions() {
+    if (widget.user == null) {
+      _notify(
+        'Vui lòng đăng nhập tài khoản Người chăm sóc để dùng Gợi ý thông minh.',
+        error: true,
+      );
+      return;
     }
-    return items.toList(growable: false);
+    if (!_isCaregiver) {
+      _notify(
+        'Gợi ý thông minh chỉ dành cho tài khoản Người chăm sóc.',
+        error: true,
+      );
+      return;
+    }
+    _notify('Gợi ý thông minh sẽ dựa trên hồ sơ và kỹ năng của bạn.');
   }
 
   @override
   void initState() {
     super.initState();
+    if (widget.initialViewMode == 'history' && _isFamily && !_isCaregiver) {
+      _viewMode = 'history';
+    }
     _load();
   }
 
@@ -88,53 +114,56 @@ class _JobsPageState extends State<JobsPage> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load() => _loadJobs(reset: true);
+
+  Future<void> _loadMoreJobs() => _loadJobs(reset: false);
+
+  Future<void> _loadJobs({required bool reset}) async {
+    if (!reset && (_loadingMoreJobs || !_hasMoreJobs)) return;
     setState(() {
-      _loading = true;
-      _error = null;
-      _mapAreaFilter = false;
+      if (reset) {
+        _loading = true;
+        _error = null;
+        _mapAreaFilter = false;
+      } else {
+        _loadingMoreJobs = true;
+      }
     });
     try {
-      if (_isFamily && !_isCaregiver) {
-        final ownedItems = await _service.myRequests();
-        if (!mounted) return;
-        setState(() {
-          _items = ownedItems
-              .where(_isApprovedPublicRequest)
-              .toList(growable: false);
-          _ownedItems = ownedItems;
-          final visible = _modeItems;
-          _selectedId = visible.isEmpty
-              ? null
-              : (visible.any((item) => item.id == _selectedId)
-                    ? _selectedId
-                    : visible.first.id);
-        });
-        _fitMapSoon();
-        return;
-      }
-
-      final results = await Future.wait<dynamic>([
-        _service.discover(
-          search: _searchController.text.trim(),
-          city: _city,
-          district: _district,
-          careType: _careType,
-          minRate: double.tryParse(_minRateController.text.trim()),
-          maxRate: double.tryParse(_maxRateController.text.trim()),
-          sortBy: _sortBy,
-        ),
-        if (_options.cities.isEmpty)
-          _service.filterOptions()
-        else
-          Future.value(_options),
-      ]);
+      final ownedItems = _isFamily
+          ? await _service.myRequests()
+          : const <CareRequestItem>[];
+      final page = _isCaregiver
+          ? await _service.discover(
+              search: _searchController.text.trim(),
+              city: _city,
+              district: _district,
+              careType: _careType,
+              minRate: MoneyInput.parse(_minRateController.text),
+              maxRate: MoneyInput.parse(_maxRateController.text),
+              sortBy: _sortBy,
+              page: reset ? 1 : _jobsPage + 1,
+            )
+          : await _service.discoverPublic(
+              search: _searchController.text.trim(),
+              city: _city,
+              district: _district,
+              careType: _careType,
+              minRate: MoneyInput.parse(_minRateController.text),
+              maxRate: MoneyInput.parse(_maxRateController.text),
+              sortBy: _sortBy,
+              page: reset ? 1 : _jobsPage + 1,
+            );
       if (!mounted) return;
-      final page = results[0] as CareRequestPageResult;
       setState(() {
-        _items = _itemsVisibleForRole(page.items);
-        _options = results[1] as CareRequestFilterOptions;
-        _ownedItems = const [];
+        final ownedIds = ownedItems.map((item) => item.id).toSet();
+        final nextItems = page.items
+            .map((item) => item.copyWith(isOwner: ownedIds.contains(item.id)))
+            .toList(growable: false);
+        _items = reset ? nextItems : [..._items, ...nextItems];
+        _ownedItems = ownedItems;
+        _jobsPage = page.page;
+        _hasMoreJobs = page.page < page.totalPages;
         final visible = _modeItems;
         _selectedId = visible.isEmpty
             ? null
@@ -142,11 +171,52 @@ class _JobsPageState extends State<JobsPage> {
                   ? _selectedId
                   : visible.first.id);
       });
+      if (reset) _openInitialTargetIfNeeded();
       _fitMapSoon();
     } on CareRequestApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (!mounted) return;
+      if (reset) {
+        setState(() => _error = error.message);
+      } else {
+        _notify(error.message, error: true);
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          if (reset) {
+            _loading = false;
+          } else {
+            _loadingMoreJobs = false;
+          }
+        });
+      }
+    }
+  }
+
+  void _openInitialTargetIfNeeded() {
+    if (_initialTargetHandled) return;
+    final requestId = widget.initialCareRequestId?.trim();
+    if (requestId == null || requestId.isEmpty) return;
+
+    CareRequestItem? target;
+    for (final item in _ownedItems) {
+      if (item.id == requestId) {
+        target = item;
+        break;
+      }
+    }
+    if (target == null) return;
+
+    _initialTargetHandled = true;
+    setState(() {
+      _viewMode = 'history';
+      _selectedId = target!.id;
+    });
+    if (widget.openApplications) {
+      final selected = target;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openFamilyApplications(selected);
+      });
     }
   }
 
@@ -191,18 +261,6 @@ class _JobsPageState extends State<JobsPage> {
       'history' => _ownedItems,
       _ => _items,
     };
-    if (_isFamily && !_isCaregiver) {
-      final keyword = _searchController.text.trim().toLowerCase();
-      if (keyword.isNotEmpty) {
-        results = results.where(
-          (item) =>
-              item.title.toLowerCase().contains(keyword) ||
-              item.description.toLowerCase().contains(keyword) ||
-              (item.city?.toLowerCase().contains(keyword) ?? false) ||
-              (item.district?.toLowerCase().contains(keyword) ?? false),
-        );
-      }
-    }
     return results.toList();
   }
 
@@ -266,7 +324,6 @@ class _JobsPageState extends State<JobsPage> {
       return;
     }
 
-    ++_mapSearchGeneration;
     setState(() {
       _mapSearching = false;
       _mapAreaFilter = true;
@@ -355,11 +412,20 @@ class _JobsPageState extends State<JobsPage> {
     _notify(result.message, error: !result.success);
   }
 
-  Future<void> _showPoster(CareRequestItem item) {
+  Future<void> _showPoster(CareRequestItem item) async {
     final name = item.posterName?.trim().isNotEmpty == true
         ? item.posterName!.trim()
         : 'Gia đình CareNest';
+    final posterUserId = item.posterUserId ?? '';
+    final conversations = posterUserId.isEmpty
+        ? const <ChatConversation>[]
+        : await MessageService().conversations();
+    if (!mounted) return;
+    final existingConversation = conversations
+        .where((conversation) => conversation.otherUserId == posterUserId)
+        .firstOrNull;
     final profile = <String, dynamic>{
+      'userId': item.posterUserId,
       'firstName': name,
       'lastName': '',
       'avatarUrl': item.posterAvatarUrl,
@@ -370,7 +436,7 @@ class _JobsPageState extends State<JobsPage> {
       'city': item.city,
     };
 
-    return Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ProfileScreen(
           fullName: name,
@@ -378,6 +444,25 @@ class _JobsPageState extends State<JobsPage> {
           role: 'Family',
           initialProfileData: profile,
           readOnly: true,
+          headerAction: existingConversation != null
+              ? _JobProfileAction(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  label: 'Nhắn tin',
+                  onPressed: () => Navigator.of(context).pushNamed(
+                    '/messages?conversationId=${Uri.encodeComponent(existingConversation.id)}',
+                    arguments: widget.user,
+                  ),
+                )
+              : item.canApply
+              ? _JobProfileAction(
+                  icon: Icons.send_rounded,
+                  label: 'Ứng tuyển',
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    _apply(item);
+                  },
+                )
+              : null,
         ),
       ),
     );
@@ -395,7 +480,7 @@ class _JobsPageState extends State<JobsPage> {
       if (_isCaregiver) detail = await _service.detail(item.id);
     } catch (_) {}
     if (!mounted) return;
-    final detailContent = _JobDetailSheet(
+    final detailContent = CareRequestDetailSheet(
       item: detail,
       isCaregiver: _isCaregiver,
       centered: MediaQuery.sizeOf(context).width >= 700,
@@ -518,6 +603,13 @@ class _JobsPageState extends State<JobsPage> {
                 (_) => false,
                 arguments: widget.user,
               ),
+              onJobs: () => setState(() {
+                _editingItem = null;
+                _editPrefill = null;
+                _editError = null;
+                _viewMode = 'all';
+                _mapAreaFilter = false;
+              }),
               onCaregivers: () => Navigator.of(context)
                   .pushReplacementNamed('/caregivers', arguments: widget.user),
               onBlog: () =>
@@ -560,76 +652,91 @@ class _JobsPageState extends State<JobsPage> {
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 30, 16, 60),
+          padding: const EdgeInsets.only(top: 30),
           children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 920),
-                child: Container(
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: CareNestColors.peach.withValues(alpha: .32),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: CareNestColors.ink.withValues(alpha: .07),
-                        blurRadius: 34,
-                        offset: const Offset(0, 14),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 920),
+                  child: Container(
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: CareNestColors.peach.withValues(alpha: .32),
                       ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(28),
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [Color(0xFFFFF9F3), Color(0xFFFFF1E4)],
-                          ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: CareNestColors.ink.withValues(alpha: .07),
+                          blurRadius: 34,
+                          offset: const Offset(0, 14),
                         ),
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final title = Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: const [
-                                Text(
-                                  'BÀI ĐĂNG CỦA TÔI',
-                                  style: TextStyle(
-                                    color: CareNestColors.peach,
-                                    fontSize: 11,
-                                    letterSpacing: 2,
-                                    fontWeight: FontWeight.w900,
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(28),
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [Color(0xFFFFF9F3), Color(0xFFFFF1E4)],
+                            ),
+                          ),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final title = Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: const [
+                                  Text(
+                                    'BÀI ĐĂNG CỦA TÔI',
+                                    style: TextStyle(
+                                      color: CareNestColors.peach,
+                                      fontSize: 11,
+                                      letterSpacing: 2,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
-                                ),
-                                SizedBox(height: 8),
-                                Text(
-                                  'Lịch sử bài đăng',
-                                  style: TextStyle(
-                                    color: CareNestColors.ink,
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.w900,
+                                  SizedBox(height: 8),
+                                  Text(
+                                    'Lịch sử bài đăng',
+                                    style: TextStyle(
+                                      color: CareNestColors.ink,
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
-                                ),
-                                SizedBox(height: 6),
-                                Text(
-                                  'Theo dõi trạng thái duyệt, ghi chú kiểm duyệt viên và toàn bộ thông tin bài đăng.',
-                                  style: TextStyle(
-                                    color: CareNestColors.muted,
-                                    height: 1.5,
+                                  SizedBox(height: 6),
+                                  Text(
+                                    'Theo dõi trạng thái duyệt, ghi chú kiểm duyệt viên và toàn bộ thông tin bài đăng.',
+                                    style: TextStyle(
+                                      color: CareNestColors.muted,
+                                      height: 1.5,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            );
-                            if (constraints.maxWidth < 620) {
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                ],
+                              );
+                              if (constraints.maxWidth < 620) {
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    title,
+                                    const SizedBox(height: 18),
+                                    OutlinedButton(
+                                      onPressed: () =>
+                                          setState(() => _viewMode = 'all'),
+                                      child: const Text('Quay lại tìm bài'),
+                                    ),
+                                  ],
+                                );
+                              }
+                              return Row(
                                 children: [
-                                  title,
-                                  const SizedBox(height: 18),
+                                  Expanded(child: title),
+                                  const SizedBox(width: 20),
                                   OutlinedButton(
                                     onPressed: () =>
                                         setState(() => _viewMode = 'all'),
@@ -637,106 +744,98 @@ class _JobsPageState extends State<JobsPage> {
                                   ),
                                 ],
                               );
-                            }
-                            return Row(
-                              children: [
-                                Expanded(child: title),
-                                const SizedBox(width: 20),
-                                OutlinedButton(
-                                  onPressed: () =>
-                                      setState(() => _viewMode = 'all'),
-                                  child: const Text('Quay lại tìm bài'),
-                                ),
-                              ],
-                            );
-                          },
+                            },
+                          ),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(26),
-                        child: Column(
-                          children: [
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final cards = [
-                                  _HistoryStat(
-                                    label: 'TỔNG BÀI ĐĂNG',
-                                    value: total,
-                                    color: const Color(0xFF54708A),
-                                  ),
-                                  _HistoryStat(
-                                    label: 'ĐANG CHỜ DUYỆT',
-                                    value: pending,
-                                    color: CareNestColors.peach,
-                                  ),
-                                  _HistoryStat(
-                                    label: 'ĐANG HIỂN THỊ',
-                                    value: visible,
-                                    color: CareNestColors.forest,
-                                  ),
-                                ];
-                                if (constraints.maxWidth < 680) {
-                                  return Column(
+                        Padding(
+                          padding: const EdgeInsets.all(26),
+                          child: Column(
+                            children: [
+                              LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final cards = [
+                                    _HistoryStat(
+                                      label: 'TỔNG BÀI ĐĂNG',
+                                      value: total,
+                                      color: const Color(0xFF54708A),
+                                    ),
+                                    _HistoryStat(
+                                      label: 'ĐANG CHỜ DUYỆT',
+                                      value: pending,
+                                      color: CareNestColors.peach,
+                                    ),
+                                    _HistoryStat(
+                                      label: 'ĐANG HIỂN THỊ',
+                                      value: visible,
+                                      color: CareNestColors.forest,
+                                    ),
+                                  ];
+                                  if (constraints.maxWidth < 680) {
+                                    return Column(
+                                      children: [
+                                        for (final card in cards) ...[
+                                          card,
+                                          if (card != cards.last)
+                                            const SizedBox(height: 10),
+                                        ],
+                                      ],
+                                    );
+                                  }
+                                  return Row(
                                     children: [
-                                      for (final card in cards) ...[
-                                        card,
-                                        if (card != cards.last)
-                                          const SizedBox(height: 10),
+                                      for (
+                                        var index = 0;
+                                        index < cards.length;
+                                        index++
+                                      ) ...[
+                                        Expanded(child: cards[index]),
+                                        if (index < cards.length - 1)
+                                          const SizedBox(width: 12),
                                       ],
                                     ],
                                   );
-                                }
-                                return Row(
-                                  children: [
-                                    for (
-                                      var index = 0;
-                                      index < cards.length;
-                                      index++
-                                    ) ...[
-                                      Expanded(child: cards[index]),
-                                      if (index < cards.length - 1)
-                                        const SizedBox(width: 12),
-                                    ],
-                                  ],
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 18),
-                            if (_ownedItems.isEmpty)
-                              _EmptyState(
-                                icon: Icons.history_rounded,
-                                title: 'Chưa có bài đăng nào',
-                                message:
-                                    'Bài đăng bạn tạo sẽ xuất hiện tại đây.',
-                                actionLabel: 'Quay lại tìm bài',
-                                onAction: () =>
-                                    setState(() => _viewMode = 'all'),
-                              )
-                            else
-                              for (
-                                var index = 0;
-                                index < _ownedItems.length;
-                                index++
-                              ) ...[
-                                _HistoryRequestCard(
-                                  item: _ownedItems[index],
-                                  onEdit: () =>
-                                      _openEditRequest(_ownedItems[index]),
-                                  onApplications: () => _openFamilyApplications(
-                                    _ownedItems[index],
+                                },
+                              ),
+                              const SizedBox(height: 18),
+                              if (_ownedItems.isEmpty)
+                                _EmptyState(
+                                  icon: Icons.history_rounded,
+                                  title: 'Chưa có bài đăng nào',
+                                  message:
+                                      'Bài đăng bạn tạo sẽ xuất hiện tại đây.',
+                                  actionLabel: 'Quay lại tìm bài',
+                                  onAction: () =>
+                                      setState(() => _viewMode = 'all'),
+                                )
+                              else
+                                for (
+                                  var index = 0;
+                                  index < _ownedItems.length;
+                                  index++
+                                ) ...[
+                                  _HistoryRequestCard(
+                                    item: _ownedItems[index],
+                                    onEdit: () =>
+                                        _openEditRequest(_ownedItems[index]),
+                                    onApplications: () =>
+                                        _openFamilyApplications(
+                                          _ownedItems[index],
+                                        ),
                                   ),
-                                ),
-                                if (index < _ownedItems.length - 1)
-                                  const SizedBox(height: 16),
-                              ],
-                          ],
+                                  if (index < _ownedItems.length - 1)
+                                    const SizedBox(height: 16),
+                                ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
+            const SizedBox(height: 48),
+            const CareNestSiteFooter(),
           ],
         ),
       ),
@@ -754,117 +853,133 @@ class _JobsPageState extends State<JobsPage> {
           : _editPrefill == null
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 30, 16, 60),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 860),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(26),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFFF9F3), Color(0xFFFFF1E4)],
-                          ),
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(22),
-                          ),
-                          border: Border.all(
-                            color: CareNestColors.peach.withValues(alpha: .3),
-                          ),
-                        ),
-                        child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 30, 16, 48),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 860),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                            Container(
+                              padding: const EdgeInsets.all(26),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFFF9F3),
+                                    Color(0xFFFFF1E4),
+                                  ],
+                                ),
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(22),
+                                ),
+                                border: Border.all(
+                                  color: CareNestColors.peach.withValues(
+                                    alpha: .3,
+                                  ),
+                                ),
+                              ),
+                              child: Row(
                                 children: [
-                                  Text(
-                                    'CẬP NHẬT BÀI ĐĂNG',
-                                    style: TextStyle(
-                                      color: CareNestColors.peach,
-                                      fontSize: 11,
-                                      letterSpacing: 2,
-                                      fontWeight: FontWeight.w900,
+                                  const Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'CẬP NHẬT BÀI ĐĂNG',
+                                          style: TextStyle(
+                                            color: CareNestColors.peach,
+                                            fontSize: 11,
+                                            letterSpacing: 2,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                        SizedBox(height: 8),
+                                        Text(
+                                          'Chỉnh sửa bài đăng',
+                                          style: TextStyle(
+                                            color: CareNestColors.ink,
+                                            fontSize: 27,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                        SizedBox(height: 5),
+                                        Text(
+                                          'Khi lưu thay đổi, bài đăng sẽ quay về trạng thái chờ kiểm duyệt lại.',
+                                          style: TextStyle(
+                                            color: CareNestColors.muted,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  SizedBox(height: 8),
-                                  Text(
-                                    'Chỉnh sửa bài đăng',
-                                    style: TextStyle(
-                                      color: CareNestColors.ink,
-                                      fontSize: 27,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  SizedBox(height: 5),
-                                  Text(
-                                    'Khi lưu thay đổi, bài đăng sẽ quay về trạng thái chờ kiểm duyệt lại.',
-                                    style: TextStyle(
-                                      color: CareNestColors.muted,
-                                    ),
+                                  const SizedBox(width: 16),
+                                  OutlinedButton(
+                                    onPressed: () => setState(() {
+                                      _editingItem = null;
+                                      _editPrefill = null;
+                                    }),
+                                    child: const Text('Quay lại lịch sử'),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 16),
-                            OutlinedButton(
-                              onPressed: () => setState(() {
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(26, 18, 26, 0),
+                              color: Colors.white,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: CareNestColors.cream,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: CareNestColors.peach.withValues(
+                                      alpha: .7,
+                                    ),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Nếu bạn chỉnh sửa bài đăng đang công khai và lưu lại, bài đăng sẽ quay về trạng thái chờ kiểm duyệt.',
+                                  style: TextStyle(
+                                    color: CareNestColors.ink,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            _CreateRequestDialog(
+                              prefill: _editPrefill!,
+                              locations: _editLocations,
+                              service: _service,
+                              initialItem: item,
+                              embedded: true,
+                              onCancel: () => setState(() {
                                 _editingItem = null;
                                 _editPrefill = null;
                               }),
-                              child: const Text('Quay lại lịch sử'),
+                              onSaved: () async {
+                                setState(() {
+                                  _editingItem = null;
+                                  _editPrefill = null;
+                                  _viewMode = 'history';
+                                });
+                                await _load();
+                              },
                             ),
                           ],
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(26, 18, 26, 0),
-                        color: Colors.white,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: CareNestColors.cream,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: CareNestColors.peach.withValues(alpha: .7),
-                            ),
-                          ),
-                          child: const Text(
-                            'Nếu bạn chỉnh sửa bài đăng đang công khai và lưu lại, bài đăng sẽ quay về trạng thái chờ kiểm duyệt.',
-                            style: TextStyle(
-                              color: CareNestColors.ink,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                      ),
-                      _CreateRequestDialog(
-                        prefill: _editPrefill!,
-                        locations: _editLocations,
-                        service: _service,
-                        initialItem: item,
-                        embedded: true,
-                        onCancel: () => setState(() {
-                          _editingItem = null;
-                          _editPrefill = null;
-                        }),
-                        onSaved: () async {
-                          setState(() {
-                            _editingItem = null;
-                            _editPrefill = null;
-                            _viewMode = 'history';
-                          });
-                          await _load();
-                        },
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                  const CareNestSiteFooter(),
+                ],
               ),
             ),
     );
@@ -885,7 +1000,14 @@ class _JobsPageState extends State<JobsPage> {
               searchController: _searchController,
               resultCount: _visibleItems.length,
               viewMode: _viewMode,
-              onViewModeChanged: (value) => setState(() => _viewMode = value),
+              onViewModeChanged: (value) {
+                if (value == 'applied' && _isCaregiver) {
+                  Navigator.of(context)
+                      .pushNamed('/applications', arguments: widget.user);
+                  return;
+                }
+                setState(() => _viewMode = value);
+              },
               onSearch: _load,
               onCreate: _openCreateRequest,
               onHistory: () {
@@ -900,9 +1022,7 @@ class _JobsPageState extends State<JobsPage> {
                 _fitMapSoon();
               },
               onSubscription: _openSubscriptions,
-              onSmartSuggestion: () => _notify(
-                'Gợi ý thông minh sẽ dựa trên hồ sơ và kỹ năng của bạn.',
-              ),
+              onSmartSuggestion: _openSmartJobSuggestions,
             ),
             if (!desktop)
               Padding(
@@ -958,16 +1078,24 @@ class _JobsPageState extends State<JobsPage> {
   Widget _buildList() {
     final items = _visibleItems;
     if (items.isEmpty) {
-      return _EmptyState(
-        icon: Icons.travel_explore_rounded,
-        title: 'Chưa tìm thấy công việc phù hợp',
-        message: _mapAreaFilter
-            ? 'Di chuyển bản đồ hoặc bỏ giới hạn khu vực để xem thêm.'
-            : 'Hãy thử thay đổi từ khóa hoặc bộ lọc.',
-        actionLabel: _mapAreaFilter ? 'Xem tất cả kết quả' : 'Xóa bộ lọc',
-        onAction: _mapAreaFilter
-            ? () => setState(() => _mapAreaFilter = false)
-            : _clearFilters,
+      return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: _EmptyState(
+              icon: Icons.travel_explore_rounded,
+              title: 'Chưa tìm thấy công việc phù hợp',
+              message: _mapAreaFilter
+                  ? 'Di chuyển bản đồ hoặc bỏ giới hạn khu vực để xem thêm.'
+                  : 'Hãy thử thay đổi từ khóa hoặc bộ lọc.',
+              actionLabel: _mapAreaFilter ? 'Xem tất cả kết quả' : 'Xóa bộ lọc',
+              onAction: _mapAreaFilter
+                  ? () => setState(() => _mapAreaFilter = false)
+                  : _clearFilters,
+            ),
+          ),
+        ),
       );
     }
     return Container(
@@ -983,9 +1111,27 @@ class _JobsPageState extends State<JobsPage> {
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
-          itemCount: items.length,
+          itemCount: items.length + (_hasMoreJobs ? 1 : 0),
           separatorBuilder: (_, _) => const SizedBox(height: 14),
           itemBuilder: (context, index) {
+            if (index == items.length) {
+              return Center(
+                child: OutlinedButton.icon(
+                  onPressed: _loadingMoreJobs ? null : _loadMoreJobs,
+                  icon: _loadingMoreJobs
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.expand_more_rounded),
+                  label: Text(
+                    _loadingMoreJobs
+                        ? 'Đang tải thêm...'
+                        : 'Xem thêm công việc',
+                  ),
+                ),
+              );
+            }
             final item = items[index];
             if (_isFamily && !_isCaregiver) {
               return GestureDetector(
@@ -1036,34 +1182,10 @@ class _JobsPageState extends State<JobsPage> {
               },
             ),
             children: [
-              ColorFiltered(
-                colorFilter: const ColorFilter.matrix(<double>[
-                  0.17,
-                  0.57,
-                  0.06,
-                  0,
-                  28,
-                  0.17,
-                  0.57,
-                  0.06,
-                  0,
-                  28,
-                  0.17,
-                  0.57,
-                  0.06,
-                  0,
-                  28,
-                  0,
-                  0,
-                  0,
-                  1,
-                  0,
-                ]),
-                child: TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.example.carenestapp',
-                  maxNativeZoom: 19,
-                ),
+              TileLayer(
+                urlTemplate: CartoBasemapConfig.positronTileUrl,
+                userAgentPackageName: 'vn.carenest.app',
+                maxNativeZoom: 20,
               ),
               CircleLayer(
                 circles: mappedItems
@@ -1086,8 +1208,8 @@ class _JobsPageState extends State<JobsPage> {
                     .map(
                       (item) => Marker(
                         point: _approximatePoint(item),
-                        width: 52,
-                        height: 62,
+                        width: 72,
+                        height: 80,
                         child: GestureDetector(
                           onTap: () {
                             _selectItem(item);
@@ -1105,6 +1227,7 @@ class _JobsPageState extends State<JobsPage> {
               RichAttributionWidget(
                 attributions: const [
                   TextSourceAttribution('© OpenStreetMap contributors'),
+                  TextSourceAttribution('© CARTO'),
                 ],
               ),
             ],
@@ -1230,12 +1353,14 @@ class _JobsHeader extends StatelessWidget {
   const _JobsHeader({
     required this.user,
     required this.onHome,
+    required this.onJobs,
     required this.onCaregivers,
     required this.onBlog,
     required this.onFaq,
   });
-  final AuthenticatedUser user;
+  final AuthenticatedUser? user;
   final VoidCallback onHome;
+  final VoidCallback onJobs;
   final VoidCallback onCaregivers;
   final VoidCallback onBlog;
   final VoidCallback onFaq;
@@ -1244,7 +1369,9 @@ class _JobsHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 76,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.sizeOf(context).width < 600 ? 12 : 24,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         border: const Border(
@@ -1262,9 +1389,18 @@ class _JobsHeader extends StatelessWidget {
         builder: (context, constraints) {
           final desktop = constraints.maxWidth >= 980;
           if (!desktop) {
+            final narrow = constraints.maxWidth < 520;
             return Row(
               children: [
-                const CareNestBrand(compact: true),
+                IconButton(
+                  onPressed: onHome,
+                  tooltip: 'Quay lại trang chủ',
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+                CareNestBrand(
+                  compact: true,
+                  showName: constraints.maxWidth >= 470,
+                ),
                 const Spacer(),
                 PopupMenuButton<String>(
                   tooltip: 'Mở menu',
@@ -1273,6 +1409,8 @@ class _JobsHeader extends StatelessWidget {
                     switch (value) {
                       case 'home':
                         onHome();
+                      case 'jobs':
+                        onJobs();
                       case 'caregivers':
                         onCaregivers();
                       case 'blog':
@@ -1292,8 +1430,8 @@ class _JobsHeader extends StatelessWidget {
                     PopupMenuItem(value: 'faq', child: Text('Hỏi đáp')),
                   ],
                 ),
-                const SizedBox(width: 8),
-                _JobsUserBadge(user: user, compact: true),
+                const SizedBox(width: 6),
+                _JobsAccountControl(user: user, compact: narrow),
               ],
             );
           }
@@ -1322,7 +1460,11 @@ class _JobsHeader extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _JobsNavButton(label: 'Trang chủ', onTap: onHome),
-                    const _JobsNavButton(label: 'Tìm công việc', active: true),
+                    _JobsNavButton(
+                      label: 'Tìm công việc',
+                      active: true,
+                      onTap: onJobs,
+                    ),
                     _JobsNavButton(
                       label: 'Tìm người chăm sóc',
                       onTap: onCaregivers,
@@ -1334,7 +1476,7 @@ class _JobsHeader extends StatelessWidget {
               ),
               Align(
                 alignment: Alignment.centerRight,
-                child: _JobsUserBadge(user: user),
+                child: _JobsAccountControl(user: user),
               ),
             ],
           );
@@ -1367,15 +1509,32 @@ class _JobsNavButton extends StatelessWidget {
   );
 }
 
-class _JobsUserBadge extends StatelessWidget {
-  const _JobsUserBadge({required this.user, this.compact = false});
+class _JobsAccountControl extends StatelessWidget {
+  const _JobsAccountControl({required this.user, this.compact = false});
 
-  final AuthenticatedUser user;
+  final AuthenticatedUser? user;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    return CareNestAccountTrigger(user: user, compact: compact);
+    final activeUser = user;
+    if (activeUser != null) {
+      return CareNestAccountTrigger(user: activeUser, compact: compact);
+    }
+    if (compact) {
+      return IconButton(
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => const LoginScreen())),
+        tooltip: 'Đăng nhập',
+        icon: const Icon(Icons.login_rounded),
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: () => Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const LoginScreen())),
+      icon: const Icon(Icons.login_rounded, size: 18),
+      label: const Text('Đăng nhập'),
+    );
   }
 }
 
@@ -1717,360 +1876,6 @@ class _PremiumButton extends StatelessWidget {
   );
 }
 
-class _PageIntro extends StatelessWidget {
-  const _PageIntro({
-    required this.eyebrow,
-    required this.title,
-    required this.subtitle,
-    required this.action,
-  });
-  final String eyebrow;
-  final String title;
-  final String subtitle;
-  final Widget action;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.all(24),
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE6F3EC), Color(0xFFFFF3E5)],
-        ),
-        borderRadius: BorderRadius.circular(26),
-      ),
-      child: Wrap(
-        spacing: 28,
-        runSpacing: 18,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          SizedBox(
-            width: 720,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  eyebrow,
-                  style: const TextStyle(
-                    color: CareNestColors.forest,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: CareNestColors.ink,
-                    fontSize: 30,
-                    height: 1.15,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: CareNestColors.muted,
-                    fontSize: 15,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(width: 210, child: action),
-        ],
-      ),
-    );
-  }
-}
-
-class _SearchToolbar extends StatelessWidget {
-  const _SearchToolbar({
-    required this.searchController,
-    required this.minRateController,
-    required this.maxRateController,
-    required this.options,
-    required this.city,
-    required this.district,
-    required this.careType,
-    required this.sortBy,
-    required this.onCityChanged,
-    required this.onDistrictChanged,
-    required this.onCareTypeChanged,
-    required this.onSortChanged,
-    required this.onSearch,
-    required this.onClear,
-  });
-
-  final TextEditingController searchController;
-  final TextEditingController minRateController;
-  final TextEditingController maxRateController;
-  final CareRequestFilterOptions options;
-  final String? city;
-  final String? district;
-  final int? careType;
-  final String sortBy;
-  final ValueChanged<String?> onCityChanged;
-  final ValueChanged<String?> onDistrictChanged;
-  final ValueChanged<int?> onCareTypeChanged;
-  final ValueChanged<String?> onSortChanged;
-  final VoidCallback onSearch;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
-      color: Colors.white,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final narrow = constraints.maxWidth < 760;
-          final search = TextField(
-            controller: searchController,
-            onSubmitted: (_) => onSearch(),
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search_rounded),
-              hintText: 'Tìm theo tiêu đề hoặc nhu cầu chăm sóc',
-            ),
-          );
-          final filters = Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              _FilterButton(
-                label: city ?? 'Tỉnh / thành phố',
-                icon: Icons.location_city_rounded,
-                onTap: () => _pickValue<String>(
-                  context,
-                  'Chọn tỉnh / thành phố',
-                  options.cities,
-                  city,
-                  onCityChanged,
-                ),
-              ),
-              _FilterButton(
-                label: district ?? 'Quận / huyện',
-                icon: Icons.place_outlined,
-                onTap: city == null
-                    ? null
-                    : () => _pickValue<String>(
-                        context,
-                        'Chọn quận / huyện',
-                        options.districtsByCity[city] ?? const [],
-                        district,
-                        onDistrictChanged,
-                      ),
-              ),
-              _FilterButton(
-                label: careType == null
-                    ? 'Loại chăm sóc'
-                    : careTypeLabel(careType!),
-                icon: Icons.elderly_rounded,
-                onTap: () => _pickValue<int>(
-                  context,
-                  'Loại chăm sóc',
-                  options.careTypes.isEmpty
-                      ? List.generate(10, (i) => i + 1)
-                      : options.careTypes,
-                  careType,
-                  onCareTypeChanged,
-                  label: careTypeLabel,
-                ),
-              ),
-              _RateFilterButton(
-                minController: minRateController,
-                maxController: maxRateController,
-              ),
-              SizedBox(
-                width: 190,
-                child: DropdownButtonFormField<String>(
-                  initialValue: sortBy,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.swap_vert_rounded),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 10,
-                    ),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'newest', child: Text('Mới nhất')),
-                    DropdownMenuItem(
-                      value: 'rate_low_to_high',
-                      child: Text('Giá thấp đến cao'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'rate_high_to_low',
-                      child: Text('Giá cao đến thấp'),
-                    ),
-                  ],
-                  onChanged: onSortChanged,
-                ),
-              ),
-              SizedBox(
-                width: 118,
-                child: FilledButton.icon(
-                  onPressed: onSearch,
-                  icon: const Icon(Icons.tune_rounded),
-                  label: const Text('Lọc'),
-                ),
-              ),
-              IconButton(
-                onPressed: onClear,
-                tooltip: 'Xóa bộ lọc',
-                icon: const Icon(Icons.refresh_rounded),
-              ),
-            ],
-          );
-          return Column(
-            children: [
-              if (narrow)
-                search
-              else
-                Row(
-                  children: [
-                    Expanded(child: search),
-                    const SizedBox(width: 14),
-                    const Text(
-                      'Công việc chăm sóc mới nhất',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: CareNestColors.ink,
-                      ),
-                    ),
-                  ],
-                ),
-              const SizedBox(height: 12),
-              Align(alignment: Alignment.centerLeft, child: filters),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _FilterButton extends StatelessWidget {
-  const _FilterButton({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-  });
-  final String label;
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: onTap,
-    icon: Icon(icon, size: 18),
-    label: Text(label, overflow: TextOverflow.ellipsis),
-  );
-}
-
-class _RateFilterButton extends StatelessWidget {
-  const _RateFilterButton({
-    required this.minController,
-    required this.maxController,
-  });
-  final TextEditingController minController;
-  final TextEditingController maxController;
-
-  @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: () => showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Khoảng chi phí mong muốn'),
-        content: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: minController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Từ',
-                  suffixText: 'đ',
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(
-                controller: maxController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Đến',
-                  suffixText: 'đ',
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Áp dụng'),
-          ),
-        ],
-      ),
-    ),
-    icon: const Icon(Icons.payments_outlined, size: 18),
-    label: const Text('Mức giá'),
-  );
-}
-
-Future<void> _pickValue<T>(
-  BuildContext context,
-  String title,
-  List<T> values,
-  T? selected,
-  ValueChanged<T?> onChanged, {
-  String Function(T)? label,
-}) async {
-  final result = await showModalBottomSheet<T?>(
-    context: context,
-    builder: (context) => SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
-            ),
-          ),
-          ListTile(
-            title: const Text('Tất cả'),
-            leading: selected == null
-                ? const Icon(Icons.check_rounded, color: CareNestColors.forest)
-                : null,
-            onTap: () => Navigator.pop(context, null),
-          ),
-          ...values.map(
-            (value) => ListTile(
-              title: Text(label?.call(value) ?? value.toString()),
-              leading: value == selected
-                  ? const Icon(
-                      Icons.check_rounded,
-                      color: CareNestColors.forest,
-                    )
-                  : null,
-              onTap: () => Navigator.pop(context, value),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-  onChanged(result);
-}
-
 class _JobCard extends StatelessWidget {
   const _JobCard({
     required this.item,
@@ -2120,93 +1925,111 @@ class _JobCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            height: 1.32,
-                            fontWeight: FontWeight.w900,
-                            color: CareNestColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Gia đình CareNest',
-                          style: TextStyle(
-                            color: CareNestColors.muted,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final title = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: CareNestColors.mist,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          priceLabel(item),
-                          style: const TextStyle(
-                            color: CareNestColors.forest,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                          ),
+                      Text(
+                        item.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          height: 1.32,
+                          fontWeight: FontWeight.w900,
+                          color: CareNestColors.ink,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: item.isFavorite
-                              ? const Color(0xFFFFF4E8)
-                              : Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: item.isFavorite
-                                ? CareNestColors.peach
-                                : CareNestColors.border,
-                          ),
-                        ),
-                        child: IconButton(
-                          padding: EdgeInsets.zero,
-                          onPressed: onFavorite,
-                          tooltip: item.isFavorite
-                              ? 'Bỏ lưu bài đăng'
-                              : 'Lưu bài đăng',
-                          icon: Icon(
-                            item.isFavorite
-                                ? Icons.bookmark_rounded
-                                : Icons.bookmark_border_rounded,
-                            size: 18,
-                            color: item.isFavorite
-                                ? CareNestColors.peach
-                                : CareNestColors.muted,
-                          ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Gia đình CareNest',
+                        style: TextStyle(
+                          color: CareNestColors.muted,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
-                  ),
-                ],
+                  );
+                  final price = Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: CareNestColors.mist,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      priceLabel(item),
+                      style: const TextStyle(
+                        color: CareNestColors.forest,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  );
+                  final favorite = Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: item.isFavorite
+                          ? const Color(0xFFFFF4E8)
+                          : Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: item.isFavorite
+                            ? CareNestColors.peach
+                            : CareNestColors.border,
+                      ),
+                    ),
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: onFavorite,
+                      tooltip: item.isFavorite
+                          ? 'Bỏ lưu bài đăng'
+                          : 'Lưu bài đăng',
+                      icon: Icon(
+                        item.isFavorite
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
+                        size: 18,
+                        color: item.isFavorite
+                            ? CareNestColors.peach
+                            : CareNestColors.muted,
+                      ),
+                    ),
+                  );
+
+                  if (constraints.maxWidth < 460) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: title),
+                            favorite,
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        price,
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: title),
+                      const SizedBox(width: 12),
+                      price,
+                      const SizedBox(width: 8),
+                      favorite,
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 13),
               Text(
@@ -2282,56 +2105,34 @@ class _NannyStyleBadge extends StatelessWidget {
   );
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill({required this.icon, required this.text});
-  final IconData icon;
-  final String text;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-    decoration: BoxDecoration(
-      color: const Color(0xFFF4F7F5),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: CareNestColors.forest),
-        const SizedBox(width: 5),
-        Text(
-          text,
-          style: const TextStyle(
-            fontSize: 12,
-            color: CareNestColors.ink,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 class _MapPin extends StatelessWidget {
   const _MapPin({required this.selected, required this.label});
   final bool selected;
   final String label;
   @override
   Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
     children: [
       AnimatedContainer(
         duration: const Duration(milliseconds: 180),
+        height: 30,
+        constraints: const BoxConstraints(maxWidth: 70),
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
         decoration: BoxDecoration(
           color: selected ? CareNestColors.peach : Colors.white,
           borderRadius: BorderRadius.circular(10),
           boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8)],
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w900,
-            color: selected ? Colors.white : CareNestColors.forest,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              color: selected ? Colors.white : CareNestColors.forest,
+            ),
           ),
         ),
       ),
@@ -2344,23 +2145,42 @@ class _MapPin extends StatelessWidget {
   );
 }
 
-class _JobDetailSheet extends StatelessWidget {
-  const _JobDetailSheet({
+class CareRequestDetailAction {
+  const CareRequestDetailAction({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.primary = false,
+    this.danger = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final bool primary;
+  final bool danger;
+}
+
+class CareRequestDetailSheet extends StatelessWidget {
+  const CareRequestDetailSheet({
+    super.key,
     required this.item,
     required this.isCaregiver,
     required this.centered,
-    required this.onApply,
-    required this.onFavorite,
-    required this.onReport,
+    this.onApply,
+    this.onFavorite,
+    this.onReport,
     required this.onViewPoster,
+    this.actions,
   });
   final CareRequestItem item;
   final bool isCaregiver;
   final bool centered;
-  final VoidCallback onApply;
-  final VoidCallback onFavorite;
-  final VoidCallback onReport;
+  final VoidCallback? onApply;
+  final VoidCallback? onFavorite;
+  final VoidCallback? onReport;
   final VoidCallback onViewPoster;
+  final List<CareRequestDetailAction>? actions;
 
   @override
   Widget build(BuildContext context) {
@@ -2533,12 +2353,6 @@ class _JobDetailSheet extends StatelessWidget {
                             value: '${item.numberOfElders} người',
                           ),
                           _DetailMeta(
-                            label: 'Tọa độ bản đồ',
-                            value: item.hasCoordinates
-                                ? '${item.latitude!.toStringAsFixed(4)}, ${item.longitude!.toStringAsFixed(4)}'
-                                : 'Chưa xác định',
-                          ),
-                          _DetailMeta(
                             label: 'Độ tuổi người chăm sóc',
                             value: ageRange,
                             isLast: true,
@@ -2613,7 +2427,9 @@ class _JobDetailSheet extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 18),
-                if (isCaregiver) ...[
+                if (actions != null) ...[
+                  _CustomDetailActions(actions: actions!),
+                ] else if (isCaregiver) ...[
                   Row(
                     children: [
                       Expanded(
@@ -2693,6 +2509,85 @@ class _JobDetailSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CustomDetailActions extends StatelessWidget {
+  const _CustomDetailActions({required this.actions});
+
+  final List<CareRequestDetailAction> actions;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final buttons = actions
+          .map(
+            (action) => action.primary
+                ? FilledButton.icon(
+                    onPressed: action.onPressed,
+                    icon: Icon(action.icon),
+                    label: Text(action.label),
+                  )
+                : OutlinedButton.icon(
+                    onPressed: action.onPressed,
+                    icon: Icon(action.icon),
+                    label: Text(action.label),
+                    style: action.danger
+                        ? OutlinedButton.styleFrom(
+                            foregroundColor: CareNestColors.danger,
+                            side: BorderSide(
+                              color: CareNestColors.danger.withValues(
+                                alpha: .45,
+                              ),
+                            ),
+                          )
+                        : null,
+                  ),
+          )
+          .toList(growable: false);
+
+      if (buttons.length == 1) {
+        return SizedBox(width: double.infinity, child: buttons.single);
+      }
+      if (constraints.maxWidth < 520) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var index = 0; index < buttons.length; index++) ...[
+              buttons[index],
+              if (index < buttons.length - 1) const SizedBox(height: 9),
+            ],
+          ],
+        );
+      }
+      return Row(
+        children: [
+          for (var index = 0; index < buttons.length; index++) ...[
+            Expanded(child: buttons[index]),
+            if (index < buttons.length - 1) const SizedBox(width: 12),
+          ],
+        ],
+      );
+    },
+  );
+}
+
+class _JobProfileAction extends StatelessWidget {
+  const _JobProfileAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+    onPressed: onPressed,
+    icon: Icon(icon, size: 18),
+    label: Text(label),
+  );
 }
 
 class _ReportCareRequestDialog extends StatefulWidget {
@@ -2838,150 +2733,6 @@ class _ReportCareRequestDialogState extends State<_ReportCareRequestDialog> {
   );
 }
 
-class _PosterProfileDialog extends StatelessWidget {
-  const _PosterProfileDialog({required this.item});
-
-  final CareRequestItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final name = item.posterName?.trim().isNotEmpty == true
-        ? item.posterName!.trim()
-        : 'Gia đình CareNest';
-    final initial = name.isEmpty
-        ? 'C'
-        : String.fromCharCode(name.runes.first).toUpperCase();
-    final avatarUrl = item.posterAvatarUrl?.trim();
-    final fallback = Container(
-      width: 76,
-      height: 76,
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [CareNestColors.forest, CareNestColors.leaf],
-        ),
-      ),
-      child: Text(
-        initial,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 28,
-          fontWeight: FontWeight.w900,
-        ),
-      ),
-    );
-
-    return AlertDialog(
-      title: const Text('Thông tin người đăng'),
-      content: SizedBox(
-        width: 500,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (avatarUrl == null || avatarUrl.isEmpty)
-              fallback
-            else
-              ClipOval(
-                child: Image.network(
-                  avatarUrl,
-                  width: 76,
-                  height: 76,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => fallback,
-                ),
-              ),
-            const SizedBox(height: 13),
-            Text(
-              name,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: CareNestColors.ink,
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 18),
-            _PosterInfoRow(
-              icon: Icons.home_outlined,
-              label: 'Giới thiệu gia đình',
-              value: item.posterDescription,
-            ),
-            const SizedBox(height: 10),
-            _PosterInfoRow(
-              icon: Icons.location_on_outlined,
-              label: 'Khu vực',
-              value: item.posterAddress,
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Đóng'),
-        ),
-      ],
-    );
-  }
-}
-
-class _PosterInfoRow extends StatelessWidget {
-  const _PosterInfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
-  final String? value;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: CareNestColors.mist,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: CareNestColors.border),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: CareNestColors.forest, size: 21),
-        const SizedBox(width: 11),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  color: CareNestColors.muted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                value?.trim().isNotEmpty == true
-                    ? value!.trim()
-                    : 'Chưa cập nhật',
-                style: const TextStyle(
-                  color: CareNestColors.ink,
-                  fontWeight: FontWeight.w700,
-                  height: 1.4,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 class _DetailChip extends StatelessWidget {
   const _DetailChip({
     required this.text,
@@ -3107,16 +2858,13 @@ class _ScheduleMatrix extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) {
-    final labelWidth = compact ? 52.0 : 78.0;
-    final dayWidth = compact ? 54.0 : 72.0;
-    final markerSize = compact ? 28.0 : 32.0;
-    final minWidth = labelWidth + (dayWidth * _dayLabels.length) + 24;
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final narrow = compact || constraints.maxWidth < 500;
+      final labelWidth = narrow ? 46.0 : 78.0;
+      final markerSize = narrow ? 28.0 : 32.0;
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Container(
-        constraints: BoxConstraints(minWidth: minWidth),
+      return Container(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
         decoration: BoxDecoration(
           color: Colors.white,
@@ -3130,21 +2878,19 @@ class _ScheduleMatrix extends StatelessWidget {
             Row(
               children: [
                 SizedBox(width: labelWidth),
-                ..._dayLabels.map(
-                  (label) => SizedBox(
-                    width: dayWidth,
+                for (final label in _dayLabels)
+                  Expanded(
                     child: Center(
                       child: Text(
                         label,
                         style: const TextStyle(
                           color: CareNestColors.ink,
-                          fontSize: 11,
+                          fontSize: 10.5,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
             const SizedBox(height: 6),
@@ -3159,7 +2905,7 @@ class _ScheduleMatrix extends StatelessWidget {
                         _timeLabels[time],
                         style: const TextStyle(
                           color: CareNestColors.ink,
-                          fontSize: 12,
+                          fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -3167,8 +2913,7 @@ class _ScheduleMatrix extends StatelessWidget {
                     ...List.generate(_visualDays.length, (index) {
                       final day = _visualDays[index];
                       final selected = selectedSlots.contains('$day-$time');
-                      return SizedBox(
-                        width: dayWidth,
+                      return Expanded(
                         child: Center(
                           child: InkWell(
                             onTap: readOnly || onToggle == null
@@ -3203,7 +2948,7 @@ class _ScheduleMatrix extends StatelessWidget {
                                   ? const Icon(
                                       Icons.check_rounded,
                                       color: Colors.white,
-                                      size: 19,
+                                      size: 18,
                                     )
                                   : null,
                             ),
@@ -3217,25 +2962,8 @@ class _ScheduleMatrix extends StatelessWidget {
             }),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _DetailHeading extends StatelessWidget {
-  const _DetailHeading(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 9),
-    child: Text(
-      text,
-      style: const TextStyle(
-        fontSize: 17,
-        fontWeight: FontWeight.w900,
-        color: CareNestColors.ink,
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -3881,7 +3609,7 @@ class _FamilyApplicationsDialogState extends State<_FamilyApplicationsDialog> {
     });
   }
 
-  Future<void> _review(Map<String, dynamic> application, bool approve) async {
+  Future<bool> _review(Map<String, dynamic> application, bool approve) async {
     String? reason;
     if (!approve) {
       final controller = TextEditingController();
@@ -3913,14 +3641,14 @@ class _FamilyApplicationsDialogState extends State<_FamilyApplicationsDialog> {
         ),
       );
       controller.dispose();
-      if (reason == null) return;
+      if (reason == null) return false;
     }
     final result = await widget.service.reviewApplication(
       applicationId: application['id']?.toString() ?? '',
       approve: approve,
       rejectionReason: reason,
     );
-    if (!mounted) return;
+    if (!mounted) return false;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(result.message),
@@ -3930,6 +3658,68 @@ class _FamilyApplicationsDialogState extends State<_FamilyApplicationsDialog> {
       ),
     );
     if (result.success) _reload();
+    return result.success;
+  }
+
+  Future<void> _openApplicantProfile(
+    Map<String, dynamic> application,
+    Map<String, dynamic> caregiver,
+  ) async {
+    final profile = <String, dynamic>{
+      'userId': caregiver['userId'],
+      'caregiverProfileId': caregiver['profileId'],
+      'firstName': caregiver['fullName'],
+      'lastName': '',
+      'avatarUrl': caregiver['avatarUrl'],
+      'city': caregiver['city'],
+      'district': caregiver['district'],
+      'phoneNumber': caregiver['phoneNumber'],
+      'yearsOfExperience': caregiver['yearsOfExperience'],
+      'expectedSalaryMin': caregiver['expectedRateMin'],
+      'expectedSalaryMax': caregiver['expectedRateMax'],
+      'verificationStatusCode': caregiver['verificationStatus'],
+    };
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ProfileScreen(
+          fullName: caregiver['fullName']?.toString() ?? 'Người chăm sóc',
+          email: '',
+          role: 'Caregiver',
+          initialProfileData: profile,
+          readOnly: true,
+          headerAction: _ApplicationReviewActions(
+            canReview: application['canReview'] == true,
+            caregiverUserId: caregiver['userId']?.toString() ?? '',
+            careApplicationId: application['id']?.toString() ?? '',
+            caregiverName:
+                caregiver['fullName']?.toString() ?? 'Người chăm sóc',
+            request: widget.request,
+            initiallyApproved: application['status'] == 1,
+            onReview: (approve) => _review(application, approve),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showApplicationDetail(Map<String, dynamic> application) async {
+    final decision = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.48),
+      builder: (_) => _FamilyApplicationDetailDialog(
+        application: application,
+        careRequestTitle: widget.request.title,
+        onViewProfile: () {
+          final caregiver = application['caregiver'] is Map
+              ? Map<String, dynamic>.from(application['caregiver'] as Map)
+              : <String, dynamic>{};
+          return _openApplicantProfile(application, caregiver);
+        },
+      ),
+    );
+    if (decision != null && mounted) {
+      await _review(application, decision);
+    }
   }
 
   @override
@@ -4075,25 +3865,20 @@ class _FamilyApplicationsDialogState extends State<_FamilyApplicationsDialog> {
                                 ),
                               ],
                             ),
-                            if (canReview) ...[
-                              const SizedBox(height: 12),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  OutlinedButton(
-                                    onPressed: () =>
-                                        _review(application, false),
-                                    child: const Text('Từ chối'),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  FilledButton.icon(
-                                    onPressed: () => _review(application, true),
-                                    icon: const Icon(Icons.check_rounded),
-                                    label: const Text('Chấp nhận'),
-                                  ),
-                                ],
+                            const SizedBox(height: 12),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: OutlinedButton.icon(
+                                onPressed: () =>
+                                    _showApplicationDetail(application),
+                                icon: const Icon(Icons.visibility_outlined),
+                                label: Text(
+                                  canReview
+                                      ? 'Xem hồ sơ và xử lý'
+                                      : 'Xem hồ sơ',
+                                ),
                               ),
-                            ],
+                            ),
                           ],
                         ),
                       );
@@ -4107,6 +3892,562 @@ class _FamilyApplicationsDialogState extends State<_FamilyApplicationsDialog> {
       ),
     );
   }
+}
+
+class _ApplicationReviewActions extends StatefulWidget {
+  const _ApplicationReviewActions({
+    required this.canReview,
+    required this.caregiverUserId,
+    required this.careApplicationId,
+    required this.caregiverName,
+    required this.request,
+    required this.initiallyApproved,
+    required this.onReview,
+  });
+
+  final bool canReview;
+  final String caregiverUserId;
+  final String careApplicationId;
+  final String caregiverName;
+  final CareRequestItem request;
+  final bool initiallyApproved;
+  final Future<bool> Function(bool approve) onReview;
+
+  @override
+  State<_ApplicationReviewActions> createState() =>
+      _ApplicationReviewActionsState();
+}
+
+class _ApplicationReviewActionsState extends State<_ApplicationReviewActions> {
+  bool? _approved;
+  var _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _approved = widget.initiallyApproved ? true : null;
+  }
+
+  Future<void> _review(bool approve) async {
+    setState(() => _busy = true);
+    final success = await widget.onReview(approve);
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        if (success) _approved = approve;
+      });
+    }
+  }
+
+  Future<void> _openMessages() async {
+    if (widget.caregiverUserId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Không xác định được tài khoản người chăm sóc.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      final conversation = await MessageService().getOrCreateConversation(
+        widget.caregiverUserId,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).pushNamed(
+        '/messages?conversationId=${Uri.encodeComponent(conversation.id)}',
+      );
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _createBooking() async {
+    if (widget.careApplicationId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không xác định được hồ sơ ứng tuyển.')),
+      );
+      return;
+    }
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (_) => CreateBookingDialog(
+        request: widget.request,
+        careApplicationId: widget.careApplicationId,
+        caregiverName: widget.caregiverName,
+      ),
+    );
+    if (created != true || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Đã gửi hợp đồng. Chờ người chăm sóc xác nhận.'),
+        backgroundColor: CareNestColors.forest,
+      ),
+    );
+    await Navigator.of(context).pushNamed('/contracts');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_approved == true) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _createBooking,
+            icon: const Icon(Icons.description_outlined),
+            label: const Text('Tạo hợp đồng'),
+          ),
+          FilledButton.icon(
+            onPressed: _busy ? null : _openMessages,
+            icon: const Icon(Icons.chat_bubble_outline_rounded),
+            label: Text(_busy ? 'Đang mở...' : 'Nhắn tin'),
+          ),
+        ],
+      );
+    }
+    if (_approved == false) {
+      return const Chip(label: Text('Đã từ chối đơn ứng tuyển'));
+    }
+    if (!widget.canReview) {
+      return const SizedBox.shrink();
+    }
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        OutlinedButton(
+          onPressed: _busy ? null : () => _review(false),
+          child: const Text('Từ chối'),
+        ),
+        FilledButton.icon(
+          onPressed: _busy ? null : () => _review(true),
+          icon: const Icon(Icons.check_rounded),
+          label: Text(_busy ? 'Đang xử lý' : 'Đồng ý'),
+        ),
+      ],
+    );
+  }
+}
+
+class _FamilyApplicationDetailDialog extends StatelessWidget {
+  const _FamilyApplicationDetailDialog({
+    required this.application,
+    required this.careRequestTitle,
+    required this.onViewProfile,
+  });
+
+  final Map<String, dynamic> application;
+  final String careRequestTitle;
+  final Future<void> Function() onViewProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final caregiver = application['caregiver'] is Map
+        ? Map<String, dynamic>.from(application['caregiver'] as Map)
+        : <String, dynamic>{};
+    final canReview = application['canReview'] == true;
+    final rejectionReason = application['rejectionReason']?.toString().trim();
+
+    return Dialog(
+      insetPadding: const EdgeInsets.all(16),
+      backgroundColor: Colors.transparent,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680, maxHeight: 760),
+        child: Material(
+          color: const Color(0xFFFFFDFC),
+          elevation: 18,
+          borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 12, 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'ĐƠN ỨNG TUYỂN',
+                            style: TextStyle(
+                              color: Color(0xFFE8733A),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          Text(
+                            careRequestTitle,
+                            style: const TextStyle(
+                              color: CareNestColors.ink,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            canReview
+                                ? 'Xem thông tin người chăm sóc trước khi duyệt đơn.'
+                                : 'Đơn này đã được xử lý. Bạn đang xem lại chi tiết.',
+                            style: const TextStyle(
+                              color: CareNestColors.muted,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF8A9AAF),
+                        side: const BorderSide(color: CareNestColors.border),
+                      ),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, color: Color(0xFFF1E7E1)),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final compact = constraints.maxWidth < 540;
+                      final width = compact
+                          ? constraints.maxWidth
+                          : (constraints.maxWidth - 12) / 2;
+                      return Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          SizedBox(
+                            width: width,
+                            child: _ApplicationDetailCard(
+                              label: 'NGƯỜI CHĂM SÓC',
+                              tinted: true,
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 19,
+                                    backgroundColor: CareNestColors.mist,
+                                    backgroundImage:
+                                        caregiver['avatarUrl'] == null
+                                        ? null
+                                        : NetworkImage(
+                                            caregiver['avatarUrl'].toString(),
+                                          ),
+                                    child: caregiver['avatarUrl'] == null
+                                        ? const Icon(
+                                            Icons.person_rounded,
+                                            color: CareNestColors.forest,
+                                          )
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          caregiver['fullName']?.toString() ??
+                                              'Người chăm sóc',
+                                          style: const TextStyle(
+                                            color: CareNestColors.ink,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          _applicationLocation(caregiver),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: CareNestColors.muted,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: width,
+                            child: _ApplicationDetailCard(
+                              label: 'TRẠNG THÁI ĐƠN',
+                              tinted: true,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _ApplicationStatusBadge(
+                                    status: application['status'],
+                                    label:
+                                        application['statusLabel']
+                                            ?.toString() ??
+                                        'Đang chờ duyệt',
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Ngày ứng tuyển: ${_applicationDateTime(application['appliedAt'])}',
+                                    style: const TextStyle(
+                                      color: CareNestColors.muted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: width,
+                            child: _ApplicationValueCard(
+                              label: 'SỐ ĐIỆN THOẠI',
+                              value: _applicationValue(
+                                caregiver['phoneNumber'],
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: width,
+                            child: _ApplicationValueCard(
+                              label: 'KINH NGHIỆM',
+                              value:
+                                  '${caregiver['yearsOfExperience'] ?? 0} năm',
+                            ),
+                          ),
+                          SizedBox(
+                            width: width,
+                            child: _ApplicationValueCard(
+                              label: 'MỨC LƯƠNG MONG MUỐN',
+                              value: _applicationExpectedRate(caregiver),
+                            ),
+                          ),
+                          SizedBox(
+                            width: width,
+                            child: _ApplicationValueCard(
+                              label: 'LÝ DO TỪ CHỐI',
+                              value: rejectionReason?.isNotEmpty == true
+                                  ? rejectionReason!
+                                  : 'Chưa có.',
+                              muted: rejectionReason?.isNotEmpty != true,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: CareNestColors.border)),
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: onViewProfile,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFE56C2F),
+                        side: const BorderSide(color: Color(0xFFFFB587)),
+                      ),
+                      icon: const Icon(Icons.badge_outlined, size: 18),
+                      label: const Text('Xem hồ sơ người chăm sóc'),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Đóng'),
+                    ),
+                    if (canReview)
+                      FilledButton.icon(
+                        onPressed: () => Navigator.pop(context, true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFDDF7E9),
+                          foregroundColor: const Color(0xFF218B62),
+                        ),
+                        icon: const Icon(Icons.check_circle_rounded, size: 18),
+                        label: const Text('Chấp nhận'),
+                      ),
+                    if (canReview)
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.pop(context, false),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFFD86072),
+                          side: const BorderSide(color: Color(0xFFF2C8D0)),
+                        ),
+                        icon: const Icon(Icons.cancel_rounded, size: 18),
+                        label: const Text('Từ chối'),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ApplicationDetailCard extends StatelessWidget {
+  const _ApplicationDetailCard({
+    required this.label,
+    required this.child,
+    this.tinted = false,
+  });
+
+  final String label;
+  final Widget child;
+  final bool tinted;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 90),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: tinted ? const Color(0xFFF7FAFC) : Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFE6ECF1)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF8FA0B4),
+            fontSize: 10.5,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1,
+          ),
+        ),
+        const SizedBox(height: 8),
+        child,
+      ],
+    ),
+  );
+}
+
+class _ApplicationValueCard extends StatelessWidget {
+  const _ApplicationValueCard({
+    required this.label,
+    required this.value,
+    this.muted = false,
+  });
+
+  final String label;
+  final String value;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) => _ApplicationDetailCard(
+    label: label,
+    child: Text(
+      value,
+      style: TextStyle(
+        color: muted ? CareNestColors.muted : CareNestColors.ink,
+        fontSize: 13,
+        fontWeight: muted ? FontWeight.w500 : FontWeight.w800,
+      ),
+    ),
+  );
+}
+
+class _ApplicationStatusBadge extends StatelessWidget {
+  const _ApplicationStatusBadge({required this.status, required this.label});
+
+  final dynamic status;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final normalized = label.toLowerCase();
+    final rejected = status == 2 || normalized.contains('từ chối');
+    final approved = status == 1 || normalized.contains('chấp nhận');
+    final color = rejected
+        ? const Color(0xFFCB5265)
+        : approved
+        ? const Color(0xFF218B62)
+        : const Color(0xFFC17A24);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+String _applicationLocation(Map<String, dynamic> caregiver) {
+  final parts = [caregiver['district'], caregiver['city']]
+      .map((value) => value?.toString().trim() ?? '')
+      .where((value) => value.isNotEmpty)
+      .toList(growable: false);
+  return parts.isEmpty ? 'Chưa cập nhật khu vực' : parts.join(', ');
+}
+
+String _applicationDateTime(dynamic value) {
+  final parsed = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+  if (parsed == null) return 'Chưa cập nhật';
+  return '${parsed.hour.toString().padLeft(2, '0')}:'
+      '${parsed.minute.toString().padLeft(2, '0')} '
+      '${parsed.day.toString().padLeft(2, '0')}/'
+      '${parsed.month.toString().padLeft(2, '0')}/${parsed.year}';
+}
+
+String _applicationValue(dynamic value) {
+  final text = value?.toString().trim() ?? '';
+  return text.isEmpty ? 'Chưa cập nhật' : text;
+}
+
+String _applicationExpectedRate(Map<String, dynamic> caregiver) {
+  final min = _applicationMoney(caregiver['expectedRateMin']);
+  final max = _applicationMoney(caregiver['expectedRateMax']);
+  if (min == null && max == null) return 'Chưa cập nhật';
+  if (min != null && max != null) return '$min VND - $max VND';
+  return '${min ?? max} VND';
+}
+
+String? _applicationMoney(dynamic value) {
+  final number = value is num ? value.round() : num.tryParse('$value')?.round();
+  if (number == null) return null;
+  return number.toString().replaceAllMapped(
+    RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+    (match) => '${match[1]}.',
+  );
 }
 
 class _CreateRequestDialog extends StatefulWidget {
@@ -4138,6 +4479,8 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
   final _location = TextEditingController();
   final _rateMin = TextEditingController();
   final _rateMax = TextEditingController();
+  final _rateMinFocus = FocusNode();
+  final _rateMaxFocus = FocusNode();
   final _minAge = TextEditingController(text: '18');
   final _maxAge = TextEditingController(text: '60');
   String? _elderId;
@@ -4173,6 +4516,8 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
   @override
   void initState() {
     super.initState();
+    _rateMinFocus.addListener(_formatRateFieldsAfterFocusLoss);
+    _rateMaxFocus.addListener(_formatRateFieldsAfterFocusLoss);
     final item = widget.initialItem;
     if (item == null) {
       if (widget.prefill.elders.isNotEmpty) {
@@ -4183,8 +4528,8 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
     _title.text = item.title;
     _description.text = item.description;
     _location.text = item.location ?? '';
-    _rateMin.text = item.rateMin?.toStringAsFixed(0) ?? '';
-    _rateMax.text = item.rateMax?.toStringAsFixed(0) ?? '';
+    _rateMin.text = MoneyInput.format(item.rateMin);
+    _rateMax.text = MoneyInput.format(item.rateMax);
     _minAge.text = item.minCaregiverAge?.toString() ?? '18';
     _maxAge.text = item.maxCaregiverAge?.toString() ?? '60';
     final elderExists = widget.prefill.elders.any(
@@ -4214,6 +4559,11 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
     );
   }
 
+  void _formatRateFieldsAfterFocusLoss() {
+    if (!_rateMinFocus.hasFocus) MoneyInput.formatController(_rateMin);
+    if (!_rateMaxFocus.hasFocus) MoneyInput.formatController(_rateMax);
+  }
+
   @override
   void dispose() {
     for (final controller in [
@@ -4227,10 +4577,17 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
     ]) {
       controller.dispose();
     }
+    _rateMinFocus
+      ..removeListener(_formatRateFieldsAfterFocusLoss)
+      ..dispose();
+    _rateMaxFocus
+      ..removeListener(_formatRateFieldsAfterFocusLoss)
+      ..dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
+    _formatRateFieldsAfterFocusLoss();
     if (!_formKey.currentState!.validate()) return;
     if (_elderId == null) {
       _show('Gia đình cần tạo hồ sơ người cao tuổi trước khi đăng tin.');
@@ -4253,8 +4610,8 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
       'title': _title.text.trim(),
       'description': _description.text.trim(),
       'careType': _careType,
-      'rateMin': _negotiable ? null : double.tryParse(_rateMin.text.trim()),
-      'rateMax': _negotiable ? null : double.tryParse(_rateMax.text.trim()),
+      'rateMin': _negotiable ? null : MoneyInput.parse(_rateMin.text),
+      'rateMax': _negotiable ? null : MoneyInput.parse(_rateMax.text),
       'rateType': _rateType,
       'rateNegotiable': _negotiable,
       'numberOfElders': 1,
@@ -4276,6 +4633,11 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
       'scheduleSlots': schedules,
       'status': widget.initialItem?.status == 2 ? 2 : 1,
     };
+    final coordinates = _coordinatesForSubmission();
+    if (coordinates != null) {
+      payload['latitude'] = coordinates.$1;
+      payload['longitude'] = coordinates.$2;
+    }
     final result = widget.initialItem == null
         ? await widget.service.createRequest(payload)
         : await widget.service.updateRequest(widget.initialItem!.id, payload);
@@ -4298,9 +4660,65 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
     SnackBar(content: Text(message), backgroundColor: CareNestColors.danger),
   );
 
+  String? _validateRateRange() => CareRequestRateRules.validate(
+    minimum: MoneyInput.parse(_rateMin.text),
+    maximum: MoneyInput.parse(_rateMax.text),
+    rateType: _rateType,
+    negotiable: _negotiable,
+  );
+
+  String? _validateAgeRange(String? value) {
+    final age = int.tryParse(value?.trim() ?? '');
+    if (age == null) return 'Vui lòng nhập tuổi bằng số.';
+    if (age < 18 || age > 80) {
+      return 'Tuổi phải từ 18 đến 80.';
+    }
+
+    final minimum = int.tryParse(_minAge.text.trim());
+    final maximum = int.tryParse(_maxAge.text.trim());
+    if (minimum != null && maximum != null && minimum > maximum) {
+      return 'Tuổi tối thiểu không được lớn hơn tuổi tối đa.';
+    }
+    return null;
+  }
+
+  String _rateLimitHint() {
+    final bounds = CareRequestRateRules.boundsFor(_rateType);
+    if (bounds == null) {
+      return 'Chọn lương thỏa thuận để không cần nhập mức giá.';
+    }
+    return 'Giới hạn ${bounds.unitLabel}: ${MoneyInput.format(bounds.minimum)} - ${MoneyInput.format(bounds.maximum)} đ.';
+  }
+
   LocationProvince? get _selectedProvince {
     for (final province in widget.locations) {
       if (province.name == _selectedCity) return province;
+    }
+    return null;
+  }
+
+  LocationDistrict? get _selectedDistrictLocation {
+    for (final district in _selectedProvince?.districts ?? const []) {
+      if (district.name == _selectedDistrict) return district;
+    }
+    return null;
+  }
+
+  (double, double)? _coordinatesForSubmission() {
+    final district = _selectedDistrictLocation;
+    final province = _selectedProvince;
+    final latitude = district?.latitude ?? province?.latitude;
+    final longitude = district?.longitude ?? province?.longitude;
+    if (latitude != null && longitude != null) return (latitude, longitude);
+
+    final item = widget.initialItem;
+    final unchangedAddress =
+        item != null &&
+        item.city == _selectedCity &&
+        item.district == _selectedDistrict &&
+        item.location?.trim() == _location.text.trim();
+    if (unchangedAddress && item.hasCoordinates) {
+      return (item.latitude!, item.longitude!);
     }
     return null;
   }
@@ -4465,7 +4883,7 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: _selectedCity,
+                              initialValue: _selectedCity,
                               isExpanded: true,
                               decoration: const InputDecoration(
                                 labelText: 'Tỉnh / thành phố *',
@@ -4495,7 +4913,7 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: _selectedDistrict,
+                              initialValue: _selectedDistrict,
                               isExpanded: true,
                               decoration: const InputDecoration(
                                 labelText: 'Phường / xã *',
@@ -4546,26 +4964,38 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
                           Expanded(
                             child: TextFormField(
                               controller: _rateMin,
+                              focusNode: _rateMinFocus,
                               enabled: !_negotiable,
                               keyboardType: TextInputType.number,
+                              inputFormatters: [MoneyInput.digitsOnly],
+                              onTapOutside: (_) =>
+                                  MoneyInput.formatController(_rateMin),
                               decoration: const InputDecoration(
                                 labelText: 'Mức giá từ',
                                 suffixText: 'đ',
                               ),
-                              validator: _negotiable ? null : _positiveNumber,
+                              validator: _negotiable
+                                  ? null
+                                  : (_) => _validateRateRange(),
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: TextFormField(
                               controller: _rateMax,
+                              focusNode: _rateMaxFocus,
                               enabled: !_negotiable,
                               keyboardType: TextInputType.number,
+                              inputFormatters: [MoneyInput.digitsOnly],
+                              onTapOutside: (_) =>
+                                  MoneyInput.formatController(_rateMax),
                               decoration: const InputDecoration(
                                 labelText: 'Mức giá đến',
                                 suffixText: 'đ',
                               ),
-                              validator: _negotiable ? null : _positiveNumber,
+                              validator: _negotiable
+                                  ? null
+                                  : (_) => _validateRateRange(),
                             ),
                           ),
                         ],
@@ -4582,8 +5012,17 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
                             child: Text(rateTypeLabel(index)),
                           ),
                         ),
-                        onChanged: (value) =>
-                            setState(() => _rateType = value ?? 1),
+                        onChanged: (value) => setState(() {
+                          _rateType = value ?? 1;
+                          if (_rateType == 5) _negotiable = true;
+                        }),
+                      ),
+                      Text(
+                        _rateLimitHint(),
+                        style: const TextStyle(
+                          color: CareNestColors.muted,
+                          fontSize: 12,
+                        ),
                       ),
                       const Text(
                         'Tùy chọn lương',
@@ -4624,8 +5063,12 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
                               fontSize: 12,
                             ),
                           ),
-                          onChanged: (value) =>
-                              setState(() => _negotiable = value ?? false),
+                          onChanged: (value) => setState(() {
+                            _negotiable = value ?? false;
+                            if (!_negotiable && _rateType == 5) {
+                              _rateType = 1;
+                            }
+                          }),
                         ),
                       ),
                       Row(
@@ -4634,9 +5077,11 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
                             child: TextFormField(
                               controller: _minAge,
                               keyboardType: TextInputType.number,
+                              inputFormatters: [MoneyInput.digitsOnly],
                               decoration: const InputDecoration(
                                 labelText: 'Tuổi tối thiểu',
                               ),
+                              validator: _validateAgeRange,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -4644,9 +5089,11 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
                             child: TextFormField(
                               controller: _maxAge,
                               keyboardType: TextInputType.number,
+                              inputFormatters: [MoneyInput.digitsOnly],
                               decoration: const InputDecoration(
                                 labelText: 'Tuổi tối đa',
                               ),
+                              validator: _validateAgeRange,
                             ),
                           ),
                         ],
@@ -4661,7 +5108,7 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
                         style: TextStyle(fontWeight: FontWeight.w800),
                       ),
                       DropdownButtonFormField<String>(
-                        value: _schedulePreset,
+                        initialValue: _schedulePreset,
                         isExpanded: true,
                         decoration: const InputDecoration(
                           hintText: '-- Chọn mẫu lịch nhanh --',
@@ -4713,7 +5160,7 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
                         ),
                       ),
                       DropdownButtonFormField<String>(
-                        value: _elderId,
+                        initialValue: _elderId,
                         isExpanded: true,
                         decoration: const InputDecoration(
                           labelText: 'Người cao tuổi cần chăm sóc *',
@@ -4820,11 +5267,6 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
       child: content,
     );
   }
-
-  static String? _positiveNumber(String? value) =>
-      (double.tryParse(value?.trim() ?? '') ?? -1) < 0
-      ? 'Nhập số hợp lệ.'
-      : null;
 }
 
 class _FormSection extends StatelessWidget {
@@ -5129,13 +5571,15 @@ String _locationLabel(CareRequestItem item) {
 }
 
 String priceLabel(CareRequestItem item) {
-  if (item.rateNegotiable && item.rateMin == null && item.rateMax == null)
+  if (item.rateNegotiable && item.rateMin == null && item.rateMax == null) {
     return 'Thỏa thuận';
+  }
   final suffix = item.rateType == null
       ? ''
       : '/${rateTypeLabel(item.rateType!).replaceFirst('Theo ', '').toLowerCase()}';
-  if (item.rateMin != null && item.rateMax != null)
+  if (item.rateMin != null && item.rateMax != null) {
     return '${_money(item.rateMin!)} – ${_money(item.rateMax!)}$suffix';
+  }
   if (item.rateMin != null) return 'Từ ${_money(item.rateMin!)}$suffix';
   if (item.rateMax != null) return 'Đến ${_money(item.rateMax!)}$suffix';
   return 'Thỏa thuận';

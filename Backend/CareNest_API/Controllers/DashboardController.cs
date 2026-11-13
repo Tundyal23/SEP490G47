@@ -3,8 +3,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CareNest_API.Controllers;
-    public class DashboardController : ControllerBase
-    {
+
+[ApiController]
+[Route("api/[controller]")]
+public class DashboardController : ControllerBase
+{
     private readonly IDashboardService _dashboardService;
 
     public DashboardController(IDashboardService dashboardService)
@@ -17,6 +20,14 @@ namespace CareNest_API.Controllers;
     public async Task<IActionResult> ModeratorDashboard()
     {
         var stats = await _dashboardService.GetModeratorDashboardStatsAsync();
+        return Ok(new { success = true, data = stats });
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpGet("admin/dashboard")]
+    public async Task<IActionResult> AdminDashboard()
+    {
+        var stats = await _dashboardService.GetAdminDashboardStatsAsync();
         return Ok(new { success = true, data = stats });
     }
 

@@ -12,6 +12,8 @@ import 'package:carenestapp/features/subscription/data/subscription_service.dart
 import 'package:carenestapp/features/subscription/models/subscription_models.dart';
 import 'package:carenestapp/features/subscription/presentation/subscription_screen.dart';
 import 'package:carenestapp/features/subscription/presentation/payment_result_screen.dart';
+import 'package:carenestapp/shared/widgets/carenest_account_trigger.dart';
+import 'package:carenestapp/shared/widgets/site_chrome.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -247,6 +249,28 @@ void main() {
     );
     expect(money(123456), '123.456 đ');
     expect(money(0), '0 đ');
+  });
+  testWidgets('subscription uses the shared site chrome and role menu', (
+    t,
+  ) async {
+    await SessionStore.save({
+      'accessToken': 'caregiver-token',
+      'refreshToken': 'caregiver-refresh',
+      'user': {
+        'id': 'caregiver-id',
+        'email': 'caregiver@example.com',
+        'firstName': 'Người',
+        'lastName': 'Chăm sóc',
+        'roles': ['Caregiver'],
+      },
+    });
+
+    await show(t, Backend()..role = 'Caregiver');
+
+    expect(find.byType(CareNestSiteHeader), findsOneWidget);
+    expect(find.byType(CareNestSiteFooter), findsOneWidget);
+    expect(find.byType(CareNestSessionAccountTrigger), findsOneWidget);
+    expect(find.text('Người chăm sóc'), findsWidgets);
   });
   for (final role in ['Family', 'Caregiver']) {
     testWidgets('$role reads real prices and shows shared default state', (

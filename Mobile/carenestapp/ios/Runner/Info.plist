@@ -8,6 +8,8 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>CareNest</string>
+	<key>NSCameraUsageDescription</key>
+	<string>CareNest sử dụng camera để chụp ảnh khuôn mặt phục vụ xác minh hồ sơ.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

@@ -37,6 +37,8 @@ public class SystemAnnouncementListItemResponse
     public string? TargetRole { get; init; }
     public bool IsArchived { get; init; }
     public int RecipientCount { get; init; }
+    public int ReadCount { get; init; }
+    public int UnreadCount { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime? UpdatedAt { get; init; }
 }

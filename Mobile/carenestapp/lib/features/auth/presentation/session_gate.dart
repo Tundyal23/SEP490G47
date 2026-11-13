@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/session_store.dart';
+import '../../admin/presentation/admin_shell.dart';
+import '../../finance/presentation/finance_shell.dart';
+import '../../home/presentation/home_page.dart';
+import '../../manager/presentation/manager_shell.dart';
+import '../../moderator/presentation/moderator_shell.dart';
 import '../../profile/data/profile_service.dart';
 import '../../profile/presentation/profile_edit_screen.dart';
 import 'login_screen.dart';
+import '../models/authenticated_user.dart';
 import 'role_selection_screen.dart';
-import 'welcome_screen.dart';
 
 class SessionGate extends StatefulWidget {
   const SessionGate({super.key, this.client, this.authenticatedDestination});
@@ -31,6 +36,29 @@ class _SessionGateState extends State<SessionGate> {
       final profile = await service.profile();
       final roles = List<String>.from(profile['roles'] as List);
       if (roles.isEmpty) return RoleSelectionScreen(client: widget.client);
+      final session = await SessionStore.read();
+      final rawUser = session?['user'];
+      final user = rawUser is Map
+          ? AuthenticatedUser.fromJson(Map<String, dynamic>.from(rawUser))
+          : null;
+      if (roles.contains('Admin')) {
+        return AdminShell(adminName: user?.displayName ?? 'Quản trị viên');
+      }
+      if (roles.contains('Manager')) {
+        return ManagerShell(managerName: user?.displayName ?? 'Quản lý');
+      }
+      if (roles.contains('FinanceStaff')) {
+        return FinanceShell(
+          financeStaffName: user?.displayName ?? 'Nhân viên tài chính',
+        );
+      }
+      if (roles.contains('Moderator')) {
+        if (user == null) return const LoginScreen();
+        return ModeratorShell(
+          user: user,
+          moderatorName: user.displayName,
+        );
+      }
       if (roles.length != 1 ||
           !['Family', 'Caregiver'].contains(roles.single)) {
         return const Scaffold(
@@ -55,10 +83,7 @@ class _SessionGateState extends State<SessionGate> {
           service: service,
         );
       }
-      return widget.authenticatedDestination ??
-          WelcomeScreen(
-            fullName: '${profile['firstName']} ${profile['lastName']}'.trim(),
-          );
+      return widget.authenticatedDestination ?? HomePage(user: user);
     } on ApiException catch (error) {
       if (error.unauthorized) return const LoginScreen();
       rethrow;

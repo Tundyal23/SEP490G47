@@ -1,8 +1,47 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../features/auth/data/auth_service.dart';
 import '../../features/auth/models/authenticated_user.dart';
 import '../../features/home/presentation/account_screens.dart';
+import 'carenest_notification_button.dart';
+
+class CareNestSessionAccountTrigger extends StatefulWidget {
+  const CareNestSessionAccountTrigger({super.key, this.compact = false});
+
+  final bool compact;
+
+  @override
+  State<CareNestSessionAccountTrigger> createState() =>
+      _CareNestSessionAccountTriggerState();
+}
+
+class _CareNestSessionAccountTriggerState
+    extends State<CareNestSessionAccountTrigger> {
+  AuthenticatedUser? _user;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreUser();
+  }
+
+  Future<void> _restoreUser() async {
+    final user = await AuthService().restoreUser();
+    if (mounted) setState(() => _user = user);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = _user;
+    if (user == null) return const SizedBox.shrink();
+    return CareNestAccountTrigger(
+      user: user,
+      compact: widget.compact,
+      showNotifications: false,
+    );
+  }
+}
 
 class CareNestAccountTrigger extends StatelessWidget {
   const CareNestAccountTrigger({
@@ -10,19 +49,37 @@ class CareNestAccountTrigger extends StatelessWidget {
     required this.user,
     this.compact = false,
     this.onLogout,
+    this.showNotifications = true,
   });
 
   final AuthenticatedUser user;
   final bool compact;
   final Future<void> Function()? onLogout;
+  final bool showNotifications;
 
   @override
   Widget build(BuildContext context) {
+    final useCompactLayout = compact || MediaQuery.sizeOf(context).width < 520;
+    if (!showNotifications) {
+      return _buildAccountButton(context, useCompactLayout);
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CareNestNotificationButton(user: user, compact: compact),
+        SizedBox(width: compact ? 5 : 9),
+        _buildAccountButton(context, useCompactLayout),
+      ],
+    );
+  }
+
+  Widget _buildAccountButton(BuildContext context, bool useCompactLayout) {
     return InkWell(
+      key: const ValueKey('account-trigger'),
       onTap: () => showAccountMenuForUser(context, user, onLogout: onLogout),
       borderRadius: BorderRadius.circular(999),
       child: Container(
-        padding: EdgeInsets.fromLTRB(5, 5, compact ? 5 : 10, 5),
+        padding: EdgeInsets.fromLTRB(5, 5, useCompactLayout ? 5 : 10, 5),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(999),
@@ -47,7 +104,7 @@ class CareNestAccountTrigger extends StatelessWidget {
                     )
                   : null,
             ),
-            if (!compact) ...[
+            if (!useCompactLayout) ...[
               const SizedBox(width: 9),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 135),

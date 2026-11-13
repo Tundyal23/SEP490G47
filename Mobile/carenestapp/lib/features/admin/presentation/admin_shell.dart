@@ -1,0 +1,415 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/carenest_brand.dart';
+import '../../auth/data/auth_service.dart';
+import '../../auth/presentation/login_screen.dart';
+import 'admin_account_management_page.dart';
+import 'admin_dashboard_page.dart';
+import 'admin_master_data_management_page.dart';
+import 'admin_system_announcement_page.dart';
+
+class AdminShell extends StatefulWidget {
+  const AdminShell({super.key, required this.adminName});
+
+  final String adminName;
+
+  @override
+  State<AdminShell> createState() => _AdminShellState();
+}
+
+class _AdminShellState extends State<AdminShell> {
+  final _authService = AuthService();
+  bool _sidebarCollapsed = false;
+  int _selectedIndex = 0;
+
+  Future<void> _logout() async {
+    await _authService.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final desktop = constraints.maxWidth >= 920;
+      final sidebarWidth = _sidebarCollapsed ? 82.0 : 264.0;
+      final pageTitle = switch (_selectedIndex) {
+        0 => 'Bảng điều khiển Admin',
+        1 => 'Quản lý tài khoản',
+        2 => 'Quản lý dữ liệu nền',
+        _ => 'Quản lý thông báo hệ thống',
+      };
+
+      void selectPage(int index) {
+        setState(() => _selectedIndex = index);
+        if (!desktop) Navigator.of(context).pop();
+      }
+
+      return Scaffold(
+        backgroundColor: CareNestColors.mist,
+        drawer: desktop
+            ? null
+            : Drawer(
+                width: 284,
+                backgroundColor: Colors.transparent,
+                child: _AdminSidebar(
+                  name: widget.adminName,
+                  selectedIndex: _selectedIndex,
+                  onSelect: selectPage,
+                  onLogout: _logout,
+                ),
+              ),
+        body: Row(
+          children: [
+            if (desktop)
+              SizedBox(
+                width: sidebarWidth,
+                child: _AdminSidebar(
+                  name: widget.adminName,
+                  collapsed: _sidebarCollapsed,
+                  selectedIndex: _selectedIndex,
+                  onSelect: selectPage,
+                  onLogout: _logout,
+                ),
+              ),
+            Expanded(
+              child: Column(
+                children: [
+                  _AdminTopBar(
+                    name: widget.adminName,
+                    pageTitle: pageTitle,
+                    onMenu: desktop
+                        ? () => setState(
+                            () => _sidebarCollapsed = !_sidebarCollapsed,
+                          )
+                        : null,
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.all(
+                        constraints.maxWidth < 600 ? 14 : 18,
+                      ),
+                      child: switch (_selectedIndex) {
+                        0 => const AdminDashboardPage(),
+                        1 => const AdminAccountManagementPage(),
+                        2 => const AdminMasterDataManagementPage(),
+                        _ => const AdminSystemAnnouncementPage(),
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _AdminSidebar extends StatelessWidget {
+  const _AdminSidebar({
+    required this.name,
+    required this.selectedIndex,
+    required this.onSelect,
+    required this.onLogout,
+    this.collapsed = false,
+  });
+
+  final String name;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onLogout;
+  final bool collapsed;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF123F37), Color(0xFF092B27)],
+      ),
+    ),
+    child: SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(collapsed ? 16 : 20, 20, 16, 22),
+            child: collapsed
+                ? const CareNestMark(size: 48)
+                : const Align(
+                    alignment: Alignment.centerLeft,
+                    child: CareNestBrand(light: true, compact: true),
+                  ),
+          ),
+          Divider(color: Colors.white.withValues(alpha: .1), height: 1),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+              children: [
+                if (!collapsed)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                    child: Text(
+                      'QUẢN TRỊ HỆ THỐNG',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: .42),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                  ),
+                _AdminNavItem(
+                  label: 'Bảng điều khiển',
+                  icon: Icons.dashboard_rounded,
+                  collapsed: collapsed,
+                  active: selectedIndex == 0,
+                  onTap: () => onSelect(0),
+                ),
+                const SizedBox(height: 6),
+                _AdminNavItem(
+                  label: 'Quản lý tài khoản',
+                  icon: Icons.manage_accounts_outlined,
+                  collapsed: collapsed,
+                  active: selectedIndex == 1,
+                  onTap: () => onSelect(1),
+                ),
+                const SizedBox(height: 6),
+                _AdminNavItem(
+                  label: 'Quản lý dữ liệu nền',
+                  icon: Icons.dataset_outlined,
+                  collapsed: collapsed,
+                  active: selectedIndex == 2,
+                  onTap: () => onSelect(2),
+                ),
+                const SizedBox(height: 6),
+                _AdminNavItem(
+                  label: 'Thông báo hệ thống',
+                  icon: Icons.campaign_outlined,
+                  collapsed: collapsed,
+                  active: selectedIndex == 3,
+                  onTap: () => onSelect(3),
+                ),
+              ],
+            ),
+          ),
+          Divider(color: Colors.white.withValues(alpha: .1), height: 1),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: collapsed
+                ? IconButton(
+                    tooltip: 'Đăng xuất',
+                    onPressed: onLogout,
+                    color: const Color(0xFFFFB6A8),
+                    icon: const Icon(Icons.logout_rounded),
+                  )
+                : Row(
+                    children: [
+                      _InitialAvatar(name: name),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
+                            Text(
+                              'Quản trị viên',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: .54),
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Đăng xuất',
+                        onPressed: onLogout,
+                        color: const Color(0xFFFFB6A8),
+                        icon: const Icon(Icons.logout_rounded, size: 20),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _AdminNavItem extends StatelessWidget {
+  const _AdminNavItem({
+    required this.label,
+    required this.icon,
+    required this.collapsed,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool collapsed;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: collapsed ? label : '',
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          height: 48,
+          padding: EdgeInsets.symmetric(horizontal: collapsed ? 16 : 14),
+          decoration: BoxDecoration(
+            color: active ? CareNestColors.forest : Colors.transparent,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: active
+                  ? Colors.white.withValues(alpha: .12)
+                  : Colors.transparent,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: collapsed
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
+            children: [
+              Icon(
+                icon,
+                color: Colors.white.withValues(alpha: active ? 1 : .68),
+                size: 21,
+              ),
+              if (!collapsed) ...[
+                const SizedBox(width: 13),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: active ? 1 : .72),
+                    fontSize: 13,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _AdminTopBar extends StatelessWidget {
+  const _AdminTopBar({
+    required this.name,
+    required this.pageTitle,
+    required this.onMenu,
+  });
+  final String name;
+  final String pageTitle;
+  final VoidCallback? onMenu;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 72,
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      border: Border(bottom: BorderSide(color: CareNestColors.border)),
+    ),
+    child: LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          IconButton(
+            tooltip: onMenu == null ? 'Mở menu' : 'Thu gọn menu',
+            onPressed: onMenu ?? () => Scaffold.of(context).openDrawer(),
+            icon: const Icon(Icons.menu_rounded),
+          ),
+          if (constraints.maxWidth >= 600) ...[
+            const SizedBox(width: 8),
+            const Text(
+              'CareNest',
+              style: TextStyle(color: CareNestColors.muted),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10),
+              child: Icon(
+                Icons.chevron_right_rounded,
+                color: CareNestColors.muted,
+              ),
+            ),
+          ],
+          Flexible(
+            child: Text(
+              pageTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: CareNestColors.forest,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          if (constraints.maxWidth >= 600) const Spacer(),
+          const Icon(
+            Icons.notifications_none_rounded,
+            color: CareNestColors.ink,
+          ),
+          SizedBox(width: constraints.maxWidth < 600 ? 8 : 18),
+          _InitialAvatar(name: name, dark: false),
+          if (constraints.maxWidth >= 600) ...[
+            const SizedBox(width: 9),
+            Padding(
+              padding: const EdgeInsets.only(right: 20),
+              child: Text(
+                name,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+          if (constraints.maxWidth < 600) const SizedBox(width: 12),
+        ],
+      ),
+    ),
+  );
+}
+
+class _InitialAvatar extends StatelessWidget {
+  const _InitialAvatar({required this.name, this.dark = true});
+  final String name;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 38,
+    height: 38,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: dark ? const Color(0xFFE77B43) : CareNestColors.peach,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Text(
+      name.trim().isEmpty ? 'A' : name.trim().substring(0, 1).toUpperCase(),
+      style: TextStyle(
+        color: dark ? Colors.white : CareNestColors.ink,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
+}

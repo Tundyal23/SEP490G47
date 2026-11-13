@@ -10,22 +10,26 @@ class ProfileEditScreen extends StatelessWidget {
     required this.role,
     this.onboarding = false,
     this.initialSection = 'personal',
+    this.singlePageEdit = false,
     this.service,
   });
   final String role;
   final bool onboarding;
   final String initialSection;
+  final bool singlePageEdit;
   final ProfileService? service;
   @override
   Widget build(BuildContext context) => role == 'Family'
       ? FamilyProfileForm(
           onboarding: onboarding,
           initialSection: initialSection,
+          singlePageEdit: singlePageEdit,
           service: service,
         )
       : CaregiverProfileForm(
           onboarding: onboarding,
           initialSection: initialSection,
+          singlePageEdit: singlePageEdit,
           service: service,
         );
 }

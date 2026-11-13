@@ -10,6 +10,7 @@ public sealed class CaregiverApplicationItemResponse
 {
     public Guid Id { get; set; }
     public Guid CareRequestId { get; set; }
+    public Guid FamilyUserId { get; set; }
     public string CareRequestTitle { get; set; } = string.Empty;
     public string FamilyName { get; set; } = string.Empty;
     public string? City { get; set; }
@@ -30,6 +31,14 @@ public sealed class CaregiverApplicationListResponse
     public int Total { get; set; }
     public int Page { get; set; }
     public int PageSize { get; set; }
+}
+
+public sealed class CaregiverApplicationHistoryQuery
+{
+    public int? Status { get; set; }
+    public string? Search { get; set; }
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
 }
 
 public sealed class CaregiverInApplicationResponse
@@ -100,4 +109,9 @@ public sealed class ReviewCareApplicationResult
     public DateTime? ReviewedAt { get; init; }
     public string? RejectionReason { get; init; }
     public Guid CaregiverUserId { get; init; }
+}
+
+public sealed class CaregiverApplicationRelationshipResponse
+{
+    public bool HasApprovedApplication { get; init; }
 }

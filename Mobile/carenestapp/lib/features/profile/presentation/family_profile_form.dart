@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/presentation/login_screen.dart';
-import '../../auth/presentation/session_gate.dart';
+import '../../../shared/widgets/carenest_account_trigger.dart';
+import '../../../shared/widgets/site_chrome.dart';
 import '../data/profile_service.dart';
 import '../models/avatar_selection.dart';
 
@@ -13,11 +14,13 @@ class FamilyProfileForm extends StatefulWidget {
     super.key,
     this.onboarding = false,
     this.initialSection = 'personal',
+    this.singlePageEdit = false,
     this.service,
     this.pickAvatar,
   });
   final bool onboarding;
   final String initialSection;
+  final bool singlePageEdit;
   final ProfileService? service;
   final Future<AvatarSelection?> Function()? pickAvatar;
   @override
@@ -70,7 +73,6 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
   int _step = 0;
   int _visibleCount = 1;
   int _existingCount = 0;
-  bool _later = true;
   bool _loading = true;
   bool _saving = false;
   bool _confirming = false;
@@ -148,7 +150,6 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
       _visibleCount = savedCount.clamp(1, 20);
       if (_existingCount > _visibleCount) _visibleCount = _existingCount;
       _count.text = _visibleCount.toString();
-      _later = _elders.isEmpty;
       _ensureElders();
       _step = widget.initialSection == 'profile' ? 1 : 0;
       _dirty = false;
@@ -368,22 +369,14 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
   }
 
   Future<bool> _confirmHiddenDrafts() async {
-    final hidden = (_later ? _elders : _elders.skip(_visibleCount)).any(
-      (e) => e.hasInput,
-    );
+    final hidden = _elders.skip(_visibleCount).any((e) => e.hasInput);
     if (!hidden) return true;
     return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: Text(
-              _later
-                  ? 'Thêm hồ sơ người cao tuổi sau?'
-                  : 'Có hồ sơ đang được ẩn',
-            ),
-            content: Text(
-              _later
-                  ? 'Bạn đã nhập thông tin người cao tuổi. Nếu chọn thêm sau, các thông tin này sẽ không được gửi khi hoàn thành.'
-                  : 'Bạn đã giảm số lượng người cao tuổi. Dữ liệu các mục đang ẩn vẫn được giữ khi quay lại, nhưng sẽ không được gửi khi hoàn thành.',
+            title: const Text('Có hồ sơ đang được ẩn'),
+            content: const Text(
+              'Bạn đã giảm số lượng người cao tuổi. Dữ liệu các mục đang ẩn vẫn được giữ khi quay lại, nhưng sẽ không được gửi khi hoàn thành.',
             ),
             actions: [
               TextButton(
@@ -406,13 +399,17 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
       _showStep(0);
       return;
     }
-    if (_familyKey.currentState?.validate() != true) return;
-    _confirming = true;
-    bool confirmed;
-    try {
-      confirmed = await _confirmHiddenDrafts();
-    } finally {
-      _confirming = false;
+    if (!widget.singlePageEdit && _familyKey.currentState?.validate() != true) {
+      return;
+    }
+    var confirmed = true;
+    if (!widget.singlePageEdit) {
+      _confirming = true;
+      try {
+        confirmed = await _confirmHiddenDrafts();
+      } finally {
+        _confirming = false;
+      }
     }
     if (!confirmed || !mounted || _saving) return;
     setState(() {
@@ -462,10 +459,10 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
       }
       await _service.saveFamily(
         description: _description.text.trim(),
-        count: _visibleCount,
+        count: widget.singlePageEdit ? _existingCount : _visibleCount,
       );
       if (!mounted) return;
-      if (!_later) {
+      if (!widget.singlePageEdit) {
         for (final elder in _elders.take(_visibleCount)) {
           final isNew = elder.id == null;
           try {
@@ -494,12 +491,7 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
         const SnackBar(content: Text('Hoàn thiện hồ sơ gia đình thành công.')),
       );
       if (widget.onboarding) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => SessionGate(client: _service.client),
-          ),
-          (_) => false,
-        );
+        Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
       } else {
         setState(() => _leaving = true);
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -732,10 +724,10 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
     );
   }
 
-  Widget _avatarPicker() => Column(
+  Widget _avatarPicker({bool showLabel = true}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _label('Ảnh đại diện'),
+      if (showLabel) _label('Ảnh đại diện'),
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -828,6 +820,70 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
         ),
     ],
   );
+
+  Widget _genderSelector() => FormField<int>(
+    initialValue: _gender,
+    validator: (value) => value == null ? 'Vui lòng chọn giới tính.' : null,
+    builder: (field) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _label('Giới tính', required: true),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(
+            width: 240,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                border: Border.all(color: CareNestColors.border),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Row(
+                children: [
+                  for (final option in const {0: 'Nam', 1: 'Nữ'}.entries)
+                    Expanded(
+                      child: TextButton(
+                        onPressed: _saving
+                            ? null
+                            : () {
+                                setState(() {
+                                  _gender = option.key;
+                                  _dirty = true;
+                                });
+                                field.didChange(option.key);
+                              },
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 36),
+                          foregroundColor: _gender == option.key
+                              ? Colors.white
+                              : CareNestColors.forest,
+                          backgroundColor: _gender == option.key
+                              ? CareNestColors.forest
+                              : Colors.transparent,
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(option.value),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (field.hasError) ...[
+          const SizedBox(height: 6),
+          Text(
+            field.errorText!,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.error,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+
   Widget _basic() {
     final province = _selected(_locations, _city);
     final districts = _children(province, 'districts');
@@ -881,32 +937,41 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
             ),
           ),
           const SizedBox(height: 22),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _label('Giới tính', required: true),
-              DropdownButtonFormField<int>(
-                isExpanded: true,
-                initialValue: [0, 1, 2].contains(_gender) ? _gender : null,
-                decoration: const InputDecoration(hintText: 'Chọn giới tính'),
-                items: const [
-                  DropdownMenuItem(value: 0, child: Text('Nam')),
-                  DropdownMenuItem(value: 1, child: Text('Nữ')),
-                  DropdownMenuItem(value: 2, child: Text('Khác')),
-                ],
-                onChanged: _saving
-                    ? null
-                    : (v) => setState(() {
-                        _gender = v;
-                        _dirty = true;
-                      }),
-                validator: (v) => v == null ? 'Vui lòng chọn giới tính.' : null,
-              ),
-            ],
-          ),
+          widget.singlePageEdit
+              ? _genderSelector()
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _label('Giới tính', required: true),
+                    DropdownButtonFormField<int>(
+                      isExpanded: true,
+                      initialValue: [0, 1, 2].contains(_gender)
+                          ? _gender
+                          : null,
+                      decoration: const InputDecoration(
+                        hintText: 'Chọn giới tính',
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 0, child: Text('Nam')),
+                        DropdownMenuItem(value: 1, child: Text('Nữ')),
+                        DropdownMenuItem(value: 2, child: Text('Khác')),
+                      ],
+                      onChanged: _saving
+                          ? null
+                          : (v) => setState(() {
+                              _gender = v;
+                              _dirty = true;
+                            }),
+                      validator: (v) =>
+                          v == null ? 'Vui lòng chọn giới tính.' : null,
+                    ),
+                  ],
+                ),
           const SizedBox(height: 22),
-          _avatarPicker(),
-          const SizedBox(height: 22),
+          if (!widget.singlePageEdit) ...[
+            _avatarPicker(),
+            const SizedBox(height: 22),
+          ],
           _input(
             'Địa chỉ chi tiết (không bắt buộc)',
             _address,
@@ -949,7 +1014,7 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
               }),
             ),
           ),
-          if (wards.isNotEmpty) ...[
+          if (!widget.singlePageEdit && wards.isNotEmpty) ...[
             const SizedBox(height: 22),
             _location(
               'Phường / Xã',
@@ -957,6 +1022,16 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
               _ward,
               (v) => setState(() => _ward = v),
               required: false,
+            ),
+          ],
+          if (widget.singlePageEdit) ...[
+            const SizedBox(height: 22),
+            _input(
+              'Mô tả gia đình',
+              _description,
+              required: true,
+              lines: 4,
+              hint: 'Mô tả nhu cầu chăm sóc, thói quen sinh hoạt và những điều cần lưu ý...',
             ),
           ],
         ],
@@ -1059,41 +1134,134 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Từ 1 đến 20 người. Bạn có thể bổ sung hồ sơ chi tiết sau.',
+            'Từ 1 đến 20 người. Hãy cung cấp thông tin chi tiết cho từng người cần chăm sóc.',
             style: TextStyle(fontSize: 12, color: CareNestColors.muted),
           ),
-          const SizedBox(height: 12),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            title: const Text('Thêm hồ sơ người cao tuổi sau'),
-            value: _later,
-            onChanged: _saving || _existingCount > 0
-                ? null
-                : (v) => setState(() {
-                    _later = v!;
-                    _dirty = true;
-                  }),
-          ),
-          if (_later)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: Text(
-                'Bạn có thể thêm hồ sơ người cao tuổi sau. Tuy nhiên, bạn cần có ít nhất một hồ sơ người cao tuổi trước khi đăng yêu cầu chăm sóc.',
-                style: TextStyle(color: CareNestColors.muted, height: 1.6),
-              ),
-            ),
         ]),
-        if (!_later)
-          _card(
-            'Thông tin từng người cao tuổi',
-            [for (var i = 0; i < _visibleCount; i++) _elderCard(i)],
-            description:
-                'Bạn đang bổ sung thông tin cho $_visibleCount người cao tuổi.',
-          ),
+        _card(
+          'Thông tin từng người cao tuổi',
+          [for (var i = 0; i < _visibleCount; i++) _elderCard(i)],
+          description:
+              'Bạn đang bổ sung thông tin cho $_visibleCount người cao tuổi.',
+        ),
       ],
     ),
   );
+
+  Widget _editHeader() => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: CareNestColors.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'HỒ SƠ',
+          style: TextStyle(
+            color: CareNestColors.forest,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.4,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Chỉnh sửa thông tin cá nhân',
+          style: Theme.of(context).textTheme.headlineMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Cập nhật thông tin cá nhân và gia đình. Hồ sơ người cao tuổi được quản lý tại trang hồ sơ của bạn.',
+          style: TextStyle(color: CareNestColors.muted, height: 1.6),
+        ),
+      ],
+    ),
+  );
+
+  Widget _editSidebar() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _card('Ảnh đại diện', [_avatarPicker(showLabel: false)]),
+      const SizedBox(height: 20),
+      _card('Hành động', [
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: _saving ? null : _back,
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+            child: const Text('Hủy bỏ'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: _saving || _uncertainCreate ? null : _submit,
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+            child: _saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Lưu thông tin'),
+          ),
+        ),
+      ]),
+    ],
+  );
+
+  Widget _editLayout() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _editHeader(),
+      const SizedBox(height: 20),
+      LayoutBuilder(
+        builder: (_, constraints) {
+          final wide = constraints.maxWidth >= 980;
+          final main = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _basic(),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: CareNestColors.danger),
+                  ),
+                ),
+              if (_uncertainCreate)
+                TextButton(
+                  onPressed: _saving ? null : _reconcileElders,
+                  child: const Text('Kiểm tra trạng thái hồ sơ đã lưu'),
+                ),
+            ],
+          );
+          final side = _editSidebar();
+          return wide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 7, child: main),
+                    const SizedBox(width: 20),
+                    SizedBox(width: 300, child: side),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [main, const SizedBox(height: 20), side],
+                );
+        },
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: _leaving,
@@ -1101,6 +1269,17 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
       if (!didPop) _back();
     },
     child: Scaffold(
+      appBar: widget.singlePageEdit
+          ? PreferredSize(
+              preferredSize: Size.fromHeight(
+                CareNestSiteHeader.preferredHeight(context),
+              ),
+              child: CareNestSiteHeader(
+                onBack: _back,
+                trailing: const CareNestSessionAccountTrigger(),
+              ),
+            )
+          : null,
       backgroundColor: CareNestColors.mist,
       body: SafeArea(
         child: _loading
@@ -1123,161 +1302,214 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
               )
             : SingleChildScrollView(
                 controller: _scroll,
-                padding: EdgeInsets.all(
-                  MediaQuery.sizeOf(context).width < 600 ? 12 : 32,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 920),
-                    child: Container(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
                       padding: EdgeInsets.all(
-                        MediaQuery.sizeOf(context).width < 600 ? 18 : 30,
+                        MediaQuery.sizeOf(context).width < 600 ? 12 : 32,
                       ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(30),
-                        border: Border.all(color: CareNestColors.border),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            spacing: 12,
-                            runSpacing: 8,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: CareNestColors.mist,
-                                  border: Border.all(
-                                    color: CareNestColors.border,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: widget.singlePageEdit ? 1180 : 920,
+                          ),
+                          child: widget.singlePageEdit
+                              ? _editLayout()
+                              : Container(
+                                  padding: EdgeInsets.all(
+                                    MediaQuery.sizeOf(context).width < 600
+                                        ? 18
+                                        : 30,
                                   ),
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
-                                child: const Text(
-                                  'ĐĂNG KÝ GIA ĐÌNH',
-                                  style: TextStyle(
-                                    color: CareNestColors.forest,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.5,
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surface,
+                                    borderRadius: BorderRadius.circular(30),
+                                    border: Border.all(
+                                      color: CareNestColors.border,
+                                    ),
                                   ),
-                                ),
-                              ),
-                              Text(
-                                'BƯỚC ${_step + 1}/2',
-                                style: const TextStyle(
-                                  color: CareNestColors.muted,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 18),
-                          Text(
-                            _step == 0
-                                ? 'Thông tin cơ bản'
-                                : 'Thông tin gia đình và người cao tuổi',
-                            style: Theme.of(context).textTheme.headlineMedium
-                                ?.copyWith(
-                                  fontSize:
-                                      MediaQuery.sizeOf(context).width < 600
-                                      ? 26
-                                      : 34,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.2,
-                                ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            _step == 0
-                                ? 'Đầu tiên, hãy cung cấp thông tin cá nhân để CareNest có thể xây dựng hồ sơ gia đình và hỗ trợ tìm kiếm dịch vụ chăm sóc người cao tuổi phù hợp.'
-                                : 'Vui lòng cung cấp thông tin về gia đình và người cao tuổi cần chăm sóc để CareNest hỗ trợ tìm kiếm người chăm sóc phù hợp.',
-                            style: const TextStyle(
-                              color: CareNestColors.muted,
-                              height: 1.7,
-                            ),
-                          ),
-                          const SizedBox(height: 26),
-                          Visibility(
-                            visible: _step == 0,
-                            maintainState: true,
-                            child: _basic(),
-                          ),
-                          Visibility(
-                            visible: _step == 1,
-                            maintainState: true,
-                            child: _family(),
-                          ),
-                          if (_error != null)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 20),
-                              child: Text(
-                                _error!,
-                                style: const TextStyle(
-                                  color: CareNestColors.danger,
-                                ),
-                              ),
-                            ),
-                          if (_uncertainCreate)
-                            TextButton(
-                              onPressed: _saving ? null : _reconcileElders,
-                              child: const Text(
-                                'Kiểm tra trạng thái hồ sơ đã lưu',
-                              ),
-                            ),
-                          Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            spacing: 12,
-                            runSpacing: 12,
-                            children: [
-                              OutlinedButton(
-                                onPressed: _saving ? null : _back,
-                                style: OutlinedButton.styleFrom(
-                                  textStyle: const TextStyle(
-                                    fontFamily: 'Lato',
-                                    fontFamilyFallback: ['Arial'],
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                  minimumSize: const Size(100, 48),
-                                  shape: const StadiumBorder(),
-                                ),
-                                child: const Text('Quay lại'),
-                              ),
-                              FilledButton(
-                                onPressed: _saving || _uncertainCreate
-                                    ? null
-                                    : _step == 0
-                                    ? _continue
-                                    : _submit,
-                                style: FilledButton.styleFrom(
-                                  minimumSize: const Size(118, 48),
-                                  shape: const StadiumBorder(),
-                                ),
-                                child: _saving
-                                    ? const SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : Text(
-                                        _step == 0 ? 'Tiếp tục' : 'Hoàn thành',
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Wrap(
+                                        alignment: WrapAlignment.spaceBetween,
+                                        spacing: 12,
+                                        runSpacing: 8,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 8,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: CareNestColors.mist,
+                                              border: Border.all(
+                                                color: CareNestColors.border,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(30),
+                                            ),
+                                            child: Text(
+                                              widget.singlePageEdit
+                                                  ? 'CHỈNH SỬA HỒ SƠ'
+                                                  : 'ĐĂNG KÝ GIA ĐÌNH',
+                                              style: TextStyle(
+                                                color: CareNestColors.forest,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: 1.5,
+                                              ),
+                                            ),
+                                          ),
+                                          if (!widget.singlePageEdit)
+                                            Text(
+                                              'BƯỚC ${_step + 1}/2',
+                                              style: const TextStyle(
+                                                color: CareNestColors.muted,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                        ],
                                       ),
-                              ),
-                            ],
-                          ),
-                        ],
+                                      const SizedBox(height: 18),
+                                      Text(
+                                        widget.singlePageEdit
+                                            ? 'Chỉnh sửa thông tin cá nhân'
+                                            : _step == 0
+                                            ? 'Thông tin cơ bản'
+                                            : 'Thông tin gia đình và người cao tuổi',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineMedium
+                                            ?.copyWith(
+                                              fontSize:
+                                                  MediaQuery.sizeOf(context)
+                                                          .width <
+                                                      600
+                                                  ? 26
+                                                  : 34,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.2,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        widget.singlePageEdit
+                                            ? 'Cập nhật thông tin cá nhân, gia đình và người cao tuổi cần chăm sóc.'
+                                            : _step == 0
+                                            ? 'Đầu tiên, hãy cung cấp thông tin cá nhân để CareNest có thể xây dựng hồ sơ gia đình và hỗ trợ tìm kiếm dịch vụ chăm sóc người cao tuổi phù hợp.'
+                                            : 'Vui lòng cung cấp thông tin về gia đình và người cao tuổi cần chăm sóc để CareNest hỗ trợ tìm kiếm người chăm sóc phù hợp.',
+                                        style: const TextStyle(
+                                          color: CareNestColors.muted,
+                                          height: 1.7,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 26),
+                                      if (widget.singlePageEdit) ...[
+                                        _basic(),
+                                        const SizedBox(height: 24),
+                                        _family(),
+                                      ] else ...[
+                                        Visibility(
+                                          visible: _step == 0,
+                                          maintainState: true,
+                                          child: _basic(),
+                                        ),
+                                        Visibility(
+                                          visible: _step == 1,
+                                          maintainState: true,
+                                          child: _family(),
+                                        ),
+                                      ],
+                                      if (_error != null)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 20,
+                                          ),
+                                          child: Text(
+                                            _error!,
+                                            style: const TextStyle(
+                                              color: CareNestColors.danger,
+                                            ),
+                                          ),
+                                        ),
+                                      if (_uncertainCreate)
+                                        TextButton(
+                                          onPressed: _saving
+                                              ? null
+                                              : _reconcileElders,
+                                          child: const Text(
+                                            'Kiểm tra trạng thái hồ sơ đã lưu',
+                                          ),
+                                        ),
+                                      Wrap(
+                                        alignment: WrapAlignment.spaceBetween,
+                                        spacing: 12,
+                                        runSpacing: 12,
+                                        children: [
+                                          OutlinedButton(
+                                            onPressed: _saving ? null : _back,
+                                            style: OutlinedButton.styleFrom(
+                                              textStyle: const TextStyle(
+                                                fontFamily: 'Lato',
+                                                fontFamilyFallback: ['Arial'],
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                              minimumSize: const Size(100, 48),
+                                              shape: const StadiumBorder(),
+                                            ),
+                                            child: Text(
+                                              widget.singlePageEdit
+                                                  ? 'Hủy bỏ'
+                                                  : 'Quay lại',
+                                            ),
+                                          ),
+                                          FilledButton(
+                                            onPressed:
+                                                _saving || _uncertainCreate
+                                                ? null
+                                                : widget.singlePageEdit
+                                                ? _submit
+                                                : _step == 0
+                                                ? _continue
+                                                : _submit,
+                                            style: FilledButton.styleFrom(
+                                              minimumSize: const Size(118, 48),
+                                              shape: const StadiumBorder(),
+                                            ),
+                                            child: _saving
+                                                ? const SizedBox(
+                                                    width: 20,
+                                                    height: 20,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                          strokeWidth: 2,
+                                                        ),
+                                                  )
+                                                : Text(
+                                                    widget.singlePageEdit
+                                                        ? 'Lưu thông tin'
+                                                        : _step == 0
+                                                        ? 'Tiếp tục'
+                                                        : 'Hoàn thành',
+                                                  ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                        ),
                       ),
                     ),
-                  ),
+                    if (widget.singlePageEdit) const CareNestSiteFooter(),
+                  ],
                 ),
               ),
       ),

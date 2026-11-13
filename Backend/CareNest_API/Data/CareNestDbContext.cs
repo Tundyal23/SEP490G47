@@ -100,6 +100,8 @@ public partial class CareNestDbContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
+    public virtual DbSet<UserPushDevice> UserPushDevices { get; set; }
+
     public virtual DbSet<UserRole> UserRoles { get; set; }
 
     public virtual DbSet<UserSubscription> UserSubscriptions { get; set; }
@@ -834,6 +836,27 @@ public partial class CareNestDbContext : DbContext
                 .HasConstraintName("FK_Notifications_Users");
         });
 
+        modelBuilder.Entity<UserPushDevice>(entity =>
+        {
+            entity.HasIndex(e => e.TokenHash, "UQ_UserPushDevices_TokenHash")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
+            entity.HasIndex(e => new { e.UserId, e.IsActive }, "IX_UserPushDevices_UserId_IsActive")
+                .HasFilter("([IsDeleted]=(0))");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.Token).HasColumnType("nvarchar(max)");
+            entity.Property(e => e.TokenHash).HasMaxLength(64).IsUnicode(false).IsFixedLength();
+            entity.Property(e => e.Platform).HasMaxLength(30);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
+            entity.Property(e => e.LastSeenAt).HasDefaultValueSql("(getutcdate())");
+
+            entity.HasOne(e => e.User).WithMany(user => user.UserPushDevices)
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_UserPushDevices_Users");
+        });
+
         modelBuilder.Entity<OtpCode>(entity =>
         {
             entity.HasIndex(e => e.UserId, "IX_OtpCodes_UserId");
@@ -1066,6 +1089,10 @@ public partial class CareNestDbContext : DbContext
         modelBuilder.Entity<UserRole>(entity =>
         {
             entity.HasIndex(e => e.RoleId, "IX_UserRoles_RoleId");
+
+            entity.HasIndex(e => e.UserId, "UQ_UserRoles_OneActiveRole")
+                .IsUnique()
+                .HasFilter("([IsDeleted]=(0))");
 
             entity.HasIndex(e => new { e.UserId, e.RoleId }, "UQ_UserRoles_UserId_RoleId")
                 .IsUnique()

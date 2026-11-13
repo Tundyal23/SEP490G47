@@ -251,9 +251,23 @@ public sealed class CareRequestAdminService : ICareRequestAdminService
         Description = request.Description,
         FamilyName = $"{request.FamilyProfile.User.FirstName} {request.FamilyProfile.User.LastName}".Trim(),
         FamilyUserId = request.FamilyProfile.UserId,
+        FamilyEmail = request.FamilyProfile.User.Email,
+        FamilyPhoneNumber = request.FamilyProfile.User.PhoneNumber,
+        CareType = request.CareType,
+        RateMin = request.RateMin,
+        RateMax = request.RateMax,
+        RateType = request.RateType,
+        RateNegotiable = request.RateNegotiable,
+        NumberOfElders = request.NumberOfElders,
+        MinCaregiverAge = request.MinCaregiverAge,
+        MaxCaregiverAge = request.MaxCaregiverAge,
         Status = request.Status,
         ModerationStatus = request.ModerationStatus,
         ModerationNote = request.ModerationNote,
+        ModeratedByName = request.ModeratedByNavigation == null
+            ? null
+            : $"{request.ModeratedByNavigation.FirstName} {request.ModeratedByNavigation.LastName}".Trim(),
+        ModeratedAt = request.ModeratedAt,
         City = request.City,
         District = request.District,
         Location = request.Location,
@@ -262,6 +276,32 @@ public sealed class CareRequestAdminService : ICareRequestAdminService
         CreatedAt = request.CreatedAt,
         PublishedAt = request.PublishedAt,
         ExpiresAt = request.ExpiresAt,
-        ApplicationCount = request.CareApplications.Count(application => !application.IsDeleted)
+        ApplicationCount = request.CareApplications.Count(application => !application.IsDeleted),
+        Requirements = request.CareRequirements
+            .Where(requirement => !requirement.IsDeleted)
+            .OrderBy(requirement => requirement.Skill.Name)
+            .Select(requirement => new CareRequestSkillResponse
+            {
+                SkillId = requirement.SkillId,
+                SkillName = requirement.Skill.Name,
+                IsRequired = requirement.IsRequired,
+                MinProficiencyLevel = requirement.MinProficiencyLevel
+            })
+            .ToList(),
+        ScheduleSlots = request.CareScheduleRequirements
+            .Where(schedule => !schedule.IsDeleted)
+            .OrderBy(schedule => schedule.DayOfWeek)
+            .ThenBy(schedule => schedule.TimeSlot)
+            .Select(schedule => new CareRequestScheduleSlotResponse
+            {
+                DayOfWeek = schedule.DayOfWeek,
+                TimeSlot = schedule.TimeSlot,
+                IsRequired = schedule.IsRequired
+            })
+            .ToList(),
+        ElderCharacteristic = request.ElderProfile?.Characteristic,
+        ElderCareLevel = request.ElderProfile?.ElderCareLevel,
+        ElderSpecialNeeds = request.ElderProfile?.SpecialNeeds,
+        ElderNotes = request.ElderProfile?.Notes
     };
 }

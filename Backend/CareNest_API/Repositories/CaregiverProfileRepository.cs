@@ -29,6 +29,7 @@ namespace CareNest_API.Repositories;
             .Include(cp => cp.CaregiverSkills.Where(cs => !cs.IsDeleted && !cs.Skill.IsDeleted && cs.Skill.IsActive))
                 .ThenInclude(cs => cs.Skill)
             .Include(cp => cp.CaregiverAvailabilities.Where(a => !a.IsDeleted && a.IsAvailable))
+            .AsSplitQuery()
             .AsQueryable();
 
     public async Task<(List<CaregiverProfile> Items, int TotalCount)> SearchAsync(

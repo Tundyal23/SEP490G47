@@ -142,7 +142,8 @@ class _CaregiverSkillsRegisterScreenState
       final payload = _selectedSkillIds.map((id) {
         return {
           'skillId': id,
-          'proficiencyLevel': 2, // Mức mặc định: Trung bình (ProficiencyLevel.Intermediate)
+          'proficiencyLevel':
+              2, // Mức mặc định: Trung bình (ProficiencyLevel.Intermediate)
         };
       }).toList();
 
@@ -224,7 +225,11 @@ class _CaregiverSkillsRegisterScreenState
                         ),
                         IconButton(
                           onPressed: _onBack,
-                          icon: const Icon(Icons.close, size: 20, color: _mutedColor),
+                          icon: const Icon(
+                            Icons.close,
+                            size: 20,
+                            color: _mutedColor,
+                          ),
                           splashRadius: 20,
                         ),
                       ],
@@ -275,10 +280,7 @@ class _CaregiverSkillsRegisterScreenState
                     // Dòng phụ đề: Chọn kỹ năng chính của bạn.
                     const Text(
                       'Chọn kỹ năng chính của bạn.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: _mutedColor,
-                      ),
+                      style: TextStyle(fontSize: 14, color: _mutedColor),
                     ),
                     const SizedBox(height: 14),
 
@@ -358,7 +360,7 @@ class _CaregiverSkillsRegisterScreenState
                         OutlinedButton(
                           onPressed: _isSubmitting ? null : _onBack,
                           style: OutlinedButton.styleFrom(
-                            minimumSize: Size.zero,
+                            minimumSize: const Size(0, 48),
                             side: const BorderSide(color: _borderColor),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 28,
@@ -381,7 +383,7 @@ class _CaregiverSkillsRegisterScreenState
                         ElevatedButton(
                           onPressed: _isSubmitting ? null : _onSubmit,
                           style: ElevatedButton.styleFrom(
-                            minimumSize: Size.zero,
+                            minimumSize: const Size(0, 48),
                             backgroundColor: _primaryGreen,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(
@@ -399,8 +401,9 @@ class _CaregiverSkillsRegisterScreenState
                                   height: 18,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    valueColor:
-                                        AlwaysStoppedAnimation<Color>(Colors.white),
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
                                   ),
                                 )
                               : const Text(
@@ -439,22 +442,16 @@ class _CaregiverSkillsRegisterScreenState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(
-                  children: leftCol.map(_buildSkillItem).toList(),
-                ),
+                child: Column(children: leftCol.map(_buildSkillItem).toList()),
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: Column(
-                  children: rightCol.map(_buildSkillItem).toList(),
-                ),
+                child: Column(children: rightCol.map(_buildSkillItem).toList()),
               ),
             ],
           );
         } else {
-          return Column(
-            children: _skills.map(_buildSkillItem).toList(),
-          );
+          return Column(children: _skills.map(_buildSkillItem).toList());
         }
       },
     );
@@ -503,7 +500,9 @@ class _CaregiverSkillsRegisterScreenState
                   skillName,
                   style: TextStyle(
                     fontSize: 13.5,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                    fontWeight: isSelected
+                        ? FontWeight.w600
+                        : FontWeight.normal,
                     color: isSelected ? _primaryGreen : _inkColor,
                   ),
                 ),

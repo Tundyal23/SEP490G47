@@ -140,6 +140,67 @@ class BlogPageResult {
   );
 }
 
+class BlogCategoryItem {
+  const BlogCategoryItem({
+    required this.id,
+    required this.name,
+    required this.slug,
+    required this.sortOrder,
+    required this.createdAt,
+    required this.isDeleted,
+    required this.blogCount,
+    this.updatedAt,
+  });
+
+  final String id;
+  final String name;
+  final String slug;
+  final int sortOrder;
+  final DateTime createdAt;
+  final DateTime? updatedAt;
+  final bool isDeleted;
+  final int blogCount;
+
+  factory BlogCategoryItem.fromJson(Map<String, dynamic> json) =>
+      BlogCategoryItem(
+        id: json['id']?.toString() ?? '',
+        name: json['name'] as String? ?? '',
+        slug: json['slug'] as String? ?? '',
+        sortOrder: _asInt(json['sortOrder']),
+        createdAt: _asDate(json['createdAt']),
+        updatedAt: _asNullableDate(json['updatedAt']),
+        isDeleted: json['isDeleted'] == true,
+        blogCount: _asInt(json['blogCount']),
+      );
+}
+
+class BlogCategoryPageResult {
+  const BlogCategoryPageResult({
+    required this.items,
+    required this.totalCount,
+    required this.page,
+    required this.pageSize,
+  });
+
+  final List<BlogCategoryItem> items;
+  final int totalCount;
+  final int page;
+  final int pageSize;
+
+  int get totalPages {
+    if (totalCount == 0) return 1;
+    return (totalCount / (pageSize <= 0 ? 10 : pageSize)).ceil();
+  }
+
+  factory BlogCategoryPageResult.fromJson(Map<String, dynamic> json) =>
+      BlogCategoryPageResult(
+        items: _mapList(json['items'], BlogCategoryItem.fromJson),
+        totalCount: _asInt(json['totalCount']),
+        page: _asInt(json['page'], fallback: 1),
+        pageSize: _asInt(json['pageSize'], fallback: 10),
+      );
+}
+
 class BlogCategoryOption {
   const BlogCategoryOption({
     required this.id,

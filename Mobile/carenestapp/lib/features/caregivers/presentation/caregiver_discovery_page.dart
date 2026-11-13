@@ -5,15 +5,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/maps/carto_basemap_config.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/carenest_account_trigger.dart';
 import '../../../shared/widgets/carenest_brand.dart';
+import '../../../shared/widgets/site_chrome.dart';
 import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
+import '../../contact_requests/data/contact_request_service.dart';
+import '../../contracts/presentation/caregiver_contract_button.dart';
 import '../../home/presentation/screen/profile_screen.dart';
+import '../../messages/data/message_service.dart';
 import '../../subscription/presentation/subscription_screen.dart';
 import '../data/caregiver_discovery_service.dart';
 import '../models/caregiver_discovery_models.dart';
+
+bool canViewCaregiverFullProfile(AuthenticatedUser? user) =>
+    user?.hasRole('family') == true;
 
 class CaregiverDiscoveryPage extends StatefulWidget {
   const CaregiverDiscoveryPage({super.key, this.user, this.initialKeyword});
@@ -32,6 +41,8 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
 
   List<CaregiverDiscoveryItem> _items = const [];
   bool _loading = true;
+  bool _loadingMore = false;
+  bool _hasMore = false;
   bool _favoritesMode = false;
   bool _smartMode = false;
   bool _mobileMapMode = false;
@@ -40,10 +51,12 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
   bool _suppressNextMapFilter = false;
   String? _selectedId;
   String? _error;
+  int _currentPage = 0;
   Timer? _searchDebounce;
   Timer? _mapDebounce;
 
-  bool get _isFamily => widget.user?.hasRole('family') == true;
+  bool get _isFamily => canViewCaregiverFullProfile(widget.user);
+  bool get _isCaregiver => widget.user?.hasRole('caregiver') ?? false;
 
   @override
   void initState() {
@@ -95,30 +108,58 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
         .toList(growable: false);
   }
 
-  Future<void> _load({bool preserveMapFilter = false}) async {
+  Future<void> _load({bool preserveMapFilter = false}) =>
+      _loadPage(reset: true, preserveMapFilter: preserveMapFilter);
+
+  Future<void> _loadMore() => _loadPage(reset: false);
+
+  Future<void> _loadPage({
+    required bool reset,
+    bool preserveMapFilter = false,
+  }) async {
+    if (!reset && (_loadingMore || !_hasMore)) return;
     setState(() {
-      _loading = true;
-      _error = null;
-      if (!preserveMapFilter) _mapAreaFilter = false;
+      if (reset) {
+        _loading = true;
+        _error = null;
+        if (!preserveMapFilter) _mapAreaFilter = false;
+      } else {
+        _loadingMore = true;
+      }
     });
     try {
       final result = _favoritesMode
-          ? await _service.favorites()
+          ? await _service.favorites(page: reset ? 1 : _currentPage + 1)
           : await _service.search(
               keyword: _searchController.text.trim(),
-              pageSize: 50,
+              page: reset ? 1 : _currentPage + 1,
+              pageSize: 12,
             );
       if (!mounted) return;
       setState(() {
-        _items = result.items;
+        _items = reset ? result.items : [..._items, ...result.items];
+        _currentPage = result.page;
+        _hasMore = result.page * result.pageSize < result.totalCount;
         _selectedId = _items.isEmpty ? null : _items.first.id;
       });
       _fitMapSoon();
     } on CaregiverDiscoveryException catch (error) {
       if (!mounted) return;
-      setState(() => _error = error.message);
+      if (reset) {
+        setState(() => _error = error.message);
+      } else {
+        _notify(error.message, error: true);
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          if (reset) {
+            _loading = false;
+          } else {
+            _loadingMore = false;
+          }
+        });
+      }
     }
   }
 
@@ -208,16 +249,27 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
     }
     if (!mounted) return;
 
+    final hasApprovedApplication = await _hasApprovedApplicationWith(detail);
+    if (!mounted) return;
+
     final content = _CaregiverDetailContent(
       caregiver: detail,
       canInteract: _isFamily,
+      hasApprovedApplication: hasApprovedApplication,
       onFavorite: () {
         Navigator.pop(context);
         _toggleFavorite(detail);
       },
       onViewProfile: () {
         Navigator.pop(context);
-        _openCaregiverProfile(detail);
+        _openCaregiverProfile(
+          detail,
+          hasApprovedApplication: hasApprovedApplication,
+        );
+      },
+      onContact: () async {
+        final sent = await _sendContactRequest(detail);
+        if (sent && mounted) Navigator.of(context).maybePop();
       },
     );
 
@@ -245,8 +297,114 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
     }
   }
 
-  Future<void> _openCaregiverProfile(CaregiverDiscoveryItem caregiver) {
+  Future<bool> _hasApprovedApplicationWith(
+    CaregiverDiscoveryItem caregiver,
+  ) async {
+    if (!_isFamily || caregiver.userId.isEmpty) return false;
+
+    try {
+      // Recheck when opening the profile so a newly accepted contact request
+      // or application is reflected without restarting discovery.
+      try {
+        final conversations = await MessageService().conversations();
+        if (conversations.any((item) => item.otherUserId == caregiver.userId)) {
+          return true;
+        }
+      } on ApiException {
+        // The relationship endpoints can still establish chat eligibility.
+      }
+      final hasApprovedApplication = await _service.hasApprovedApplicationWith(
+        caregiver.userId,
+      );
+      if (hasApprovedApplication) return true;
+
+      var page = 1;
+      while (true) {
+        final result = await ContactRequestService().list(
+          isFamily: true,
+          page: page,
+          status: 1,
+        );
+        if (result.items.any(
+          (item) =>
+              item.isAccepted && item.caregiver.userId == caregiver.userId,
+        )) {
+          return true;
+        }
+        if (page * result.pageSize >= result.total || result.items.isEmpty) {
+          return false;
+        }
+        page++;
+      }
+    } on CaregiverDiscoveryException catch (error) {
+      if (mounted) _notify(error.message, error: true);
+      return false;
+    } on ApiException catch (error) {
+      if (mounted) _notify(error.message, error: true);
+      return false;
+    }
+  }
+
+  Future<bool> _sendContactRequest(CaregiverDiscoveryItem caregiver) async {
+    if (!_requireFamily()) return false;
+    final controller = TextEditingController();
+    final message = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Gửi yêu cầu liên hệ'),
+        content: TextField(
+          controller: controller,
+          minLines: 3,
+          maxLines: 5,
+          decoration: InputDecoration(
+            hintText: 'Lời nhắn gửi ${caregiver.fullName} (không bắt buộc)',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Hủy'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            icon: const Icon(Icons.send_rounded),
+            label: const Text('Gửi yêu cầu'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (message == null) return false;
+
+    try {
+      await ContactRequestService().create(
+        caregiverProfileId: caregiver.id,
+        message: message,
+      );
+      if (mounted) {
+        _notify(
+          'Đã gửi yêu cầu liên hệ. Bạn sẽ được thông báo khi người chăm sóc phản hồi.',
+        );
+      }
+      return true;
+    } on ApiException catch (error) {
+      if (mounted) _notify(error.message, error: true);
+      return false;
+    }
+  }
+
+  Future<void> _openCaregiverProfile(
+    CaregiverDiscoveryItem caregiver, {
+    required bool hasApprovedApplication,
+  }) async {
+    if (!_isFamily) {
+      _notify('Chỉ tài khoản gia đình có thể xem hồ sơ đầy đủ người chăm sóc.');
+      return;
+    }
+
     final profile = <String, dynamic>{
+      'userId': caregiver.userId,
+      'caregiverProfileId': caregiver.id,
       'firstName': caregiver.fullName,
       'lastName': '',
       'avatarUrl': caregiver.avatarUrl,
@@ -262,6 +420,8 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
       'expectedSalaryMin': caregiver.expectedSalaryMin,
       'expectedSalaryMax': caregiver.expectedSalaryMax,
       'maxTravelDistance': caregiver.maxTravelDistance,
+      'averageRating': caregiver.averageRating,
+      'totalReviews': caregiver.totalReviews,
       'verificationStatus':
           caregiver.verificationStatusLabel ??
           (caregiver.isVerified ? 'Đã xác minh' : 'Chưa xác minh'),
@@ -286,7 +446,7 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
           .toList(growable: false),
     };
 
-    return Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ProfileScreen(
           fullName: caregiver.fullName,
@@ -294,9 +454,53 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
           role: 'Caregiver',
           initialProfileData: profile,
           readOnly: true,
+          onContact: hasApprovedApplication
+              ? null
+              : () async {
+                  final sent = await _sendContactRequest(caregiver);
+                  if (sent && mounted) Navigator.of(context).maybePop();
+                },
+          headerAction: hasApprovedApplication
+              ? Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.end,
+                  children: [
+                    _OpenConversationButton(
+                      onPressed: () => _openApprovedConversation(caregiver),
+                    ),
+                    CaregiverContractButton(
+                      caregiverUserId: caregiver.userId,
+                      caregiverName: caregiver.fullName,
+                    ),
+                  ],
+                )
+              : null,
         ),
       ),
     );
+  }
+
+  Future<void> _openApprovedConversation(
+    CaregiverDiscoveryItem caregiver,
+  ) async {
+    if (caregiver.userId.isEmpty) {
+      _notify('Không xác định được tài khoản người chăm sóc.', error: true);
+      return;
+    }
+
+    try {
+      final conversation = await MessageService().getOrCreateConversation(
+        caregiver.userId,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).pushNamed(
+        '/messages?conversationId=${Uri.encodeComponent(conversation.id)}',
+        arguments: widget.user,
+      );
+    } on ApiException catch (error) {
+      if (mounted) _notify(error.message, error: true);
+    }
   }
 
   void _openSubscriptions() {
@@ -372,12 +576,7 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
 
   void _openJobs() {
     final user = widget.user;
-    if (user == null) {
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const LoginScreen()));
-      return;
-    }
-    if (!user.hasRole('family') && !user.hasRole('caregiver')) {
+    if (user != null && !user.hasRole('family') && !user.hasRole('caregiver')) {
       _notify('Trang tìm công việc dành cho Family và người chăm sóc.');
       return;
     }
@@ -407,7 +606,21 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
                       .pushReplacementNamed('/faq', arguments: widget.user),
             ),
             _buildToolbar(),
-            Expanded(child: _buildWorkspace()),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: constraints.maxHeight,
+                        child: _buildWorkspace(),
+                      ),
+                      const CareNestSiteFooter(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -434,6 +647,7 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
           final desktop = constraints.maxWidth >= 1050;
           final tabs = _DiscoveryTabs(
             smartMode: _smartMode,
+            showSmartSuggestion: !_isCaregiver,
             onAll: () {
               setState(() {
                 _smartMode = false;
@@ -442,6 +656,20 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
               _load();
             },
             onSmart: () {
+              if (widget.user == null) {
+                _notify(
+                  'Vui lòng đăng nhập tài khoản Gia đình để dùng Gợi ý thông minh.',
+                  error: true,
+                );
+                return;
+              }
+              if (!_isFamily) {
+                _notify(
+                  'Gợi ý thông minh chỉ dành cho tài khoản Gia đình.',
+                  error: true,
+                );
+                return;
+              }
               setState(() {
                 _smartMode = true;
                 _favoritesMode = false;
@@ -475,14 +703,15 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
             spacing: 9,
             runSpacing: 8,
             children: [
-              _ToolbarButton(
-                icon: _favoritesMode
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_border_rounded,
-                label: 'Người chăm sóc yêu thích',
-                active: _favoritesMode,
-                onTap: _toggleFavoritesMode,
-              ),
+              if (!_isCaregiver)
+                _ToolbarButton(
+                  icon: _favoritesMode
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  label: 'Người chăm sóc yêu thích',
+                  active: _favoritesMode,
+                  onTap: _toggleFavoritesMode,
+                ),
               Text(
                 '${_visibleItems.length} hồ sơ',
                 style: const TextStyle(
@@ -495,7 +724,7 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
                 style: FilledButton.styleFrom(
                   backgroundColor: CareNestColors.peach,
                   foregroundColor: Colors.white,
-                  minimumSize: const Size(0, 46),
+                  minimumSize: const Size(0, 48),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(999),
                   ),
@@ -520,7 +749,10 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(children: [tabs, const Spacer()]),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: tabs,
+              ),
               const SizedBox(height: 10),
               search,
               const SizedBox(height: 10),
@@ -627,9 +859,29 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
                     child: ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(15, 14, 15, 28),
-                      itemCount: items.length,
+                      itemCount: items.length + (_hasMore ? 1 : 0),
                       separatorBuilder: (_, _) => const SizedBox(height: 13),
                       itemBuilder: (_, index) {
+                        if (index == items.length) {
+                          return Center(
+                            child: OutlinedButton.icon(
+                              onPressed: _loadingMore ? null : _loadMore,
+                              icon: _loadingMore
+                                  ? const SizedBox.square(
+                                      dimension: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.expand_more_rounded),
+                              label: Text(
+                                _loadingMore
+                                    ? 'Đang tải thêm...'
+                                    : 'Xem thêm hồ sơ',
+                              ),
+                            ),
+                          );
+                        }
                         final item = items[index];
                         return _CaregiverCard(
                           caregiver: item,
@@ -667,34 +919,10 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
               },
             ),
             children: [
-              ColorFiltered(
-                colorFilter: const ColorFilter.matrix(<double>[
-                  0.17,
-                  0.57,
-                  0.06,
-                  0,
-                  28,
-                  0.17,
-                  0.57,
-                  0.06,
-                  0,
-                  28,
-                  0.17,
-                  0.57,
-                  0.06,
-                  0,
-                  28,
-                  0,
-                  0,
-                  0,
-                  1,
-                  0,
-                ]),
-                child: TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.example.carenestapp',
-                  maxNativeZoom: 19,
-                ),
+              TileLayer(
+                urlTemplate: CartoBasemapConfig.positronTileUrl,
+                userAgentPackageName: 'vn.carenest.app',
+                maxNativeZoom: 20,
               ),
               CircleLayer(
                 circles: mappedItems
@@ -735,6 +963,7 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
               const RichAttributionWidget(
                 attributions: [
                   TextSourceAttribution('© OpenStreetMap contributors'),
+                  TextSourceAttribution('© CARTO'),
                 ],
               ),
             ],
@@ -839,7 +1068,7 @@ class _CaregiverPageHeader extends StatelessWidget {
     final mobile = MediaQuery.sizeOf(context).width < 980;
     return Container(
       height: 76,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: EdgeInsets.symmetric(horizontal: mobile ? 12 : 24),
       decoration: BoxDecoration(
         color: Colors.white,
         border: const Border(bottom: BorderSide(color: CareNestColors.border)),
@@ -865,23 +1094,43 @@ class _CaregiverPageHeader extends StatelessWidget {
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),
                 const SizedBox(width: 6),
-                const CareNestBrand(compact: true),
+                CareNestBrand(
+                  compact: true,
+                  showName: constraints.maxWidth >= 620,
+                ),
                 const Spacer(),
-                if (constraints.maxWidth >= 680) ...[
-                  const Icon(
-                    Icons.people_alt_outlined,
-                    color: CareNestColors.forest,
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Tìm người chăm sóc',
-                    style: TextStyle(
-                      color: CareNestColors.forest,
-                      fontWeight: FontWeight.w800,
+                PopupMenuButton<String>(
+                  tooltip: 'Mở menu',
+                  icon: const Icon(Icons.menu_rounded),
+                  onSelected: (route) {
+                    switch (route) {
+                      case '/':
+                        onHome();
+                        return;
+                      case '/jobs':
+                        onJobs();
+                        return;
+                      case '/caregivers':
+                        return;
+                      case '/blog':
+                        onBlog();
+                        return;
+                      case '/faq':
+                        onFaq();
+                        return;
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: '/', child: Text('Trang chủ')),
+                    PopupMenuItem(value: '/jobs', child: Text('Tìm công việc')),
+                    PopupMenuItem(
+                      value: '/caregivers',
+                      child: Text('Tìm người chăm sóc'),
                     ),
-                  ),
-                  const SizedBox(width: 24),
-                ],
+                    PopupMenuItem(value: '/blog', child: Text('Blog')),
+                    PopupMenuItem(value: '/faq', child: Text('Hỏi đáp')),
+                  ],
+                ),
                 if (user == null)
                   IconButton(
                     onPressed: () => Navigator.of(context).push(
@@ -950,15 +1199,7 @@ class _CaregiverPageHeader extends StatelessWidget {
                       )
                     : Row(
                         mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            onPressed: () {},
-                            tooltip: 'Thông báo',
-                            icon: const Icon(Icons.notifications_none_rounded),
-                          ),
-                          const SizedBox(width: 5),
-                          CareNestAccountTrigger(user: user!),
-                        ],
+                        children: [CareNestAccountTrigger(user: user!)],
                       ),
               ),
             ],
@@ -1001,11 +1242,13 @@ class _NavButton extends StatelessWidget {
 class _DiscoveryTabs extends StatelessWidget {
   const _DiscoveryTabs({
     required this.smartMode,
+    required this.showSmartSuggestion,
     required this.onAll,
     required this.onSmart,
   });
 
   final bool smartMode;
+  final bool showSmartSuggestion;
   final VoidCallback onAll;
   final VoidCallback onSmart;
 
@@ -1027,12 +1270,13 @@ class _DiscoveryTabs extends StatelessWidget {
             active: !smartMode,
             onTap: onAll,
           ),
-          _DiscoveryTab(
-            icon: Icons.auto_awesome_rounded,
-            label: 'Gợi ý thông minh',
-            active: smartMode,
-            onTap: onSmart,
-          ),
+          if (showSmartSuggestion)
+            _DiscoveryTab(
+              icon: Icons.auto_awesome_rounded,
+              label: 'Gợi ý thông minh',
+              active: smartMode,
+              onTap: onSmart,
+            ),
         ],
       ),
     );
@@ -1110,7 +1354,7 @@ class _ToolbarButton extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 46),
+        minimumSize: const Size(0, 48),
         foregroundColor: active ? CareNestColors.danger : CareNestColors.forest,
         backgroundColor: active
             ? const Color(0xFFFFF0F2)
@@ -1541,18 +1785,78 @@ class _MapControlButton extends StatelessWidget {
   }
 }
 
+class _OpenConversationButton extends StatefulWidget {
+  const _OpenConversationButton({required this.onPressed});
+
+  final Future<void> Function() onPressed;
+
+  @override
+  State<_OpenConversationButton> createState() =>
+      _OpenConversationButtonState();
+}
+
+class _OpenConversationButtonState extends State<_OpenConversationButton> {
+  var _opening = false;
+
+  Future<void> _open() async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    await widget.onPressed();
+    if (mounted) setState(() => _opening = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: _opening ? null : _open,
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        decoration: BoxDecoration(
+          color: CareNestColors.forest,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.chat_bubble_outline_rounded,
+              size: 17,
+              color: Colors.white,
+            ),
+            const SizedBox(width: 7),
+            Text(
+              _opening ? 'Đang mở...' : 'Nhắn tin',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CaregiverDetailContent extends StatelessWidget {
   const _CaregiverDetailContent({
     required this.caregiver,
     required this.canInteract,
+    required this.hasApprovedApplication,
     required this.onFavorite,
     required this.onViewProfile,
+    required this.onContact,
   });
 
   final CaregiverDiscoveryItem caregiver;
   final bool canInteract;
+  final bool hasApprovedApplication;
   final VoidCallback onFavorite;
   final VoidCallback onViewProfile;
+  final Future<void> Function() onContact;
 
   @override
   Widget build(BuildContext context) {
@@ -1760,23 +2064,33 @@ class _CaregiverDetailContent extends StatelessWidget {
                       slots: caregiver.availabilitySlots,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: onViewProfile,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: CareNestColors.peach,
-                          side: const BorderSide(color: CareNestColors.peach),
+                  if (canInteract) ...[
+                    const SizedBox(height: 16),
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (!hasApprovedApplication)
+                          FilledButton.icon(
+                            onPressed: () {
+                              onContact();
+                            },
+                            icon: const Icon(Icons.send_rounded, size: 18),
+                            label: const Text('Gửi yêu cầu liên hệ'),
+                          ),
+                        OutlinedButton.icon(
+                          onPressed: onViewProfile,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: CareNestColors.peach,
+                            side: const BorderSide(color: CareNestColors.peach),
+                          ),
+                          icon: const Icon(Icons.visibility_outlined, size: 18),
+                          label: const Text('Xem hồ sơ đầy đủ'),
                         ),
-                        icon: const Icon(Icons.visibility_outlined, size: 18),
-                        label: const Text('Xem hồ sơ đầy đủ'),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1877,106 +2191,123 @@ class _CaregiverAvailabilityGrid extends StatelessWidget {
 
   final List<CaregiverAvailabilitySlot> slots;
 
-  static const _days = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-  static const _times = ['Sáng', 'Chiều', 'Tối', 'Đêm'];
+  static const _visualDays = [1, 2, 3, 4, 5, 6, 0];
+  static const _dayLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  static const _timeLabels = ['Sáng', 'Chiều', 'Tối', 'Đêm'];
 
   @override
   Widget build(BuildContext context) {
     final selected = slots
         .map((slot) => '${slot.dayOfWeek}-${slot.timeSlot}')
         .toSet();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (slots.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 10),
-            child: Text(
-              'Người chăm sóc chưa cập nhật lịch rảnh.',
-              style: TextStyle(color: CareNestColors.muted),
-            ),
-          ),
-        Table(
-          columnWidths: const {
-            0: FixedColumnWidth(52),
-            1: FlexColumnWidth(),
-            2: FlexColumnWidth(),
-            3: FlexColumnWidth(),
-            4: FlexColumnWidth(),
-            5: FlexColumnWidth(),
-            6: FlexColumnWidth(),
-            7: FlexColumnWidth(),
-          },
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 500;
+        final labelWidth = narrow ? 46.0 : 78.0;
+        final markerSize = narrow ? 28.0 : 32.0;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TableRow(
-              children: [
-                const SizedBox(height: 30),
-                ..._days.map(
-                  (day) => Center(
-                    child: Text(
-                      day,
-                      style: const TextStyle(
-                        color: CareNestColors.muted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
+            if (slots.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 10),
+                child: Text(
+                  'Người chăm sóc chưa cập nhật lịch rảnh.',
+                  style: TextStyle(color: CareNestColors.muted),
                 ),
-              ],
-            ),
-            for (var time = 0; time < _times.length; time++)
-              TableRow(
+              ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: CareNestColors.forest.withValues(alpha: .28),
+                ),
+              ),
+              child: Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Text(
-                      _times[time],
-                      style: const TextStyle(
-                        color: CareNestColors.ink,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                  Row(
+                    children: [
+                      SizedBox(width: labelWidth),
+                      for (final label in _dayLabels)
+                        Expanded(
+                          child: Center(
+                            child: Text(
+                              label,
+                              style: const TextStyle(
+                                color: CareNestColors.ink,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                  for (var day = 0; day < _days.length; day++)
-                    Center(
-                      child: _ScheduleDot(
-                        active: selected.contains('$day-$time'),
+                  const SizedBox(height: 6),
+                  ...List.generate(_timeLabels.length, (time) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: labelWidth,
+                            child: Text(
+                              _timeLabels[time],
+                              style: const TextStyle(
+                                color: CareNestColors.ink,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          for (final day in _visualDays)
+                            Expanded(
+                              child: Center(
+                                child: _ScheduleDot(
+                                  active: selected.contains('$day-$time'),
+                                  size: markerSize,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                    ),
+                    );
+                  }),
                 ],
               ),
+            ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 }
 
 class _ScheduleDot extends StatelessWidget {
-  const _ScheduleDot({required this.active});
+  const _ScheduleDot({required this.active, required this.size});
 
   final bool active;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 31,
-      height: 31,
-      margin: const EdgeInsets.symmetric(vertical: 3),
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: active ? CareNestColors.peach : Colors.white,
+        color: active ? CareNestColors.forest : const Color(0xFFFAFCFB),
         border: Border.all(
-          color: active ? CareNestColors.peach : CareNestColors.border,
+          color: active ? CareNestColors.forest : const Color(0xFFD5E2DA),
         ),
         boxShadow: active
             ? [
                 BoxShadow(
-                  color: CareNestColors.peach.withValues(alpha: 0.25),
-                  blurRadius: 8,
+                  color: CareNestColors.forest.withValues(alpha: .24),
+                  blurRadius: 10,
                 ),
               ]
             : null,
@@ -2016,54 +2347,6 @@ class _DetailSection extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           child,
-        ],
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({
-    required this.label,
-    required this.value,
-    this.last = false,
-  });
-
-  final String label;
-  final String value;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        border: last
-            ? null
-            : const Border(bottom: BorderSide(color: CareNestColors.border)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 150,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: CareNestColors.muted,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(
-                color: CareNestColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -2221,22 +2504,3 @@ class _ErrorPanel extends StatelessWidget {
     );
   }
 }
-
-String _dayVietnamese(int day) => switch (day) {
-  0 => 'Thứ 2',
-  1 => 'Thứ 3',
-  2 => 'Thứ 4',
-  3 => 'Thứ 5',
-  4 => 'Thứ 6',
-  5 => 'Thứ 7',
-  6 => 'Chủ nhật',
-  _ => 'Ngày ${day + 1}',
-};
-
-String _slotVietnamese(int slot) => switch (slot) {
-  0 => 'Buổi sáng',
-  1 => 'Buổi chiều',
-  2 => 'Buổi tối',
-  3 => 'Qua đêm',
-  _ => 'Khung giờ $slot',
-};

@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/network/api_client.dart';
 import '../../auth/presentation/login_screen.dart';
-import '../../auth/presentation/welcome_screen.dart';
+import '../../../shared/widgets/carenest_account_trigger.dart';
+import '../../../shared/widgets/site_chrome.dart';
+import '../../../shared/utils/money_input.dart';
 import '../data/profile_service.dart';
 import '../models/avatar_selection.dart';
 import '../models/caregiver_onboarding.dart';
@@ -16,10 +18,12 @@ class CaregiverProfileForm extends StatefulWidget {
     super.key,
     this.onboarding = false,
     this.initialSection = 'personal',
+    this.singlePageEdit = false,
     this.service,
   });
   final bool onboarding;
   final String initialSection;
+  final bool singlePageEdit;
   final ProfileService? service;
   @override
   State<CaregiverProfileForm> createState() => _CaregiverProfileFormState();
@@ -31,7 +35,6 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
   final fields = <String, TextEditingController>{};
   final selected = <String, int?>{};
   final schedule = WeeklyAvailability();
-  final horizontal = ScrollController();
   Map<String, dynamic>? profile;
   CaregiverOptions? options;
   List<CareSkill> skills = [];
@@ -73,7 +76,6 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
     for (final v in fields.values) {
       v.dispose();
     }
-    horizontal.dispose();
     super.dispose();
   }
 
@@ -114,7 +116,9 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
         'expectedSalaryMax',
         'maxTravelDistance',
       ]) {
-        c(k).text = p[k]?.toString() ?? '';
+        c(k).text = k.startsWith('expectedSalary')
+            ? MoneyInput.format(p[k])
+            : p[k]?.toString() ?? '';
       }
       c('name').text = '${p['firstName'] ?? ''} ${p['lastName'] ?? ''}'.trim();
       birth = DateTime.tryParse(p['dateOfBirth']?.toString() ?? '');
@@ -277,7 +281,9 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
       'expectedSalaryMin',
       'expectedSalaryMax',
     ].contains(key)) {
-      final n = num.tryParse(value);
+      final n = key.startsWith('expectedSalary')
+          ? MoneyInput.parse(value)
+          : num.tryParse(value);
       if (n == null || !n.isFinite) {
         return 'Nhập số hợp lệ.';
       }
@@ -302,7 +308,7 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
         return 'Lương từ ${options!.minimumRate.toInt()} đến ${options!.maximumRate.toInt()} ${options!.rateUnitLabel}.';
       }
       if (key == 'expectedSalaryMax' &&
-          n < (num.tryParse(text('expectedSalaryMin')) ?? 0)) {
+          n < (MoneyInput.parse(text('expectedSalaryMin')) ?? 0)) {
         return 'Lương đến phải lớn hơn hoặc bằng lương từ.';
       }
     }
@@ -316,27 +322,35 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
     bool number = false,
     bool readOnly = false,
     VoidCallback? onTap,
-  }) => Padding(
-    padding: const EdgeInsets.only(bottom: 20),
-    child: TextFormField(
-      key: ValueKey('caregiver-$key'),
-      controller: c(key),
-      enabled: !saving,
-      maxLines: lines,
-      readOnly: readOnly,
-      onTap: onTap,
-      keyboardType: number ? TextInputType.number : TextInputType.text,
-      decoration: InputDecoration(
-        labelText: label,
-        errorMaxLines: 3,
-        suffixIcon: key == 'birth'
-            ? const Icon(Icons.calendar_month_outlined)
+  }) {
+    final isCurrency = key.startsWith('expectedSalary');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: TextFormField(
+        key: ValueKey('caregiver-$key'),
+        controller: c(key),
+        enabled: !saving,
+        maxLines: lines,
+        readOnly: readOnly,
+        onTap: onTap,
+        keyboardType: number ? TextInputType.number : TextInputType.text,
+        inputFormatters: isCurrency ? [MoneyInput.digitsOnly] : null,
+        onTapOutside: isCurrency
+            ? (_) => MoneyInput.formatController(c(key))
             : null,
+        decoration: InputDecoration(
+          labelText: label,
+          errorMaxLines: 3,
+          suffixIcon: key == 'birth'
+              ? const Icon(Icons.calendar_month_outlined)
+              : null,
+        ),
+        validator: (v) => validate(key, v?.trim() ?? ''),
+        onChanged: (_) => dirty = true,
       ),
-      validator: (v) => validate(key, v?.trim() ?? ''),
-      onChanged: (_) => dirty = true,
-    ),
-  );
+    );
+  }
+
   Widget columns(Widget a, Widget b) => LayoutBuilder(
     builder: (_, s) => s.maxWidth < 560
         ? Column(children: [a, b])
@@ -423,82 +437,155 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
       ),
     ),
   );
-  Widget personal() => card('Thông tin cá nhân', [
-    input('name', 'Họ và tên *'),
-    Container(
-      padding: const EdgeInsets.all(14),
-      margin: const EdgeInsets.only(bottom: 24),
-      decoration: BoxDecoration(
-        color: CareNestColors.cream,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: CareNestColors.border),
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: avatar != null
-                ? Image.memory(
-                    avatar!.bytes,
-                    width: 72,
-                    height: 72,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        const Icon(Icons.person, size: 64),
-                  )
-                : profile!['avatarUrl'] != null
-                ? Image.network(
-                    profile!['avatarUrl'] as String,
-                    width: 72,
-                    height: 72,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        const Icon(Icons.person, size: 64),
-                  )
-                : const Icon(
-                    Icons.person_outline,
-                    size: 64,
-                    color: CareNestColors.muted,
+  Widget avatarEditor({bool sidebar = false}) => Container(
+    padding: EdgeInsets.all(sidebar ? 16 : 14),
+    margin: sidebar ? EdgeInsets.zero : const EdgeInsets.only(bottom: 24),
+    decoration: BoxDecoration(
+      color: CareNestColors.cream,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: CareNestColors.border),
+    ),
+    child: Row(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: avatar != null
+              ? Image.memory(
+                  avatar!.bytes,
+                  width: 72,
+                  height: 72,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const Icon(Icons.person, size: 64),
+                )
+              : profile!['avatarUrl'] != null
+              ? Image.network(
+                  profile!['avatarUrl'] as String,
+                  width: 72,
+                  height: 72,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const Icon(Icons.person, size: 64),
+                )
+              : const Icon(
+                  Icons.person_outline,
+                  size: 64,
+                  color: CareNestColors.muted,
+                ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  textStyle: const TextStyle(
+                    fontFamily: 'Lato',
+                    fontFamilyFallback: ['Arial'],
                   ),
+                ),
+                onPressed: saving ? null : pickImage,
+                child: const Text('Chọn ảnh'),
+              ),
+              if (sidebar) const SizedBox(height: 6),
+              Text(
+                avatar?.filename ??
+                    (sidebar && profile!['avatarUrl'] != null
+                        ? 'Ảnh đại diện hiện tại'
+                        : 'Ảnh đại diện (không bắt buộc)'),
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (sidebar) const SizedBox(height: 4),
+              const Text(
+                'JPG, PNG, WebP • Tối đa 5 MB',
+                style: TextStyle(fontSize: 12, color: CareNestColors.muted),
+              ),
+            ],
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 40),
-                    textStyle: const TextStyle(
-                      fontFamily: 'Lato',
-                      fontFamilyFallback: ['Arial'],
+        ),
+      ],
+    ),
+  );
+
+  Widget genderSelector() => FormField<int>(
+    initialValue: gender,
+    validator: (value) => value == null ? 'Vui lòng chọn giới tính.' : null,
+    builder: (field) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Giới tính *'),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(
+            width: 240,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                border: Border.all(color: CareNestColors.border),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Row(
+                children: [
+                  for (final option in const {0: 'Nam', 1: 'Nữ'}.entries)
+                    Expanded(
+                      child: TextButton(
+                        onPressed: saving
+                            ? null
+                            : () {
+                                setState(() {
+                                  gender = option.key;
+                                  dirty = true;
+                                });
+                                field.didChange(option.key);
+                              },
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 36),
+                          foregroundColor: gender == option.key
+                              ? Colors.white
+                              : CareNestColors.forest,
+                          backgroundColor: gender == option.key
+                              ? CareNestColors.forest
+                              : Colors.transparent,
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(option.value),
+                      ),
                     ),
-                  ),
-                  onPressed: saving ? null : pickImage,
-                  child: const Text('Chọn ảnh'),
-                ),
-                Text(
-                  avatar?.filename ?? 'Ảnh đại diện (không bắt buộc)',
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const Text(
-                  'JPG, PNG, WebP • Tối đa 5 MB',
-                  style: TextStyle(fontSize: 12, color: CareNestColors.muted),
-                ),
-              ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (field.hasError) ...[
+          const SizedBox(height: 6),
+          Text(
+            field.errorText!,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.error,
+              fontSize: 12,
             ),
           ),
         ],
-      ),
+      ],
     ),
+  );
+
+  Widget personal() => card('Thông tin cá nhân', [
+    input('name', 'Họ và tên *'),
+    if (!widget.singlePageEdit) avatarEditor(),
     columns(
       input('phoneNumber', 'Số điện thoại *'),
       input('birth', 'Ngày sinh *', readOnly: true, onTap: pickBirth),
     ),
-    dropdown<int>('Giới tính *', gender, [
-      for (final e in {0: 'Nam', 1: 'Nữ', 2: 'Khác'}.entries)
-        DropdownMenuItem(value: e.key, child: Text(e.value)),
-    ], (v) => gender = v),
+    if (widget.singlePageEdit) ...[
+      genderSelector(),
+      const SizedBox(height: 20),
+    ] else
+      dropdown<int>('Giới tính *', gender, [
+        for (final e in {0: 'Nam', 1: 'Nữ', 2: 'Khác'}.entries)
+          DropdownMenuItem(value: e.key, child: Text(e.value)),
+      ], (v) => gender = v),
     input('address', 'Địa chỉ chi tiết *'),
     columns(
       addressSelect('Tỉnh / Thành phố *', city, locations, (v) {
@@ -511,7 +598,6 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
         ward = null;
       }),
     ),
-    addressSelect('Phường / Xã', ward, wards, (v) => ward = v, required: false),
     const Text(
       'Giấy tờ định danh và chứng chỉ được quản lý trong quy trình xác minh riêng.',
       style: TextStyle(color: CareNestColors.muted, fontSize: 13),
@@ -556,33 +642,35 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
   ]);
   Widget skillStep() => Column(
     children: [
-      Container(
-        width: 100,
-        height: 100,
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          color: CareNestColors.cream,
+      if (!widget.singlePageEdit) ...[
+        Container(
+          width: 100,
+          height: 100,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: CareNestColors.cream,
+          ),
+          child: const Icon(
+            Icons.volunteer_activism_outlined,
+            size: 48,
+            color: CareNestColors.forest,
+          ),
         ),
-        child: const Icon(
-          Icons.volunteer_activism_outlined,
-          size: 48,
-          color: CareNestColors.forest,
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          decoration: BoxDecoration(
+            color: CareNestColors.cream,
+            border: Border.all(color: CareNestColors.border),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: const Text(
+            'Bạn có những kỹ năng gì?',
+            style: TextStyle(fontSize: 20, color: CareNestColors.forest),
+          ),
         ),
-      ),
-      const SizedBox(height: 16),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        decoration: BoxDecoration(
-          color: CareNestColors.cream,
-          border: Border.all(color: CareNestColors.border),
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: const Text(
-          'Bạn có những kỹ năng gì?',
-          style: TextStyle(fontSize: 20, color: CareNestColors.forest),
-        ),
-      ),
-      const SizedBox(height: 28),
+        const SizedBox(height: 28),
+      ],
       card('Chọn kỹ năng chăm sóc chính của bạn', [
         if (skills.isEmpty)
           const Text(
@@ -691,9 +779,13 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
   ]);
   Widget weeklyGrid() => LayoutBuilder(
     builder: (_, constraints) {
+      final compact = constraints.maxWidth < 520;
+      final labelWidth = compact ? 52.0 : 100.0;
+      final cellHeight = compact ? 40.0 : 60.0;
+      final cellPadding = compact ? 2.0 : 6.0;
       Widget cell(int day, int slot) => Expanded(
         child: Padding(
-          padding: const EdgeInsets.all(6),
+          padding: EdgeInsets.all(cellPadding),
           child: Semantics(
             label:
                 '${WeeklyAvailability.dayLabels[WeeklyAvailability.days.indexOf(day)]}, ${WeeklyAvailability.slotLabels[slot]}',
@@ -701,7 +793,7 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
             button: true,
             child: InkWell(
               key: ValueKey('slot-$day-$slot'),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(compact ? 10 : 14),
               onTap: saving
                   ? null
                   : () => setState(() {
@@ -709,12 +801,12 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
                       dirty = true;
                     }),
               child: Container(
-                height: 48,
+                height: compact ? 34 : 48,
                 decoration: BoxDecoration(
                   color: schedule.contains(day, slot)
                       ? CareNestColors.forest
                       : CareNestColors.mist,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(compact ? 10 : 14),
                   border: Border.all(color: CareNestColors.border),
                 ),
                 child: schedule.contains(day, slot)
@@ -725,60 +817,42 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
           ),
         ),
       );
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      return Column(
         children: [
-          SizedBox(
-            width: 100,
-            child: Column(
-              children: [
-                const SizedBox(height: 44),
-                for (final label in WeeklyAvailability.slotLabels)
-                  SizedBox(
-                    height: 60,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(label),
+          Row(
+            children: [
+              SizedBox(width: labelWidth),
+              for (final label in WeeklyAvailability.dayLabels)
+                Expanded(
+                  child: SizedBox(
+                    height: compact ? 34 : 44,
+                    child: Center(
+                      child: Text(
+                        label,
+                        style: TextStyle(fontSize: compact ? 10 : 14),
+                      ),
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
-          Expanded(
-            child: Scrollbar(
-              controller: horizontal,
-              thumbVisibility: true,
-              child: SingleChildScrollView(
-                controller: horizontal,
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  width: math.max(504, constraints.maxWidth - 100),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          for (final label in WeeklyAvailability.dayLabels)
-                            Expanded(
-                              child: SizedBox(
-                                height: 44,
-                                child: Center(child: Text(label)),
-                              ),
-                            ),
-                        ],
-                      ),
-                      for (var slot = 0; slot < 4; slot++)
-                        Row(
-                          children: [
-                            for (final day in WeeklyAvailability.days)
-                              cell(day, slot),
-                          ],
-                        ),
-                    ],
+          for (var slot = 0; slot < 4; slot++)
+            Row(
+              children: [
+                SizedBox(
+                  width: labelWidth,
+                  height: cellHeight,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      WeeklyAvailability.slotLabels[slot],
+                      style: TextStyle(fontSize: compact ? 10 : 14),
+                    ),
                   ),
                 ),
-              ),
+                for (final day in WeeklyAvailability.days) cell(day, slot),
+              ],
             ),
-          ),
         ],
       );
     },
@@ -901,8 +975,8 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
         'bio': text('bio').isEmpty ? null : text('bio'),
         'yearsOfExperience': int.tryParse(text('yearsOfExperience')),
         'educationLevel': education,
-        'expectedSalaryMin': num.tryParse(text('expectedSalaryMin')),
-        'expectedSalaryMax': num.tryParse(text('expectedSalaryMax')),
+        'expectedSalaryMin': MoneyInput.parse(text('expectedSalaryMin')),
+        'expectedSalaryMax': MoneyInput.parse(text('expectedSalaryMax')),
         'maxTravelDistance': int.tryParse(text('maxTravelDistance')),
       };
       final originalName = '${profile!['firstName']} ${profile!['lastName']}'
@@ -982,19 +1056,9 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
         });
         return;
       }
-      savingSection = 'tải lại hồ sơ';
-      final fresh = await service.profile();
-      if (!mounted) return;
       dirty = false;
       if (widget.onboarding) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => WelcomeScreen(
-              fullName: '${fresh['firstName']} ${fresh['lastName']}'.trim(),
-            ),
-          ),
-          (_) => false,
-        );
+        Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
       } else {
         setState(() => leaving = true);
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1014,6 +1078,115 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
     }
   }
 
+  Widget editHeader() => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: CareNestColors.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'HỒ SƠ',
+          style: TextStyle(
+            color: CareNestColors.forest,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.4,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Chỉnh sửa thông tin cá nhân',
+          style: Theme.of(context).textTheme.headlineMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Cập nhật hồ sơ, kỹ năng và lịch làm việc để gia đình có thể tìm thấy bạn dễ dàng hơn.',
+          style: TextStyle(color: CareNestColors.muted, height: 1.6),
+        ),
+      ],
+    ),
+  );
+
+  Widget editSidebar() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      card('Ảnh đại diện', [avatarEditor(sidebar: true)]),
+      const SizedBox(height: 20),
+      card('Hành động', [
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: saving ? null : exit,
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+            child: const Text('Hủy bỏ'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: saving ? null : () => save(),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+            child: Text(saving ? 'Đang lưu...' : 'Lưu thông tin'),
+          ),
+        ),
+      ]),
+    ],
+  );
+
+  Widget editLayout() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      editHeader(),
+      const SizedBox(height: 20),
+      LayoutBuilder(
+        builder: (_, constraints) {
+          final wide = constraints.maxWidth >= 980;
+          final main = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Form(key: forms[0], child: personal()),
+              const SizedBox(height: 20),
+              Form(key: forms[1], child: experience()),
+              const SizedBox(height: 20),
+              Form(key: forms[2], child: skillStep()),
+              const SizedBox(height: 20),
+              Form(key: forms[3], child: scheduleStep()),
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: Text(
+                    error!,
+                    style: const TextStyle(color: CareNestColors.danger),
+                  ),
+                ),
+            ],
+          );
+          final side = editSidebar();
+          return wide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 7, child: main),
+                    const SizedBox(width: 20),
+                    SizedBox(width: 300, child: side),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [main, const SizedBox(height: 20), side],
+                );
+        },
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: leaving,
@@ -1021,6 +1194,17 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
       if (!didPop) exit();
     },
     child: Scaffold(
+      appBar: widget.singlePageEdit
+          ? PreferredSize(
+              preferredSize: Size.fromHeight(
+                CareNestSiteHeader.preferredHeight(context),
+              ),
+              child: CareNestSiteHeader(
+                onBack: exit,
+                trailing: const CareNestSessionAccountTrigger(),
+              ),
+            )
+          : null,
       body: SafeArea(
         child: loading
             ? const Center(child: CircularProgressIndicator())
@@ -1035,172 +1219,244 @@ class _CaregiverProfileFormState extends State<CaregiverProfileForm> {
                 ),
               )
             : SingleChildScrollView(
-                padding: EdgeInsets.all(
-                  MediaQuery.sizeOf(context).width < 600 ? 12 : 32,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 960),
-                    child: Container(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
                       padding: EdgeInsets.all(
-                        MediaQuery.sizeOf(context).width < 600 ? 18 : 30,
+                        MediaQuery.sizeOf(context).width < 600 ? 12 : 32,
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(30),
-                        border: Border.all(color: CareNestColors.border),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x10176B5B),
-                            blurRadius: 32,
-                            offset: Offset(0, 12),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: widget.singlePageEdit ? 1180 : 960,
                           ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            spacing: 24,
-                            runSpacing: 10,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: CareNestColors.mist,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: const Text(
-                                  'HỒ SƠ NGƯỜI CHĂM SÓC',
-                                  style: TextStyle(
-                                    color: CareNestColors.forest,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
+                          child: widget.singlePageEdit
+                              ? editLayout()
+                              : Container(
+                                  padding: EdgeInsets.all(
+                                    MediaQuery.sizeOf(context).width < 600
+                                        ? 18
+                                        : 30,
                                   ),
-                                ),
-                              ),
-                              Text(
-                                'BƯỚC ${step + 1} / 4',
-                                style: const TextStyle(
-                                  color: CareNestColors.muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          Text(
-                            titles[step],
-                            style: Theme.of(context).textTheme.headlineMedium,
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Hoàn thiện hồ sơ để gia đình hiểu rõ hơn về bạn và tìm được dịch vụ chăm sóc phù hợp.',
-                            style: TextStyle(
-                              color: CareNestColors.muted,
-                              height: 1.6,
-                            ),
-                          ),
-                          const SizedBox(height: 22),
-                          Row(
-                            children: [
-                              for (var i = 0; i < 4; i++)
-                                Expanded(
-                                  child: Container(
-                                    height: 5,
-                                    margin: const EdgeInsets.only(right: 6),
-                                    decoration: BoxDecoration(
-                                      color: i <= step
-                                          ? CareNestColors.forest
-                                          : CareNestColors.border,
-                                      borderRadius: BorderRadius.circular(4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(30),
+                                    border: Border.all(
+                                      color: CareNestColors.border,
                                     ),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x10176B5B),
+                                        blurRadius: 32,
+                                        offset: Offset(0, 12),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Wrap(
+                                        alignment: WrapAlignment.spaceBetween,
+                                        spacing: 24,
+                                        runSpacing: 10,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 8,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: CareNestColors.mist,
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                            ),
+                                            child: Text(
+                                              widget.singlePageEdit
+                                                  ? 'CHỈNH SỬA HỒ SƠ'
+                                                  : 'HỒ SƠ NGƯỜI CHĂM SÓC',
+                                              style: TextStyle(
+                                                color: CareNestColors.forest,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ),
+                                          if (!widget.singlePageEdit)
+                                            Text(
+                                              'BƯỚC ${step + 1} / 4',
+                                              style: const TextStyle(
+                                                color: CareNestColors.muted,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 20),
+                                      Text(
+                                        widget.singlePageEdit
+                                            ? 'Chỉnh sửa thông tin cá nhân'
+                                            : titles[step],
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineMedium,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        widget.singlePageEdit
+                                            ? 'Cập nhật thông tin cá nhân, nghề nghiệp, kỹ năng và lịch làm việc của bạn.'
+                                            : 'Hoàn thiện hồ sơ để gia đình hiểu rõ hơn về bạn và tìm được dịch vụ chăm sóc phù hợp.',
+                                        style: TextStyle(
+                                          color: CareNestColors.muted,
+                                          height: 1.6,
+                                        ),
+                                      ),
+                                      if (!widget.singlePageEdit) ...[
+                                        const SizedBox(height: 22),
+                                        Row(
+                                          children: [
+                                            for (var i = 0; i < 4; i++)
+                                              Expanded(
+                                                child: Container(
+                                                  height: 5,
+                                                  margin: const EdgeInsets.only(
+                                                    right: 6,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: i <= step
+                                                        ? CareNestColors.forest
+                                                        : CareNestColors.border,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          4,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ],
+                                      const SizedBox(height: 28),
+                                      if (!widget.singlePageEdit)
+                                        for (var i = 0; i < 4; i++)
+                                          Visibility(
+                                            visible: step == i,
+                                            maintainState: true,
+                                            child: Form(
+                                              key: forms[i],
+                                              child: [
+                                                personal,
+                                                experience,
+                                                skillStep,
+                                                scheduleStep,
+                                              ][i](),
+                                            ),
+                                          )
+                                      else ...[
+                                        for (var i = 0; i < 4; i++) ...[
+                                          Form(
+                                            key: forms[i],
+                                            child: [
+                                              personal,
+                                              experience,
+                                              skillStep,
+                                              scheduleStep,
+                                            ][i](),
+                                          ),
+                                          if (i < 3) const SizedBox(height: 24),
+                                        ],
+                                      ],
+                                      if (error != null)
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 18,
+                                          ),
+                                          child: Text(
+                                            error!,
+                                            style: const TextStyle(
+                                              color: CareNestColors.danger,
+                                            ),
+                                          ),
+                                        ),
+                                      const SizedBox(height: 24),
+                                      if (!widget.singlePageEdit) ...[
+                                        Row(
+                                          children: [
+                                            OutlinedButton(
+                                              style: OutlinedButton.styleFrom(
+                                                minimumSize: const Size(0, 48),
+                                                textStyle: const TextStyle(
+                                                  fontFamily: 'Lato',
+                                                  fontFamilyFallback: ['Arial'],
+                                                ),
+                                              ),
+                                              onPressed: saving
+                                                  ? null
+                                                  : () {
+                                                      if (step > 0) {
+                                                        setState(() {
+                                                          step--;
+                                                          error = null;
+                                                        });
+                                                      } else {
+                                                        exit();
+                                                      }
+                                                    },
+                                              child: const Text('Quay lại'),
+                                            ),
+                                            const Spacer(),
+                                            FilledButton(
+                                              onPressed: saving
+                                                  ? null
+                                                  : step < 3
+                                                  ? next
+                                                  : () => save(),
+                                              child: Text(
+                                                saving
+                                                    ? 'Đang lưu…'
+                                                    : step == 3
+                                                    ? 'Hoàn tất'
+                                                    : 'Tiếp tục',
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        Center(
+                                          child: TextButton(
+                                            onPressed: saving
+                                                ? null
+                                                : () => save(asDraft: true),
+                                            child: const Text('Lưu và thoát'),
+                                          ),
+                                        ),
+                                      ] else
+                                        Row(
+                                          children: [
+                                            OutlinedButton(
+                                              onPressed: saving ? null : exit,
+                                              child: const Text('Hủy bỏ'),
+                                            ),
+                                            const Spacer(),
+                                            FilledButton(
+                                              onPressed: saving
+                                                  ? null
+                                                  : () => save(),
+                                              child: Text(
+                                                saving
+                                                    ? 'Đang lưu…'
+                                                    : 'Lưu thông tin',
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                    ],
                                   ),
                                 ),
-                            ],
-                          ),
-                          const SizedBox(height: 28),
-                          for (var i = 0; i < 4; i++)
-                            Visibility(
-                              visible: step == i,
-                              maintainState: true,
-                              child: Form(
-                                key: forms[i],
-                                child: [
-                                  personal,
-                                  experience,
-                                  skillStep,
-                                  scheduleStep,
-                                ][i](),
-                              ),
-                            ),
-                          if (error != null)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 18),
-                              child: Text(
-                                error!,
-                                style: const TextStyle(
-                                  color: CareNestColors.danger,
-                                ),
-                              ),
-                            ),
-                          const SizedBox(height: 24),
-                          Row(
-                            children: [
-                              OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(0, 48),
-                                  textStyle: const TextStyle(
-                                    fontFamily: 'Lato',
-                                    fontFamilyFallback: ['Arial'],
-                                  ),
-                                ),
-                                onPressed: saving
-                                    ? null
-                                    : () {
-                                        if (step > 0) {
-                                          setState(() {
-                                            step--;
-                                            error = null;
-                                          });
-                                        } else {
-                                          exit();
-                                        }
-                                      },
-                                child: const Text('Quay lại'),
-                              ),
-                              const Spacer(),
-                              FilledButton(
-                                onPressed: saving
-                                    ? null
-                                    : step < 3
-                                    ? next
-                                    : () => save(),
-                                child: Text(
-                                  saving
-                                      ? 'Đang lưu…'
-                                      : step == 3
-                                      ? 'Hoàn tất'
-                                      : 'Tiếp tục',
-                                ),
-                              ),
-                            ],
-                          ),
-                          Center(
-                            child: TextButton(
-                              onPressed: saving
-                                  ? null
-                                  : () => save(asDraft: true),
-                              child: const Text('Lưu và thoát'),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
+                    if (widget.singlePageEdit) const CareNestSiteFooter(),
+                  ],
                 ),
               ),
       ),

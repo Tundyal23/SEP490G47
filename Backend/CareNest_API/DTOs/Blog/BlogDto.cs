@@ -69,6 +69,17 @@ public class BlogListResponse
     public int TotalPages => (int)Math.Ceiling(TotalCount / (double)Math.Max(PageSize, 1));
 }
 
+public sealed class BlogMediaUploadDto
+{
+    [JsonPropertyName("url")]
+    public string Url { get; init; } = string.Empty;
+}
+
+public sealed class UploadBlogImageRequest
+{
+    public IFormFile? File { get; init; }
+}
+
 public class BlogCategoryOptionDto
 {
     [JsonPropertyName("id")]

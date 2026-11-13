@@ -105,8 +105,9 @@ public sealed class AuthController(CareNestApiClient api, AuthSessionService aut
         if (!ModelState.IsValid) return View(form);
         var result = await authenticatedApi.SendAsync<object>(HttpMethod.Post, "api/auth/change-password", form, cancellationToken);
         if (!result.Success) { ModelState.AddModelError(string.Empty, result.Message); return View(form); }
-        TempData["Notice"] = "Đã đổi mật khẩu.";
-        return RedirectToAction("Session", "Home");
+        auth.Clear();
+        TempData["Notice"] = "Đã đổi mật khẩu. Vui lòng đăng nhập lại bằng mật khẩu mới.";
+        return RedirectToAction(nameof(Login));
     }
 
     [HttpGet]

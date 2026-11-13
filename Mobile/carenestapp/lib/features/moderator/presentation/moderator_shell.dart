@@ -2,16 +2,36 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/carenest_brand.dart';
+import '../../../shared/widgets/carenest_notification_button.dart';
 import '../../auth/data/auth_service.dart';
+import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
+import 'blog_category_management_page.dart';
 import 'blog_management_page.dart';
+import 'caregiver_verification_management_page.dart';
+import 'care_request_moderation_page.dart';
 import 'faq_management_page.dart';
+import 'moderator_dashboard_page.dart';
+import 'report_management_page.dart';
 
-enum ModeratorSection { dashboard, blogs, faqs }
+enum ModeratorSection {
+  dashboard,
+  careRequests,
+  verifications,
+  reports,
+  blogs,
+  blogCategories,
+  faqs,
+}
 
 class ModeratorShell extends StatefulWidget {
-  const ModeratorShell({super.key, this.moderatorName = 'Kiểm duyệt viên'});
+  const ModeratorShell({
+    super.key,
+    required this.user,
+    this.moderatorName = 'Kiểm duyệt viên',
+  });
 
+  final AuthenticatedUser user;
   final String moderatorName;
 
   @override
@@ -25,13 +45,29 @@ class _ModeratorShellState extends State<ModeratorShell> {
 
   String get _pageTitle => switch (_section) {
     ModeratorSection.dashboard => 'Bảng điều khiển',
+    ModeratorSection.careRequests => 'Duyệt bài đăng',
+    ModeratorSection.verifications => 'Xác minh Caregiver',
+    ModeratorSection.reports => 'Xử lý khiếu nại',
     ModeratorSection.blogs => 'Quản lý blog',
+    ModeratorSection.blogCategories => 'Danh mục blog',
     ModeratorSection.faqs => 'Quản lý hỏi đáp',
   };
 
   Widget get _page => switch (_section) {
-    ModeratorSection.dashboard => const SizedBox.expand(),
+    ModeratorSection.dashboard => ModeratorDashboardPage(
+      onOpenCareRequests: () => _select(ModeratorSection.careRequests),
+      onOpenVerifications: () => _select(ModeratorSection.verifications),
+      onOpenReports: () => _select(ModeratorSection.reports),
+      onOpenBlogs: () => _select(ModeratorSection.blogs),
+      onOpenCategories: () => _select(ModeratorSection.blogCategories),
+      onOpenFaqs: () => _select(ModeratorSection.faqs),
+    ),
+    ModeratorSection.careRequests => const CareRequestModerationPage(),
+    ModeratorSection.verifications =>
+      const CaregiverVerificationManagementPage(),
+    ModeratorSection.reports => const ReportManagementPage(),
     ModeratorSection.blogs => const BlogManagementPage(),
+    ModeratorSection.blogCategories => const BlogCategoryManagementPage(),
     ModeratorSection.faqs => const FaqManagementPage(),
   };
 
@@ -91,6 +127,7 @@ class _ModeratorShellState extends State<ModeratorShell> {
                     _ModeratorTopBar(
                       title: _pageTitle,
                       name: widget.moderatorName,
+                      user: widget.user,
                       onMenu: desktop
                           ? () => setState(
                               () => _sidebarCollapsed = !_sidebarCollapsed,
@@ -98,14 +135,12 @@ class _ModeratorShellState extends State<ModeratorShell> {
                           : null,
                     ),
                     Expanded(
-                      child: _section == ModeratorSection.dashboard
-                          ? const ColoredBox(color: Colors.white)
-                          : SingleChildScrollView(
-                              padding: EdgeInsets.all(
-                                constraints.maxWidth < 600 ? 14 : 18,
-                              ),
-                              child: _page,
-                            ),
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.all(
+                          constraints.maxWidth < 600 ? 14 : 18,
+                        ),
+                        child: _page,
+                      ),
                     ),
                   ],
                 ),
@@ -184,11 +219,39 @@ class _ModeratorSidebar extends StatelessWidget {
                     onTap: () => onSelected(ModeratorSection.dashboard),
                   ),
                   _SidebarItem(
+                    label: 'Duyệt bài đăng',
+                    icon: Icons.assignment_turned_in_outlined,
+                    selected: selected == ModeratorSection.careRequests,
+                    collapsed: collapsed,
+                    onTap: () => onSelected(ModeratorSection.careRequests),
+                  ),
+                  _SidebarItem(
+                    label: 'Xác minh Caregiver',
+                    icon: Icons.verified_user_outlined,
+                    selected: selected == ModeratorSection.verifications,
+                    collapsed: collapsed,
+                    onTap: () => onSelected(ModeratorSection.verifications),
+                  ),
+                  _SidebarItem(
+                    label: 'Xử lý khiếu nại',
+                    icon: Icons.flag_outlined,
+                    selected: selected == ModeratorSection.reports,
+                    collapsed: collapsed,
+                    onTap: () => onSelected(ModeratorSection.reports),
+                  ),
+                  _SidebarItem(
                     label: 'Quản lý blog',
                     icon: Icons.article_rounded,
                     selected: selected == ModeratorSection.blogs,
                     collapsed: collapsed,
                     onTap: () => onSelected(ModeratorSection.blogs),
+                  ),
+                  _SidebarItem(
+                    label: 'Danh mục blog',
+                    icon: Icons.category_rounded,
+                    selected: selected == ModeratorSection.blogCategories,
+                    collapsed: collapsed,
+                    onTap: () => onSelected(ModeratorSection.blogCategories),
                   ),
                   _SidebarItem(
                     label: 'Quản lý hỏi đáp',
@@ -299,14 +362,18 @@ class _SidebarItem extends StatelessWidget {
                   Icon(icon, color: foreground, size: 21),
                   if (!collapsed) ...[
                     const SizedBox(width: 13),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: foreground,
-                        fontSize: 13,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w600,
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: foreground,
+                          fontSize: 13,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -324,11 +391,13 @@ class _ModeratorTopBar extends StatelessWidget {
   const _ModeratorTopBar({
     required this.title,
     required this.name,
+    required this.user,
     this.onMenu,
   });
 
   final String title;
   final String name;
+  final AuthenticatedUser user;
   final VoidCallback? onMenu;
 
   @override
@@ -380,11 +449,7 @@ class _ModeratorTopBar extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            IconButton(
-              tooltip: 'Thông báo',
-              onPressed: () {},
-              icon: const Icon(Icons.notifications_none_rounded),
-            ),
+            CareNestNotificationButton(user: user),
             const SizedBox(width: 6),
             _Avatar(name: name, size: 34),
             if (desktop) ...[

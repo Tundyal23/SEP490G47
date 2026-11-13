@@ -145,7 +145,8 @@ class _CaregiverScheduleRegisterScreenState
 
     if (!hasAnySlot) {
       setState(() {
-        _errorMessage = 'Vui lòng chọn ít nhất 1 khung giờ bạn có thể nhận việc.';
+        _errorMessage =
+            'Vui lòng chọn ít nhất 1 khung giờ bạn có thể nhận việc.';
       });
       return;
     }
@@ -279,10 +280,7 @@ class _CaregiverScheduleRegisterScreenState
                     // Dòng mô tả
                     const Text(
                       'Giao diện đồng bộ với lịch trên danh sách bài đăng.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: _mutedColor,
-                      ),
+                      style: TextStyle(fontSize: 14, color: _mutedColor),
                     ),
                     const SizedBox(height: 24),
 
@@ -344,11 +342,15 @@ class _CaregiverScheduleRegisterScreenState
                               ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: _borderColor),
+                                borderSide: const BorderSide(
+                                  color: _borderColor,
+                                ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: _borderColor),
+                                borderSide: const BorderSide(
+                                  color: _borderColor,
+                                ),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
@@ -367,42 +369,60 @@ class _CaregiverScheduleRegisterScreenState
                                 value: 'weekdays_daytime',
                                 child: Text(
                                   'Thứ 2 - Thứ 6: Cả sáng & chiều (Giờ hành chính)',
-                                  style: TextStyle(fontSize: 13.5, color: _inkColor),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: _inkColor,
+                                  ),
                                 ),
                               ),
                               DropdownMenuItem(
                                 value: 'weekdays_morning',
                                 child: Text(
                                   'Thứ 2 - Thứ 6: Buổi sáng',
-                                  style: TextStyle(fontSize: 13.5, color: _inkColor),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: _inkColor,
+                                  ),
                                 ),
                               ),
                               DropdownMenuItem(
                                 value: 'weekdays_afternoon',
                                 child: Text(
                                   'Thứ 2 - Thứ 6: Buổi chiều',
-                                  style: TextStyle(fontSize: 13.5, color: _inkColor),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: _inkColor,
+                                  ),
                                 ),
                               ),
                               DropdownMenuItem(
                                 value: 'weekend_only',
                                 child: Text(
                                   'Cuối tuần: Thứ 7 & Chủ nhật (Cả ngày)',
-                                  style: TextStyle(fontSize: 13.5, color: _inkColor),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: _inkColor,
+                                  ),
                                 ),
                               ),
                               DropdownMenuItem(
                                 value: 'night_only',
                                 child: Text(
                                   'Ca đêm: Tất cả các ngày trong tuần',
-                                  style: TextStyle(fontSize: 13.5, color: _inkColor),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: _inkColor,
+                                  ),
                                 ),
                               ),
                               DropdownMenuItem(
                                 value: 'all_week',
                                 child: Text(
                                   'Tất cả các ca (Toàn thời gian cả tuần)',
-                                  style: TextStyle(fontSize: 13.5, color: _inkColor),
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: _inkColor,
+                                  ),
                                 ),
                               ),
                             ],
@@ -411,10 +431,7 @@ class _CaregiverScheduleRegisterScreenState
                           const SizedBox(height: 6),
                           const Text(
                             'Chọn mẫu để tự động tích lịch, sau đó bạn vẫn có thể chỉnh tay bên dưới.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: _mutedColor,
-                            ),
+                            style: TextStyle(fontSize: 12, color: _mutedColor),
                           ),
                           const SizedBox(height: 20),
 
@@ -454,7 +471,7 @@ class _CaregiverScheduleRegisterScreenState
                         OutlinedButton(
                           onPressed: _isSubmitting ? null : _onBack,
                           style: OutlinedButton.styleFrom(
-                            minimumSize: Size.zero,
+                            minimumSize: const Size(0, 48),
                             side: const BorderSide(color: _borderColor),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 28,
@@ -477,7 +494,7 @@ class _CaregiverScheduleRegisterScreenState
                         ElevatedButton(
                           onPressed: _isSubmitting ? null : _onSubmit,
                           style: ElevatedButton.styleFrom(
-                            minimumSize: Size.zero,
+                            minimumSize: const Size(0, 48),
                             backgroundColor: _primaryGreen,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(
@@ -527,101 +544,111 @@ class _CaregiverScheduleRegisterScreenState
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _borderColor),
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          child: Table(
-            defaultColumnWidth: const FixedColumnWidth(64),
-            columnWidths: const {
-              0: FixedColumnWidth(96), // Cột tên buổi (Buổi sáng, Buổi chiều...)
-            },
-            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-            children: [
-              // Hàng tiêu đề: Thứ 2 -> Chủ nhật
-              TableRow(
-                children: [
-                  const SizedBox.shrink(),
-                  ..._days.map(
-                    (d) => Center(
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 520;
+          final labelWidth = compact ? 58.0 : 96.0;
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            child: Table(
+              columnWidths: {
+                0: FixedColumnWidth(labelWidth),
+                for (var index = 1; index <= _days.length; index++)
+                  index: const FlexColumnWidth(),
+              },
+              defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+              children: [
+                // Hàng tiêu đề: Thứ 2 -> Chủ nhật
+                TableRow(
+                  children: [
+                    const SizedBox.shrink(),
+                    ..._days.map(
+                      (d) => Center(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: Text(
+                            d.label,
+                            style: TextStyle(
+                              fontSize: compact ? 10 : 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: _inkColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                // 4 Hàng ca làm việc: Buổi sáng, Buổi chiều, Buổi tối, Ban đêm
+                ...List.generate(4, (slotIndex) {
+                  return TableRow(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
                         child: Text(
-                          d.label,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
+                          _slots[slotIndex],
+                          style: TextStyle(
+                            fontSize: compact ? 10 : 13,
+                            fontWeight: FontWeight.w600,
                             color: _inkColor,
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-
-              // 4 Hàng ca làm việc: Buổi sáng, Buổi chiều, Buổi tối, Ban đêm
-              ...List.generate(4, (slotIndex) {
-                return TableRow(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Text(
-                        _slots[slotIndex],
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: _inkColor,
-                        ),
-                      ),
-                    ),
-                    ..._days.map((d) {
-                      final isSelected = _matrix[d.dayOfWeek][slotIndex];
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: InkWell(
-                            onTap: () => _toggleCell(d.dayOfWeek, slotIndex),
-                            borderRadius: BorderRadius.circular(18),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: isSelected ? _primaryGreen : const Color(0xFFF9FBF9),
-                                border: Border.all(
-                                  color: isSelected ? _primaryGreen : const Color(0xFFD2E3DA),
-                                  width: 1.5,
+                      ..._days.map((d) {
+                        final isSelected = _matrix[d.dayOfWeek][slotIndex];
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: InkWell(
+                              onTap: () => _toggleCell(d.dayOfWeek, slotIndex),
+                              borderRadius: BorderRadius.circular(18),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                width: compact ? 28 : 34,
+                                height: compact ? 28 : 34,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: isSelected
+                                      ? _primaryGreen
+                                      : const Color(0xFFF9FBF9),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? _primaryGreen
+                                        : const Color(0xFFD2E3DA),
+                                    width: 1.5,
+                                  ),
+                                  boxShadow: isSelected
+                                      ? [
+                                          BoxShadow(
+                                            color: _primaryGreen.withValues(
+                                              alpha: 0.25,
+                                            ),
+                                            blurRadius: 6,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ]
+                                      : null,
                                 ),
-                                boxShadow: isSelected
-                                    ? [
-                                        BoxShadow(
-                                          color: _primaryGreen.withValues(alpha: 0.25),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ]
+                                child: isSelected
+                                    ? Icon(
+                                        Icons.check_rounded,
+                                        size: compact ? 16 : 18,
+                                        color: Colors.white,
+                                      )
                                     : null,
                               ),
-                              child: isSelected
-                                  ? const Icon(
-                                      Icons.check_rounded,
-                                      size: 18,
-                                      color: Colors.white,
-                                    )
-                                  : null,
                             ),
                           ),
-                        ),
-                      );
-                    }),
-                  ],
-                );
-              }),
-            ],
-          ),
-        ),
+                        );
+                      }),
+                    ],
+                  );
+                }),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

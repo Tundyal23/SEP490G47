@@ -1,5 +1,6 @@
 using CareNest_API.Data;
 using CareNest_API.Enums;
+using CareNest_API.Helpers;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -22,10 +23,38 @@ public sealed class BookingRepository(CareNestDbContext db) : IBookingRepository
             application.Status == (int)CareApplicationStatus.Approved &&
             application.CareRequest.FamilyProfile.UserId == familyUserId);
 
+    public Task<ContactRequest?> GetAcceptedContactRequestForFamilyAsync(Guid contactRequestId, Guid familyUserId) =>
+        db.ContactRequests
+            .Include(request => request.FamilyProfile)
+                .ThenInclude(profile => profile.User)
+            .Include(request => request.CaregiverProfile)
+                .ThenInclude(profile => profile.User)
+            .FirstOrDefaultAsync(request =>
+                request.Id == contactRequestId &&
+                request.FamilyProfile.UserId == familyUserId &&
+                request.Status == (int)ContactRequestStatus.Accepted &&
+                !request.IsDeleted &&
+                !request.FamilyProfile.IsDeleted &&
+                !request.FamilyProfile.User.IsDeleted &&
+                !request.CaregiverProfile.IsDeleted &&
+                !request.CaregiverProfile.User.IsDeleted &&
+                request.CaregiverProfile.User.Status == (int)UserStatus.Active);
+
+    public Task<ElderProfile?> GetElderProfileForFamilyAsync(Guid elderProfileId, Guid familyProfileId) =>
+        db.ElderProfiles.FirstOrDefaultAsync(elder =>
+            elder.Id == elderProfileId && elder.FamilyProfileId == familyProfileId && !elder.IsDeleted);
+
     public Task<bool> HasActiveBookingForCareRequestAsync(Guid careRequestId) =>
         db.BookingRecords.AnyAsync(booking =>
             !booking.IsDeleted &&
             booking.CareApplication.CareRequestId == careRequestId &&
+            booking.Status != (int)BookingStatus.Declined);
+
+    public Task<bool> HasActiveBookingForPairAsync(Guid familyProfileId, Guid caregiverProfileId) =>
+        db.BookingRecords.AnyAsync(booking =>
+            !booking.IsDeleted &&
+            booking.FamilyProfileId == familyProfileId &&
+            booking.CaregiverProfileId == caregiverProfileId &&
             booking.Status != (int)BookingStatus.Declined);
 
     public Task<ContractTemplate?> GetDefaultActiveContractTemplateAsync() =>
@@ -96,7 +125,7 @@ public sealed class BookingRepository(CareNestDbContext db) : IBookingRepository
         int skip,
         int take)
     {
-        var query = ContractDetailQuery()
+        var query = ContractListQuery()
             .Where(contract => contract.BookingRecord.FamilyProfile.UserId == familyUserId);
 
         if (contractStatus.HasValue)
@@ -138,7 +167,7 @@ public sealed class BookingRepository(CareNestDbContext db) : IBookingRepository
         int skip,
         int take)
     {
-        var query = ContractDetailQuery()
+        var query = ContractListQuery()
             .Where(contract => contract.BookingRecord.CaregiverProfile.UserId == caregiverUserId);
 
         if (contractStatus.HasValue)
@@ -183,6 +212,7 @@ public sealed class BookingRepository(CareNestDbContext db) : IBookingRepository
             .ToListAsync();
 
     public void AddBooking(BookingRecord booking) => db.BookingRecords.Add(booking);
+    public void AddCareRequest(CareRequest careRequest) => db.CareRequests.Add(careRequest);
     public void AddContract(Contract contract) => db.Contracts.Add(contract);
     public void AddContractScheduleSlots(IEnumerable<ContractScheduleSlot> slots) => db.ContractScheduleSlots.AddRange(slots);
     public Task SaveChangesAsync() => db.SaveChangesAsync();
@@ -228,4 +258,21 @@ public sealed class BookingRepository(CareNestDbContext db) : IBookingRepository
                 .ThenInclude(booking => booking.CareApplication)
                     .ThenInclude(application => application.CareRequest)
             .AsSplitQuery();
+
+    // The list screens only render a compact contract summary. Loading the
+    // contract body, template and schedule slots here made every list request
+    // perform several unnecessary split queries.
+    private IQueryable<Contract> ContractListQuery() =>
+        db.Contracts
+            .AsNoTracking()
+            .Where(contract => !contract.IsDeleted && !contract.BookingRecord.IsDeleted)
+            .Include(contract => contract.BookingRecord)
+                .ThenInclude(booking => booking.FamilyProfile)
+                    .ThenInclude(profile => profile.User)
+            .Include(contract => contract.BookingRecord)
+                .ThenInclude(booking => booking.CaregiverProfile)
+                    .ThenInclude(profile => profile.User)
+            .Include(contract => contract.BookingRecord)
+                .ThenInclude(booking => booking.CareApplication)
+                    .ThenInclude(application => application.CareRequest);
 }

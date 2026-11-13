@@ -1,23 +1,29 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/network/session_store.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/carenest_account_trigger.dart';
 import '../../../shared/widgets/carenest_brand.dart';
+import '../../../shared/widgets/carenest_notification_button.dart';
+import '../../../shared/widgets/caregiver_verification_required_dialog.dart';
 import '../../auth/data/auth_service.dart';
 import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../auth/presentation/register_screen.dart';
-import '../../blog/presentation/blog_page.dart';
-import '../../caregivers/presentation/caregiver_discovery_page.dart';
-import '../../faq/presentation/faq_page.dart';
-import '../../jobs/presentation/jobs_page.dart';
+import '../../reviews/presentation/family_reviews_page.dart';
+import 'account_screens.dart';
 import '../data/home_caregiver_service.dart';
+import '../data/profile_service.dart';
 import '../models/home_caregiver.dart';
+import 'screen/profile_screen.dart';
+
+void _ignoreImageLoadError(Object error, StackTrace? stackTrace) {}
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.user});
+  const HomePage({super.key, this.user, this.profileService});
 
   final AuthenticatedUser? user;
+  final ProfileService? profileService;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -26,6 +32,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final _authService = AuthService();
   final _caregiverService = HomeCaregiverService();
+  late final ProfileService _profileService;
   final _scrollController = ScrollController();
   final _heroKey = GlobalKey();
   final _caregiverKey = GlobalKey();
@@ -39,7 +46,11 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    _profileService = widget.profileService ?? ProfileService();
     _featuredCaregivers = _caregiverService.getFeaturedCaregivers();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showCaregiverVerificationReminder();
+    });
   }
 
   @override
@@ -84,11 +95,7 @@ class _HomePageState extends State<HomePage> {
 
   void _openJobs() {
     final user = widget.user;
-    if (user == null) {
-      _openLogin();
-      return;
-    }
-    if (!user.hasRole('family') && !user.hasRole('caregiver')) {
+    if (user != null && !user.hasRole('family') && !user.hasRole('caregiver')) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -101,10 +108,87 @@ class _HomePageState extends State<HomePage> {
     Navigator.of(context).pushNamed('/jobs', arguments: user);
   }
 
+  Future<bool> _needsCaregiverVerification() async {
+    final profile = await _profileService.getProfile();
+    if (profile == null) return false;
+    final rawStatus = profile['verificationStatusCode'];
+    final status = rawStatus is num
+        ? rawStatus.toInt()
+        : int.tryParse(rawStatus?.toString() ?? '') ?? 0;
+    return status != 2 || profile['hasHealthCertificate'] != true;
+  }
+
+  Future<void> _showCaregiverVerificationReminder() async {
+    final user = widget.user;
+    if (user == null || !user.hasRole('caregiver')) return;
+    final session = await SessionStore.read();
+    final reminderSessionKey =
+        SessionStore.caregiverVerificationReminderSessionKey(session);
+    if (reminderSessionKey == null ||
+        await SessionStore.hasShownCaregiverVerificationReminder(
+          reminderSessionKey,
+        )) {
+      return;
+    }
+    final activeUser = await _authService.restoreUser();
+    if (!mounted ||
+        activeUser == null ||
+        activeUser.id != user.id ||
+        !activeUser.hasRole('caregiver')) {
+      return;
+    }
+    if (!await _needsCaregiverVerification() || !mounted) return;
+
+    await SessionStore.markCaregiverVerificationReminderShown(
+      reminderSessionKey,
+    );
+    if (!mounted) return;
+    final openProfile = await showCaregiverVerificationRequiredDialog(context);
+    if (!mounted || openProfile != true) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProfileScreen(
+          fullName: user.displayName,
+          email: user.email,
+          role: 'Caregiver',
+        ),
+      ),
+    );
+  }
+
   void _showComingSoon(String feature) {
+    if (feature == 'Thông báo' && widget.user != null) {
+      Navigator.of(context).pushNamed('/notifications', arguments: widget.user);
+      return;
+    }
+    if (feature == 'Tin nhắn' && widget.user != null) {
+      Navigator.of(context).pushNamed('/messages', arguments: widget.user);
+      return;
+    }
+    if (feature == 'Quản lý hợp đồng' &&
+        (widget.user?.hasRole('family') == true ||
+            widget.user?.hasRole('caregiver') == true)) {
+      Navigator.of(context).pushNamed('/contracts', arguments: widget.user);
+      return;
+    }
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text('$feature đang được hoàn thiện.')));
+  }
+
+  void _handleAccountAction(String feature) {
+    if (feature == 'Đánh giá của tôi' &&
+        widget.user?.hasRole('family') == true) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const FamilyReviewsPage()),
+      );
+      return;
+    }
+    if (feature == 'Tin nhắn') {
+      Navigator.of(context).pushNamed('/messages', arguments: widget.user);
+      return;
+    }
+    _showComingSoon(feature);
   }
 
   Future<void> _logout() async {
@@ -131,6 +215,34 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).width < 700) {
+      final user = widget.user;
+      return _MobileHomePage(
+        user: user,
+        caregivers: _featuredCaregivers,
+        onRetryCaregivers: _reloadCaregivers,
+        onLogin: _openLogin,
+        onRegister: _openRegister,
+        onFindJobs: _openJobs,
+        onFindCaregivers: _openCaregivers,
+        onOpenBlog: _openBlog,
+        onOpenFaq: _openFaq,
+        onOpenMessages: () {
+          if (user == null) {
+            _openLogin();
+          } else {
+            Navigator.of(context).pushNamed('/messages', arguments: user);
+          }
+        },
+        onOpenAccount: () {
+          if (user == null) {
+            _openLogin();
+          } else {
+            showAccountMenuForUser(context, user, onLogout: _logout);
+          }
+        },
+      );
+    }
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -141,10 +253,10 @@ class _HomePageState extends State<HomePage> {
               activeSection: _activeSection,
               onLogin: _openLogin,
               onRegister: _openRegister,
-              onFindJobs: widget.user == null ? _openLogin : _openJobs,
+              onFindJobs: _openJobs,
               onOpenFaq: _openFaq,
               onLogout: _logout,
-              onAccountAction: _showComingSoon,
+              onAccountAction: _handleAccountAction,
               onNavigate: (section) {
                 if (section == _HomeSection.caregivers) {
                   _openCaregivers();
@@ -207,6 +319,951 @@ class _HomePageState extends State<HomePage> {
 }
 
 enum _HomeSection { home, caregivers, process, blog, faq }
+
+class _MobileHomePage extends StatelessWidget {
+  const _MobileHomePage({
+    required this.user,
+    required this.caregivers,
+    required this.onRetryCaregivers,
+    required this.onLogin,
+    required this.onRegister,
+    required this.onFindJobs,
+    required this.onFindCaregivers,
+    required this.onOpenBlog,
+    required this.onOpenFaq,
+    required this.onOpenMessages,
+    required this.onOpenAccount,
+  });
+
+  final AuthenticatedUser? user;
+  final Future<List<HomeCaregiver>> caregivers;
+  final VoidCallback onRetryCaregivers;
+  final VoidCallback onLogin;
+  final VoidCallback onRegister;
+  final VoidCallback onFindJobs;
+  final VoidCallback onFindCaregivers;
+  final VoidCallback onOpenBlog;
+  final VoidCallback onOpenFaq;
+  final VoidCallback onOpenMessages;
+  final VoidCallback onOpenAccount;
+
+  @override
+  Widget build(BuildContext context) {
+    final isCaregiver = user?.hasRole('caregiver') == true;
+    final primaryAction = isCaregiver ? onFindJobs : onFindCaregivers;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7FAF8),
+      body: SafeArea(
+        bottom: false,
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 112),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _MobileHomeHeader(
+                      user: user,
+                      onLogin: onLogin,
+                      onAccount: onOpenAccount,
+                    ),
+                    const SizedBox(height: 20),
+                    _MobileHeroBanner(
+                      isCaregiver: isCaregiver,
+                      isGuest: user == null,
+                      onPressed: user == null ? onRegister : primaryAction,
+                    ),
+                    const SizedBox(height: 24),
+                    _MobileSectionHeading(
+                      eyebrow: 'CHĂM SÓC TOÀN DIỆN',
+                      title: 'Dịch vụ dành cho bạn',
+                      showAction: false,
+                      onAction: primaryAction,
+                    ),
+                    const SizedBox(height: 12),
+                    _MobileServiceGrid(
+                      onFindJobs: onFindJobs,
+                      onFindCaregivers: onFindCaregivers,
+                      onBlog: onOpenBlog,
+                      onFaq: onOpenFaq,
+                    ),
+                    const SizedBox(height: 28),
+                    _MobileSectionHeading(
+                      title: isCaregiver
+                          ? 'Công việc phù hợp'
+                          : 'Người chăm sóc nổi bật',
+                      actionLabel: 'Xem thêm',
+                      onAction: primaryAction,
+                    ),
+                    const SizedBox(height: 12),
+                    _MobileCaregiverPreview(
+                      caregivers: caregivers,
+                      onRetry: onRetryCaregivers,
+                      onOpen: onFindCaregivers,
+                      isCaregiver: isCaregiver,
+                      onFindJobs: onFindJobs,
+                    ),
+                    const SizedBox(height: 28),
+                    _MobileSectionHeading(
+                      title: 'Hoạt động tiếp theo',
+                      onAction: primaryAction,
+                    ),
+                    const SizedBox(height: 12),
+                    _MobileNextActionCard(
+                      user: user,
+                      onPrimary: user == null ? onLogin : primaryAction,
+                      onMessages: onOpenMessages,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: _MobileHomeBottomBar(onMessages: onOpenMessages),
+    );
+  }
+}
+
+class _MobileHomeHeader extends StatelessWidget {
+  const _MobileHomeHeader({
+    required this.user,
+    required this.onLogin,
+    required this.onAccount,
+  });
+
+  final AuthenticatedUser? user;
+  final VoidCallback onLogin;
+  final VoidCallback onAccount;
+
+  @override
+  Widget build(BuildContext context) {
+    final currentUser = user;
+    return SizedBox(
+      height: 48,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          const Center(child: CareNestBrand(compact: true)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: currentUser == null
+                ? Container(
+                    width: 42,
+                    height: 42,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFE3F3EC),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.notifications_none_rounded,
+                      color: CareNestColors.forest,
+                    ),
+                  )
+                : CareNestNotificationButton(user: currentUser, compact: true),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: currentUser == null
+                ? IconButton(
+                    onPressed: onLogin,
+                    tooltip: 'Đăng nhập',
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: CareNestColors.border),
+                    ),
+                    icon: const Icon(
+                      Icons.login_rounded,
+                      color: CareNestColors.forest,
+                    ),
+                  )
+                : InkWell(
+                    onTap: onAccount,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: CareNestColors.border),
+                      ),
+                      child: CircleAvatar(
+                        backgroundColor: CareNestColors.mist,
+                        backgroundImage: currentUser.avatarUrl == null
+                            ? null
+                            : NetworkImage(currentUser.avatarUrl!),
+                        child: currentUser.avatarUrl == null
+                            ? Text(
+                                currentUser.initial,
+                                style: const TextStyle(
+                                  color: CareNestColors.forest,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              )
+                            : null,
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MobileHeroBanner extends StatelessWidget {
+  const _MobileHeroBanner({
+    required this.isCaregiver,
+    required this.isGuest,
+    required this.onPressed,
+  });
+
+  final bool isCaregiver;
+  final bool isGuest;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = isGuest
+        ? 'Chăm sóc tận tâm, an tâm tại nhà'
+        : isCaregiver
+        ? 'Công việc ý nghĩa, gần bạn hơn'
+        : 'Người chăm sóc phù hợp cho gia đình';
+    final button = isGuest
+        ? 'Bắt đầu ngay'
+        : isCaregiver
+        ? 'Tìm công việc'
+        : 'Khám phá ngay';
+
+    return SizedBox(
+      height: 230,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: Stack(
+          children: [
+            Positioned.fill(child: ColoredBox(color: CareNestColors.forest)),
+            Positioned(
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: 148,
+              child: Image.network(
+                'https://images.unsplash.com/photo-1576765608866-5b51046452be?auto=format&fit=crop&w=700&q=85',
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const ColoredBox(
+                  color: Color(0xFFB7D0C3),
+                  child: Icon(
+                    Icons.elderly_rounded,
+                    size: 74,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      CareNestColors.forest,
+                      CareNestColors.forest.withValues(alpha: 0.98),
+                      CareNestColors.forest.withValues(alpha: 0.2),
+                    ],
+                    stops: const [0, 0.55, 1],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 16, 18),
+              child: SizedBox(
+                width: 205,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.verified_user_outlined,
+                            color: Colors.white,
+                            size: 14,
+                          ),
+                          SizedBox(width: 5),
+                          Text(
+                            'AN TÂM MỖI NGÀY',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        height: 1.08,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const Spacer(),
+                    FilledButton.icon(
+                      onPressed: onPressed,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFFFCB7B),
+                        foregroundColor: CareNestColors.ink,
+                        minimumSize: const Size(0, 43),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      iconAlignment: IconAlignment.end,
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                      label: Text(
+                        button,
+                        style: const TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MobileSectionHeading extends StatelessWidget {
+  const _MobileSectionHeading({
+    required this.title,
+    required this.onAction,
+    this.eyebrow,
+    this.actionLabel,
+    this.showAction = true,
+  });
+
+  final String title;
+  final String? eyebrow;
+  final String? actionLabel;
+  final bool showAction;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (eyebrow != null) ...[
+        Text(
+          eyebrow!,
+          style: const TextStyle(
+            color: CareNestColors.forest,
+            fontSize: 10,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.5,
+          ),
+        ),
+        const SizedBox(height: 5),
+      ],
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: CareNestColors.ink,
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          if (showAction)
+            TextButton(
+              onPressed: onAction,
+              child: Text(actionLabel ?? 'Xem tất cả'),
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
+class _MobileServiceGrid extends StatelessWidget {
+  const _MobileServiceGrid({
+    required this.onFindJobs,
+    required this.onFindCaregivers,
+    required this.onBlog,
+    required this.onFaq,
+  });
+
+  final VoidCallback onFindJobs;
+  final VoidCallback onFindCaregivers;
+  final VoidCallback onBlog;
+  final VoidCallback onFaq;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: _MobileServiceTile(
+          icon: Icons.person_search_outlined,
+          label: 'Tìm người\nchăm sóc',
+          color: const Color(0xFFE1F3ED),
+          iconColor: CareNestColors.forest,
+          onTap: onFindCaregivers,
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: _MobileServiceTile(
+          icon: Icons.work_outline_rounded,
+          label: 'Tìm công\nviệc',
+          color: const Color(0xFFFFE9DE),
+          iconColor: const Color(0xFFE16D43),
+          onTap: onFindJobs,
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: _MobileServiceTile(
+          icon: Icons.article_outlined,
+          label: 'Blog\nchăm sóc',
+          color: const Color(0xFFEDE8FF),
+          iconColor: const Color(0xFF7158BD),
+          onTap: onBlog,
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: _MobileServiceTile(
+          icon: Icons.help_outline_rounded,
+          label: 'Hỏi đáp',
+          color: const Color(0xFFE3F0FF),
+          iconColor: const Color(0xFF397BB9),
+          onTap: onFaq,
+        ),
+      ),
+    ],
+  );
+}
+
+class _MobileServiceTile extends StatelessWidget {
+  const _MobileServiceTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.iconColor,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final Color iconColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(20),
+    elevation: 0,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        height: 110,
+        padding: const EdgeInsets.fromLTRB(7, 12, 7, 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFEDF1EE)),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 43,
+              height: 43,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: iconColor, size: 23),
+            ),
+            const SizedBox(height: 9),
+            SizedBox(
+              height: 27,
+              child: Center(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: CareNestColors.ink,
+                    fontSize: 10.5,
+                    height: 1.25,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _MobileCaregiverPreview extends StatelessWidget {
+  const _MobileCaregiverPreview({
+    required this.caregivers,
+    required this.onRetry,
+    required this.onOpen,
+    required this.isCaregiver,
+    required this.onFindJobs,
+  });
+
+  final Future<List<HomeCaregiver>> caregivers;
+  final VoidCallback onRetry;
+  final VoidCallback onOpen;
+  final bool isCaregiver;
+  final VoidCallback onFindJobs;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isCaregiver) {
+      return _MobileInfoCard(
+        icon: Icons.location_on_outlined,
+        title: 'Khám phá yêu cầu chăm sóc gần bạn',
+        subtitle: 'Lọc công việc theo khu vực, lịch chăm sóc và mức lương.',
+        buttonLabel: 'Tìm công việc',
+        onPressed: onFindJobs,
+      );
+    }
+    return FutureBuilder<List<HomeCaregiver>>(
+      future: caregivers,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const SizedBox(
+            height: 142,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return _MobileInfoCard(
+            icon: Icons.refresh_rounded,
+            title: 'Chưa tải được danh sách',
+            subtitle: 'Kiểm tra kết nối và thử lại sau ít phút.',
+            buttonLabel: 'Thử lại',
+            onPressed: onRetry,
+          );
+        }
+        final items = snapshot.data ?? const <HomeCaregiver>[];
+        if (items.isEmpty) {
+          return _MobileInfoCard(
+            icon: Icons.person_search_outlined,
+            title: 'Tìm người chăm sóc phù hợp',
+            subtitle: 'Khám phá hồ sơ đã xác minh trong khu vực của bạn.',
+            buttonLabel: 'Khám phá',
+            onPressed: onOpen,
+          );
+        }
+        final caregiver = items.first;
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: CareNestColors.border),
+            boxShadow: [
+              BoxShadow(
+                color: CareNestColors.ink.withValues(alpha: 0.05),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(17),
+                child: SizedBox(
+                  width: 76,
+                  height: 92,
+                  child: caregiver.avatarUrl == null
+                      ? const ColoredBox(
+                          color: CareNestColors.mist,
+                          child: Icon(
+                            Icons.person_rounded,
+                            size: 42,
+                            color: CareNestColors.forest,
+                          ),
+                        )
+                      : Image.network(
+                          caregiver.avatarUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const ColoredBox(
+                            color: CareNestColors.mist,
+                            child: Icon(
+                              Icons.person_rounded,
+                              size: 42,
+                              color: CareNestColors.forest,
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            caregiver.fullName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: CareNestColors.ink,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.verified_rounded,
+                          size: 18,
+                          color: CareNestColors.forest,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      '${caregiver.experienceLabel} • ${caregiver.location}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: CareNestColors.muted,
+                        fontSize: 11.5,
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 17,
+                          color: Color(0xFFF1A93B),
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          caregiver.ratingLabel,
+                          style: const TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: onOpen,
+                          child: const Text('Xem hồ sơ'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MobileNextActionCard extends StatelessWidget {
+  const _MobileNextActionCard({
+    required this.user,
+    required this.onPrimary,
+    required this.onMessages,
+  });
+
+  final AuthenticatedUser? user;
+  final VoidCallback onPrimary;
+  final VoidCallback onMessages;
+
+  @override
+  Widget build(BuildContext context) {
+    final caregiver = user?.hasRole('caregiver') == true;
+    final title = user == null
+        ? 'Bắt đầu hành trình cùng CareNest'
+        : caregiver
+        ? 'Sẵn sàng nhận công việc mới'
+        : 'Tìm người đồng hành cho gia đình';
+    final subtitle = user == null
+        ? 'Đăng nhập để lưu hồ sơ, nhận thông báo và quản lý chăm sóc.'
+        : caregiver
+        ? 'Cập nhật hồ sơ để gia đình dễ dàng tìm thấy bạn hơn.'
+        : 'Hồ sơ xác minh rõ ràng giúp bạn lựa chọn an tâm hơn.';
+
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: CareNestColors.border),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 62,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFEBDD),
+                  borderRadius: BorderRadius.circular(17),
+                ),
+                child: const Icon(
+                  Icons.volunteer_activism_rounded,
+                  color: Color(0xFFE07142),
+                  size: 30,
+                ),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: CareNestColors.ink,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: CareNestColors.muted,
+                        fontSize: 11.5,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 13),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: onPrimary,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFE2F2EC),
+                    foregroundColor: CareNestColors.forest,
+                  ),
+                  child: const Text('Xem chi tiết'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              IconButton.filled(
+                onPressed: onMessages,
+                style: IconButton.styleFrom(
+                  backgroundColor: CareNestColors.forest,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.chat_bubble_outline_rounded),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MobileInfoCard extends StatelessWidget {
+  const _MobileInfoCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.buttonLabel,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String buttonLabel;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: CareNestColors.border),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: CareNestColors.mist,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Icon(icon, color: CareNestColors.forest),
+        ),
+        const SizedBox(width: 13),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: CareNestColors.ink,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  color: CareNestColors.muted,
+                  fontSize: 11.5,
+                ),
+              ),
+              TextButton(onPressed: onPressed, child: Text(buttonLabel)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _MobileHomeBottomBar extends StatelessWidget {
+  const _MobileHomeBottomBar({required this.onMessages});
+
+  final VoidCallback onMessages;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.fromLTRB(
+      10,
+      8,
+      10,
+      8 + MediaQuery.paddingOf(context).bottom,
+    ),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: const Border(top: BorderSide(color: CareNestColors.border)),
+      boxShadow: [
+        BoxShadow(
+          color: CareNestColors.ink.withValues(alpha: 0.08),
+          blurRadius: 18,
+          offset: const Offset(0, -6),
+        ),
+      ],
+    ),
+    child: Row(
+      children: [
+        const Expanded(
+          child: _MobileNavItem(
+            icon: Icons.home_rounded,
+            label: 'Trang chủ',
+            active: true,
+          ),
+        ),
+        Expanded(
+          child: _MobileNavItem(
+            icon: Icons.chat_bubble_outline_rounded,
+            label: 'Tin nhắn',
+            onTap: onMessages,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _MobileNavItem extends StatelessWidget {
+  const _MobileNavItem({
+    required this.icon,
+    required this.label,
+    this.active = false,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(16),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 42,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: active ? const Color(0xFFDDF1E9) : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Icon(
+              icon,
+              size: 21,
+              color: active ? CareNestColors.forest : const Color(0xFF9AACA6),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: TextStyle(
+              color: active ? CareNestColors.forest : const Color(0xFF8B9D97),
+              fontSize: 9.5,
+              fontWeight: active ? FontWeight.w900 : FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
@@ -524,12 +1581,6 @@ class _AuthenticatedHeaderActions extends StatelessWidget {
             tooltip: 'Tin nhắn',
             onPressed: () => _handle(_AccountAction.messages),
           ),
-          const SizedBox(width: 7),
-          _AccountIconButton(
-            icon: Icons.notifications_none_rounded,
-            tooltip: 'Thông báo',
-            onPressed: () => _handle(_AccountAction.notifications),
-          ),
           const SizedBox(width: 9),
         ],
         CareNestAccountTrigger(
@@ -566,117 +1617,6 @@ class _AccountIconButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _UserAvatar extends StatelessWidget {
-  const _UserAvatar({required this.user, required this.size});
-
-  final AuthenticatedUser user;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final fallback = Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [CareNestColors.forest, Color(0xFF79A981)],
-        ),
-      ),
-      child: Text(
-        user.initial,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-
-    final avatarUrl = user.avatarUrl;
-    if (avatarUrl == null) return fallback;
-    return ClipOval(
-      child: Image.network(
-        avatarUrl,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => fallback,
-      ),
-    );
-  }
-}
-
-List<PopupMenuEntry<_AccountAction>> _accountMenuItems(AuthenticatedUser user) {
-  final items = <PopupMenuEntry<_AccountAction>>[
-    _accountMenuItem(_AccountAction.profile, Icons.person_outline_rounded),
-    if (!user.isGoogleAccount)
-      _accountMenuItem(_AccountAction.changePassword, Icons.password_rounded),
-    _accountMenuItem(
-      _AccountAction.subscription,
-      Icons.workspace_premium_outlined,
-    ),
-  ];
-
-  if (user.hasRole('family')) {
-    items.addAll([
-      _accountMenuItem(_AccountAction.careRequests, Icons.assignment_outlined),
-      _accountMenuItem(_AccountAction.bookings, Icons.event_note_outlined),
-      _accountMenuItem(_AccountAction.contracts, Icons.folder_outlined),
-      _accountMenuItem(_AccountAction.reviews, Icons.star_outline_rounded),
-      _accountMenuItem(_AccountAction.favorites, Icons.favorite_border_rounded),
-    ]);
-  } else if (user.hasRole('caregiver')) {
-    items.addAll([
-      _accountMenuItem(
-        _AccountAction.applications,
-        Icons.work_history_outlined,
-      ),
-      _accountMenuItem(_AccountAction.bookings, Icons.event_note_outlined),
-      _accountMenuItem(_AccountAction.contracts, Icons.folder_outlined),
-      _accountMenuItem(
-        _AccountAction.verification,
-        Icons.verified_user_outlined,
-      ),
-    ]);
-  } else if (user.roles.isEmpty) {
-    items.add(
-      _accountMenuItem(_AccountAction.chooseRole, Icons.switch_account_rounded),
-    );
-  }
-
-  items.add(const PopupMenuDivider());
-  items.add(
-    _accountMenuItem(
-      _AccountAction.logout,
-      Icons.logout_rounded,
-      destructive: true,
-    ),
-  );
-  return items;
-}
-
-PopupMenuItem<_AccountAction> _accountMenuItem(
-  _AccountAction action,
-  IconData icon, {
-  bool destructive = false,
-}) {
-  final color = destructive ? Colors.red.shade600 : CareNestColors.ink;
-  return PopupMenuItem(
-    value: action,
-    child: Row(
-      children: [
-        Icon(icon, size: 19, color: color),
-        const SizedBox(width: 11),
-        Text(
-          _actionLabel(action),
-          style: TextStyle(color: color, fontWeight: FontWeight.w600),
-        ),
-      ],
-    ),
-  );
 }
 
 String _actionLabel(_AccountAction action) => switch (action) {
@@ -1921,6 +2861,7 @@ class _SafetySection extends StatelessWidget {
                     'https://images.unsplash.com/photo-1559234938-b60fff04894d?auto=format&fit=crop&w=1000&q=85',
                   ),
                   fit: BoxFit.cover,
+                  onError: _ignoreImageLoadError,
                 ),
               ),
               child: Align(

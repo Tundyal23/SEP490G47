@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/session_store.dart';
+import '../../../core/notifications/push_notification_service.dart';
 import '../../../shared/widgets/carenest_brand.dart';
 import 'session_gate.dart';
 import 'login_screen.dart';
@@ -37,6 +38,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         body: {'role': _role},
       );
       await SessionStore.save(Map<String, dynamic>.from(data as Map));
+      await PushNotificationService.instance.registerCurrentDevice();
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,

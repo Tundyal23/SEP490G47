@@ -13,14 +13,14 @@ public sealed class AdminInternalStaffService(
     IRefreshTokenRepository refreshTokenRepository,
     IAuditLogService auditLogService) : IAdminInternalStaffService
 {
-    private static readonly string[] InternalRoles = ["Manager", "Moderator", "CustomerSupport"];
+    private static readonly string[] InternalRoles = ["Manager", "Moderator", "FinanceStaff"];
 
     public async Task<AdminInternalStaffAccountListResponse> GetPagedAsync(AdminInternalStaffListQuery query)
     {
         query ??= new AdminInternalStaffListQuery();
         var role = NormalizeInternalRole(query.Role);
         if (!string.IsNullOrWhiteSpace(query.Role) && role == null)
-            throw new ArgumentException("Role chỉ có thể là Manager, Moderator hoặc CustomerSupport.");
+            throw new ArgumentException("Role chỉ có thể là Manager, Moderator hoặc FinanceStaff.");
         if (query.Status.HasValue && query.Status.Value is not ((int)UserStatus.Active or (int)UserStatus.Inactive))
             throw new ArgumentException("Trạng thái lọc chỉ có thể là Active hoặc Inactive.");
 
@@ -212,7 +212,7 @@ public sealed class AdminInternalStaffService(
         var newRoleName = NormalizeInternalRole(request.Role);
         if (newRoleName == null)
             return (false, StatusCodes.Status400BadRequest,
-                "Role chỉ có thể là Manager, Moderator hoặc CustomerSupport.", null);
+                "Role chỉ có thể là Manager, Moderator hoặc FinanceStaff.", null);
 
         var user = await repository.GetByIdAsync(targetUserId, InternalRoles);
         if (user == null)
@@ -291,7 +291,7 @@ public sealed class AdminInternalStaffService(
 
         role = NormalizeInternalRole(request.Role);
         return role == null
-            ? "Role chỉ có thể là Manager, Moderator hoặc CustomerSupport."
+            ? "Role chỉ có thể là Manager, Moderator hoặc FinanceStaff."
             : null;
     }
 

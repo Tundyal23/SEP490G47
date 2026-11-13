@@ -97,4 +97,11 @@ public sealed class CareTaskContractResponse
     public Guid CaregiverUserId { get; init; }
     public DateOnly StartDate { get; init; }
     public DateOnly? EndDate { get; init; }
+    public IReadOnlyList<CareTaskContractScheduleSlotResponse> ScheduleSlots { get; init; } = [];
+}
+
+public sealed class CareTaskContractScheduleSlotResponse
+{
+    public int DayOfWeek { get; init; }
+    public int TimeSlot { get; init; }
 }

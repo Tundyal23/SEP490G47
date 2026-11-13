@@ -45,81 +45,12 @@ BEGIN TRY
 
     DECLARE @Now datetime2(7) = SYSUTCDATETIME();
     DECLARE @PasswordHash nvarchar(500) = N'$2a$11$Pw5TgFQc8OYpTuoVaxGaYeZcYrlXm52on5oRzg/jy4sTI6lD/jAOK';
-    DECLARE @CustomerSupportRoleId uniqueidentifier;
-    DECLARE @CustomerSupportUserId uniqueidentifier;
     DECLARE @FamilyUserId uniqueidentifier;
     DECLARE @CaregiverUserId uniqueidentifier;
     DECLARE @ContractId uniqueidentifier;
     DECLARE @ElderProfileId uniqueidentifier;
     DECLARE @BasicPlanId uniqueidentifier;
     DECLARE @FamilyTwoUserId uniqueidentifier;
-
-    /* Ensure the final application role has both a role and a test account. */
-    IF EXISTS (SELECT 1 FROM dbo.Roles WHERE Name = N'CustomerSupport')
-        UPDATE dbo.Roles
-        SET IsDeleted = 0,
-            Description = N'Nhan vien ho tro nguoi dung CareNest.',
-            UpdatedAt = @Now
-        WHERE Name = N'CustomerSupport';
-    ELSE
-        INSERT INTO dbo.Roles (Id, Name, Description, CreatedAt, IsDeleted)
-        VALUES (NEWID(), N'CustomerSupport', N'Nhan vien ho tro nguoi dung CareNest.', @Now, 0);
-
-    SELECT @CustomerSupportRoleId = Id
-    FROM dbo.Roles
-    WHERE Name = N'CustomerSupport' AND IsDeleted = 0;
-
-    IF EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'support@carenest.local')
-        UPDATE dbo.Users
-        SET PasswordHash = @PasswordHash,
-            FirstName = N'Lan',
-            LastName = N'Ho Tro',
-            PhoneNumber = N'0900000007',
-            Status = 1,
-            EmailConfirmed = 1,
-            PhoneConfirmed = 1,
-            FailedLoginCount = 0,
-            LockedUntilUtc = NULL,
-            IsDeleted = 0,
-            UpdatedAt = @Now
-        WHERE Email = N'support@carenest.local';
-    ELSE
-        INSERT INTO dbo.Users
-        (
-            Id, Email, PasswordHash, FirstName, LastName, PhoneNumber,
-            DateOfBirth, Gender, Address, City, District, Ward,
-            Latitude, Longitude, Status, EmailConfirmed, PhoneConfirmed,
-            AuthProvider, CreatedAt, IsDeleted, FailedLoginCount
-        )
-        VALUES
-        (
-            '20000000-0000-0000-0000-000000000007',
-            N'support@carenest.local', @PasswordHash, N'Lan', N'Ho Tro', N'0900000007',
-            '1994-08-20', 2, N'Quan 3, TP HCM', N'TP HCM', N'Quan 3', N'Vo Thi Sau',
-            10.786100, 106.686700, 1, 1, 1, 0, @Now, 0, 0
-        );
-
-    SELECT @CustomerSupportUserId = Id
-    FROM dbo.Users
-    WHERE Email = N'support@carenest.local' AND IsDeleted = 0;
-
-    UPDATE dbo.UserRoles
-    SET IsDeleted = 0,
-        UpdatedAt = @Now
-    WHERE UserId = @CustomerSupportUserId
-      AND RoleId = @CustomerSupportRoleId
-      AND IsDeleted = 1;
-
-    IF NOT EXISTS
-    (
-        SELECT 1
-        FROM dbo.UserRoles
-        WHERE UserId = @CustomerSupportUserId
-          AND RoleId = @CustomerSupportRoleId
-          AND IsDeleted = 0
-    )
-        INSERT INTO dbo.UserRoles (Id, UserId, RoleId, CreatedAt, CreatedBy, IsDeleted)
-        VALUES (NEWID(), @CustomerSupportUserId, @CustomerSupportRoleId, @Now, @CustomerSupportUserId, 0);
 
     SELECT @FamilyUserId = Id
     FROM dbo.Users
@@ -148,51 +79,6 @@ BEGIN TRY
     IF @FamilyUserId IS NULL OR @FamilyTwoUserId IS NULL OR @CaregiverUserId IS NULL
        OR @ContractId IS NULL OR @ElderProfileId IS NULL OR @BasicPlanId IS NULL
         THROW 52002, 'The base seed did not create all expected demo records.', 1;
-
-    /* Customer Support queue: one in progress case and one resolved case. */
-    IF NOT EXISTS (SELECT 1 FROM dbo.CustomerSupportRequests WHERE Id = '91000000-0000-0000-0000-000000000001')
-        INSERT INTO dbo.CustomerSupportRequests
-        (
-            Id, RequesterUserId, AssignedSupportUserId, RelatedEntityId, RelatedEntityType,
-            Category, Subject, Description, Status, Resolution, ResolvedAt, ClosedAt,
-            CreatedAt, CreatedBy, IsDeleted
-        )
-        VALUES
-        (
-            '91000000-0000-0000-0000-000000000001', @FamilyUserId, @CustomerSupportUserId,
-            @ContractId, N'Contract', N'Payment', N'Can ho tro kiem tra thanh toan goi Premium',
-            N'Gia dinh da thanh toan va can xac nhan goi dich vu da duoc kich hoat.',
-            1, NULL, NULL, NULL, DATEADD(hour, -3, @Now), @FamilyUserId, 0
-        );
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.CustomerSupportRequests WHERE Id = '91000000-0000-0000-0000-000000000002')
-        INSERT INTO dbo.CustomerSupportRequests
-        (
-            Id, RequesterUserId, AssignedSupportUserId, RelatedEntityId, RelatedEntityType,
-            Category, Subject, Description, Status, Resolution, ResolvedAt, ClosedAt,
-            CreatedAt, CreatedBy, IsDeleted
-        )
-        VALUES
-        (
-            '91000000-0000-0000-0000-000000000002', @FamilyTwoUserId, @CustomerSupportUserId,
-            NULL, NULL, N'Account', N'Cap nhat so dien thoai trong ho so',
-            N'Nguoi dung can ho tro cap nhat thong tin lien lac sau khi dang ky.',
-            2, N'Da huong dan nguoi dung cap nhat trong trang ho so ca nhan.',
-            DATEADD(day, -1, @Now), NULL, DATEADD(day, -2, @Now), @FamilyTwoUserId, 0
-        );
-
-    IF NOT EXISTS (SELECT 1 FROM dbo.CustomerSupportRequestNotes WHERE CustomerSupportRequestId = '91000000-0000-0000-0000-000000000001')
-        INSERT INTO dbo.CustomerSupportRequestNotes
-        (
-            Id, CustomerSupportRequestId, AuthorUserId, Content, IsInternal,
-            CreatedAt, CreatedBy, IsDeleted
-        )
-        VALUES
-        (
-            NEWID(), '91000000-0000-0000-0000-000000000001', @CustomerSupportUserId,
-            N'Da doi chieu giao dich demo va chuyen yeu cau sang trang thai dang xu ly.',
-            1, DATEADD(hour, -2, @Now), @CustomerSupportUserId, 0
-        );
 
     /* A realistic medication and wellbeing care-task schedule for an active contract. */
     IF NOT EXISTS (SELECT 1 FROM dbo.CareTaskTemplates WHERE Id = '92000000-0000-0000-0000-000000000001')
@@ -331,7 +217,7 @@ IF EXISTS
     SELECT expected.Name
     FROM (VALUES
         (N'Manager'), (N'Admin'), (N'FinanceStaff'), (N'Moderator'),
-        (N'CustomerSupport'), (N'Family'), (N'Caregiver')
+        (N'Family'), (N'Caregiver')
     ) AS expected(Name)
     WHERE NOT EXISTS
     (

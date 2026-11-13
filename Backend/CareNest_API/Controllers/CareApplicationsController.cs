@@ -69,6 +69,26 @@ public class CareApplicationsController : ControllerBase
         });
     }
 
+    [HttpGet("care-applications/me/history")]
+    public async Task<IActionResult> GetMyApplicationHistory([FromQuery] CaregiverApplicationHistoryQuery query)
+    {
+        if (!User.IsInRole("Caregiver"))
+            return StatusCode(StatusCodes.Status403Forbidden, Fail("Chỉ người chăm sóc mới có quyền xem lịch sử ứng tuyển."));
+
+        try
+        {
+            var result = await _careApplicationService.GetMyApplicationHistoryAsync(GetCurrentUserId(), query);
+            if (result == null)
+                return BadRequest(Fail("Tài khoản chưa có hồ sơ người chăm sóc."));
+
+            return Ok(new { success = true, data = result });
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(Fail(exception.Message));
+        }
+    }
+
     [HttpPost("care-applications/{applicationId:guid}/withdraw")]
     public async Task<IActionResult> Withdraw(Guid applicationId)
     {
@@ -105,6 +125,21 @@ public class CareApplicationsController : ControllerBase
         }
 
         return Ok(new { success = true, data = result.Data });
+    }
+
+    [HttpGet("care-applications/relationship/caregivers/{caregiverUserId:guid}")]
+    public async Task<IActionResult> GetFamilyRelationship(Guid caregiverUserId)
+    {
+        if (!User.IsInRole("Family"))
+            return StatusCode(StatusCodes.Status403Forbidden, Fail("Chỉ Family mới có quyền xem trạng thái ứng tuyển."));
+
+        var relationship = await _careApplicationService.GetFamilyRelationshipAsync(
+            GetCurrentUserId(),
+            caregiverUserId);
+        if (relationship == null)
+            return BadRequest(Fail("Tài khoản chưa có hồ sơ Family."));
+
+        return Ok(new { success = true, data = relationship });
     }
 
     [HttpPost("care-applications/{applicationId:guid}/review")]

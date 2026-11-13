@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/network/api_config.dart';
 import '../../../core/network/session_store.dart';
+import '../models/caregiver_application_history_models.dart';
 import '../models/care_request_models.dart';
 
 class CareRequestService {
@@ -21,11 +22,40 @@ class CareRequestService {
     double? maxRate,
     String sortBy = 'newest',
     int page = 1,
-    int pageSize = 50,
+    int pageSize = 20,
   }) async {
     final data = await _requestData(
       'GET',
       '/caregiver/care-requests',
+      query: {
+        'search': search,
+        'city': city,
+        'district': district,
+        'careType': careType,
+        'minRate': minRate,
+        'maxRate': maxRate,
+        'sortBy': sortBy,
+        'page': page,
+        'pageSize': pageSize,
+      },
+    );
+    return CareRequestPageResult.fromJson(_asMap(data));
+  }
+
+  Future<CareRequestPageResult> discoverPublic({
+    String? search,
+    String? city,
+    String? district,
+    int? careType,
+    double? minRate,
+    double? maxRate,
+    String sortBy = 'newest',
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    final data = await _requestData(
+      'GET',
+      '/care-requests/public',
       query: {
         'search': search,
         'city': city,
@@ -59,6 +89,28 @@ class CareRequestService {
 
   Future<CareRequestActionResult> apply(String id) =>
       _requestAction('POST', '/care-requests/$id/apply');
+
+  Future<CaregiverApplicationHistoryResult> applicationHistory({
+    int page = 1,
+    int pageSize = 10,
+    int? status,
+    String? search,
+  }) async {
+    final data = await _requestData(
+      'GET',
+      '/care-applications/me/history',
+      query: {
+        'page': page,
+        'pageSize': pageSize,
+        'status': status,
+        'search': search,
+      },
+    );
+    return CaregiverApplicationHistoryResult.fromJson(_asMap(data));
+  }
+
+  Future<CareRequestActionResult> withdrawApplication(String applicationId) =>
+      _requestAction('POST', '/care-applications/$applicationId/withdraw');
 
   Future<CareRequestActionResult> report({
     required String id,

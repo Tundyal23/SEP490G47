@@ -104,12 +104,15 @@ class _AuthHeader extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final showNavigation = constraints.maxWidth >= 1080;
+          final showNavigation = constraints.maxWidth >= 1400;
           final compactActions = constraints.maxWidth < 520;
 
           return Row(
             children: [
-              const CareNestBrand(compact: true),
+              CareNestBrand(
+                compact: true,
+                showName: constraints.maxWidth >= 430,
+              ),
               if (showNavigation) ...[
                 const Spacer(),
                 const _NavigationPill(),
@@ -160,14 +163,18 @@ class _AuthHeader extends StatelessWidget {
 class _NavigationPill extends StatelessWidget {
   const _NavigationPill();
 
+  void _open(BuildContext context, String route) {
+    Navigator.of(context).pushNamedAndRemoveUntil(route, (route) => false);
+  }
+
   @override
   Widget build(BuildContext context) {
-    const items = [
-      'Trang chủ',
-      'Tìm việc chăm sóc',
-      'Tìm người chăm sóc',
-      'Blog',
-      'Hỏi đáp',
+    const items = <(String, String)>[
+      ('Trang chủ', '/'),
+      ('Tìm việc chăm sóc', '/jobs'),
+      ('Tìm người chăm sóc', '/caregivers'),
+      ('Blog', '/blog'),
+      ('Hỏi đáp', '/faq'),
     ];
 
     return Container(
@@ -189,7 +196,7 @@ class _NavigationPill extends StatelessWidget {
         children: [
           for (final item in items)
             TextButton(
-              onPressed: () {},
+              onPressed: () => _open(context, item.$2),
               style: TextButton.styleFrom(
                 foregroundColor: CareNestColors.muted,
                 padding: const EdgeInsets.symmetric(horizontal: 13),
@@ -198,7 +205,7 @@ class _NavigationPill extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              child: Text(item),
+              child: Text(item.$1),
             ),
         ],
       ),
@@ -281,9 +288,7 @@ class GoogleAuthButton extends StatelessWidget {
           foregroundColor: const Color(0xFF3C4043),
           disabledBackgroundColor: Colors.white,
           side: const BorderSide(color: Color(0xFFDADCE0)),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(4),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
           textStyle: const TextStyle(
             fontFamily: 'Roboto',
             fontSize: 14,

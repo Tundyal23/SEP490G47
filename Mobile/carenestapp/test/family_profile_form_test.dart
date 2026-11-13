@@ -135,6 +135,15 @@ Future<void> tapText(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> chooseFirstElderCareLevel(WidgetTester tester) async {
+  final level = find.byType(DropdownButtonFormField<int>).first;
+  await tester.ensureVisible(level);
+  await tester.tap(level);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Cơ bản').last);
+  await tester.pumpAndSettle();
+}
+
 Future<void> show(
   WidgetTester tester,
   Backend backend, {
@@ -233,13 +242,7 @@ void main() {
       );
       await show(tester, backend, service: service);
       await tapText(tester, 'Tiếp tục');
-      await tapText(tester, 'Thêm hồ sơ người cao tuổi sau');
-      final level = find.byType(DropdownButtonFormField<int>).first;
-      await tester.ensureVisible(level);
-      await tester.tap(level);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cơ bản').last);
-      await tester.pumpAndSettle();
+      await chooseFirstElderCareLevel(tester);
       await tapText(tester, 'Hoàn thành');
       expect(backend.elderPosts, 1);
       expect(
@@ -257,27 +260,6 @@ void main() {
       );
     },
   );
-  testWidgets('skipping an entered elder asks before omitting that draft', (
-    tester,
-  ) async {
-    final backend = Backend();
-    await show(tester, backend);
-    await tapText(tester, 'Tiếp tục');
-    await tapText(tester, 'Thêm hồ sơ người cao tuổi sau');
-    await tester.ensureVisible(field('Đặc điểm / Tình trạng sức khỏe'));
-    await tester.enterText(
-      field('Đặc điểm / Tình trạng sức khỏe'),
-      'Cần hỗ trợ đi lại',
-    );
-    await tapText(tester, 'Thêm hồ sơ người cao tuổi sau');
-    await tapText(tester, 'Hoàn thành');
-    expect(find.text('Thêm hồ sơ người cao tuổi sau?'), findsOneWidget);
-    expect(backend.requests.where((r) => r.method != 'GET'), isEmpty);
-    await tester.tap(find.text('Kiểm tra lại'));
-    await tester.pumpAndSettle();
-    await tapText(tester, 'Thêm hồ sơ người cao tuổi sau');
-    expect(find.text('Cần hỗ trợ đi lại'), findsOneWidget);
-  });
   test(
     'multipart upload can refresh credentials and rebuild the same file',
     () async {
@@ -359,19 +341,18 @@ void main() {
     expect(backend.requests.where((r) => r.method != 'GET'), isEmpty);
   });
   testWidgets(
-    'optional elders can be skipped and detailed address stays optional',
+    'elder details are required and detailed address stays optional',
     (tester) async {
       final backend = Backend();
       backend.profile['phoneNumber'] = null;
       await show(tester, backend);
       await tapText(tester, 'Tiếp tục');
-      expect(
-        find.textContaining('ít nhất một hồ sơ người cao tuổi'),
-        findsOneWidget,
-      );
-      expect(find.text('Người cao tuổi thứ 1'), findsNothing);
+      expect(find.text('Người cao tuổi thứ 1'), findsOneWidget);
       await tapText(tester, 'Hoàn thành');
-      expect(backend.elderPosts, 0);
+      expect(find.text('Vui lòng chọn mức độ chăm sóc.'), findsOneWidget);
+      await chooseFirstElderCareLevel(tester);
+      await tapText(tester, 'Hoàn thành');
+      expect(backend.elderPosts, 1);
       expect(
         backend.requests.any(
           (r) => r.url.path.endsWith('/onboarding/family/profile'),
@@ -388,7 +369,6 @@ void main() {
       final backend = Backend();
       await show(tester, backend);
       await tapText(tester, 'Tiếp tục');
-      await tapText(tester, 'Thêm hồ sơ người cao tuổi sau');
       await tester.ensureVisible(field('Số lượng người cao tuổi cần chăm sóc'));
       await tester.enterText(
         field('Số lượng người cao tuổi cần chăm sóc'),
@@ -419,7 +399,6 @@ void main() {
   ) async {
     await show(tester, Backend());
     await tapText(tester, 'Tiếp tục');
-    await tapText(tester, 'Thêm hồ sơ người cao tuổi sau');
     await tapText(tester, 'Hoàn thành');
     expect(find.text('Vui lòng chọn mức độ chăm sóc.'), findsOneWidget);
   });
@@ -460,6 +439,7 @@ void main() {
     final backend = Backend()..familyPending = Completer<http.Response>();
     await show(tester, backend);
     await tapText(tester, 'Tiếp tục');
+    await chooseFirstElderCareLevel(tester);
     await tester.ensureVisible(find.text('Hoàn thành'));
     await tester.tap(find.text('Hoàn thành'));
     await tester.pump();
@@ -494,6 +474,7 @@ void main() {
         isFalse,
       );
       await tapText(tester, 'Tiếp tục');
+      await chooseFirstElderCareLevel(tester);
       await tapText(tester, 'Hoàn thành');
       final upload = backend.requests.singleWhere(
         (r) => r.url.path.endsWith('/Profile/upload-avatar'),
@@ -543,7 +524,6 @@ void main() {
       await show(tester, Backend(), size: Size(width, 900));
       expect(tester.takeException(), isNull);
       await tapText(tester, 'Tiếp tục');
-      await tapText(tester, 'Thêm hồ sơ người cao tuổi sau');
       expect(tester.takeException(), isNull);
     });
   }
@@ -560,7 +540,6 @@ void main() {
       matchesGoldenFile('goldens/family_step_one.png'),
     );
     await tapText(tester, 'Tiếp tục');
-    await tapText(tester, 'Thêm hồ sơ người cao tuổi sau');
     await expectLater(
       find.byType(FamilyProfileForm),
       matchesGoldenFile('goldens/family_step_two.png'),

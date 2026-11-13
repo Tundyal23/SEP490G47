@@ -112,12 +112,7 @@ class _FaqPageState extends State<FaqPage> {
   }
 
   void _openJobs() {
-    final user = _user;
-    if (user == null) {
-      _openLogin();
-      return;
-    }
-    Navigator.of(context).pushReplacementNamed('/jobs', arguments: user);
+    Navigator.of(context).pushReplacementNamed('/jobs', arguments: _user);
   }
 
   void _openCaregivers() {
@@ -308,7 +303,9 @@ class _FaqHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 76,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.sizeOf(context).width < 980 ? 12 : 24,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         border: const Border(
@@ -328,15 +325,19 @@ class _FaqHeader extends StatelessWidget {
           if (!desktop) {
             return Row(
               children: [
+                IconButton(
+                  onPressed: onHome,
+                  tooltip: 'Quay lại trang chủ',
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
                 InkWell(
                   onTap: onHome,
-                  child: const CareNestBrand(compact: true),
+                  child: CareNestBrand(
+                    compact: true,
+                    showName: constraints.maxWidth >= 600,
+                  ),
                 ),
                 const Spacer(),
-                if (user != null) ...[
-                  CareNestAccountTrigger(user: user!, compact: true),
-                  const SizedBox(width: 6),
-                ],
                 PopupMenuButton<String>(
                   icon: const Icon(Icons.menu_rounded),
                   onSelected: (value) {
@@ -381,6 +382,10 @@ class _FaqHeader extends StatelessWidget {
                     ],
                   ],
                 ),
+                if (user != null) ...[
+                  const SizedBox(width: 6),
+                  CareNestAccountTrigger(user: user!, compact: true),
+                ],
               ],
             );
           }

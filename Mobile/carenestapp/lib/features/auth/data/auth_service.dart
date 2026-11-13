@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../core/network/session_store.dart';
+import '../../../core/notifications/push_notification_service.dart';
 
 import '../../../core/network/api_config.dart';
 import '../models/authenticated_user.dart';
@@ -302,9 +303,11 @@ class AuthService {
 
   Future<void> _saveSession(Map<String, dynamic> data) async {
     await SessionStore.save(data);
+    unawaited(PushNotificationService.instance.registerCurrentDevice());
   }
 
   Future<void> _clearSession() async {
+    await PushNotificationService.instance.unregisterCurrentDevice();
     await SessionStore.clear();
   }
 }

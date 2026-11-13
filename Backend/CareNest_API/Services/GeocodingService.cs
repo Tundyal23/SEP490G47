@@ -24,12 +24,12 @@ public class GeocodingService : IGeocodingService
         var queries = new[]
         {
             JoinAddress(location, district, city),
-            JoinAddress(location, null, city),
             JoinAddress(null, district, city),
             JoinAddress(null, null, city)
         }
         .Where(query => !string.IsNullOrWhiteSpace(query))
-        .Distinct(StringComparer.OrdinalIgnoreCase);
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .Take(2);
 
         foreach (var query in queries)
         {

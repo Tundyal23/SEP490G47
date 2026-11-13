@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "202363387007",
+    "project_id": "carenest-5468c",
+    "storage_bucket": "carenest-5468c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:202363387007:android:38a2dc434bd5d94fc8934a",
+        "android_client_info": {
+          "package_name": "com.example.carenestapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTvdMFJ3WpY_JIFdqx6M7mOaiySuShwcI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

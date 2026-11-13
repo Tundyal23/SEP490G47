@@ -17,7 +17,7 @@ public sealed class ModeratorVerificationController : ControllerBase
 
     [HttpGet]
     public async Task<IActionResult> GetList(
-        [FromQuery] int? status = 1,
+        [FromQuery] int? status = null,
         [FromQuery] int? requestType = null,
         [FromQuery] string? search = null,
         [FromQuery] int page = 1,

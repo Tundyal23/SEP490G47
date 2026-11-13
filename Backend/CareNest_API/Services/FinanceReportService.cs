@@ -17,6 +17,20 @@ public sealed class FinanceReportService(
         return await repository.GetSummaryAsync(query);
     }
 
+    public async Task<FinanceDashboardData> GetDashboardAsync(FinanceReportQuery query)
+    {
+        NormalizeAndValidate(query, requireFormat: false);
+        return await repository.GetDashboardAsync(query);
+    }
+
+    public async Task<FinanceTransactionPage> GetTransactionsAsync(FinanceTransactionQuery query)
+    {
+        NormalizeAndValidate(query, requireFormat: false);
+        query.Page = Math.Max(query.Page, 1);
+        query.PageSize = Math.Clamp(query.PageSize, 5, 50);
+        return await repository.GetTransactionsAsync(query);
+    }
+
     public async Task<FinanceReportFile> ExportTransactionsAsync(Guid actorUserId, FinanceReportQuery query)
     {
         NormalizeAndValidate(query, requireFormat: true);
@@ -29,6 +43,7 @@ public sealed class FinanceReportService(
             query.ToDateUtc,
             query.PlanId,
             query.PaymentProvider,
+            query.Status,
             query.Format,
             rowCount = data.Rows.Count
         });
@@ -47,6 +62,8 @@ public sealed class FinanceReportService(
             throw new ArgumentException("Khoảng thời gian báo cáo không được vượt quá 365 ngày.");
         if (query.PaymentProvider.HasValue && query.PaymentProvider.Value is < 0 or > 2)
             throw new ArgumentException("Nguồn thanh toán không hợp lệ.");
+        if (query.Status.HasValue && query.Status.Value is not (1 or 2 or 3 or 5))
+            throw new ArgumentException("Trạng thái giao dịch không hợp lệ.");
 
         if (!requireFormat)
             return;

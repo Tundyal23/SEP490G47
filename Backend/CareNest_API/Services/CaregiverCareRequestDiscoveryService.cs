@@ -1,27 +1,61 @@
+using System.Diagnostics;
 using CareNest_API.DTOs.CareRequest;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using CareNest_API.Services.Interfaces;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace CareNest_API.Services;
 
 public sealed class CaregiverCareRequestDiscoveryService(
     ICareRepository repository,
-    IFavoriteRepository favoriteRepository)
+    IFavoriteRepository favoriteRepository,
+    IMemoryCache cache,
+    ILogger<CaregiverCareRequestDiscoveryService> logger)
     : ICaregiverCareRequestDiscoveryService
 {
+    private const string FilterOptionsCacheKey = "caregiver-care-request-filter-options";
+
     public async Task<CaregiverCareRequestDiscoveryListResponse> GetListAsync(
         Guid userId,
         CaregiverCareRequestDiscoveryQuery query)
     {
+        var stopwatch = Stopwatch.StartNew();
         NormalizeAndValidate(query);
         var caregiver = await GetCaregiverAsync(userId);
         var (items, totalCount) = await repository.GetDiscoverableCareRequestsAsync(query, caregiver.Id, userId);
         var favoriteIds = await favoriteRepository.getFavoriteCareRequestIds(caregiver.Id, items.Select(item => item.Id));
 
+        logger.LogInformation(
+            "Caregiver job discovery completed in {ElapsedMilliseconds}ms. Page {Page}/{PageSize}; {ReturnedCount} items of {TotalCount}.",
+            stopwatch.ElapsedMilliseconds,
+            query.Page,
+            query.PageSize,
+            items.Count,
+            totalCount);
+
         return new CaregiverCareRequestDiscoveryListResponse
         {
             Items = items.Select(item => CaregiverCareRequestDiscoveryMapper.MapItem(item, favoriteIds.Contains(item.Id))).ToList(),
+            Page = query.Page,
+            PageSize = query.PageSize,
+            TotalCount = totalCount,
+            TotalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)query.PageSize)
+        };
+    }
+
+    public async Task<CaregiverCareRequestDiscoveryListResponse> GetPublicListAsync(
+        CaregiverCareRequestDiscoveryQuery query)
+    {
+        NormalizeAndValidate(query);
+        var (items, totalCount) = await repository.GetDiscoverableCareRequestsAsync(
+            query,
+            Guid.Empty,
+            Guid.Empty);
+
+        return new CaregiverCareRequestDiscoveryListResponse
+        {
+            Items = items.Select(item => CaregiverCareRequestDiscoveryMapper.MapItem(item, false)).ToList(),
             Page = query.Page,
             PageSize = query.PageSize,
             TotalCount = totalCount,
@@ -39,8 +73,23 @@ public sealed class CaregiverCareRequestDiscoveryService(
         return CaregiverCareRequestDiscoveryMapper.MapDetail(request, isFavorite);
     }
 
-    public Task<CaregiverCareRequestFilterOptionsResponse> GetFilterOptionsAsync() =>
-        repository.GetCaregiverCareRequestFilterOptionsAsync();
+    public async Task<CaregiverCareRequestFilterOptionsResponse> GetFilterOptionsAsync()
+    {
+        if (cache.TryGetValue(FilterOptionsCacheKey, out CaregiverCareRequestFilterOptionsResponse? cached)
+            && cached is not null)
+        {
+            logger.LogDebug("Caregiver job filter options served from cache.");
+            return cached;
+        }
+
+        var stopwatch = Stopwatch.StartNew();
+        var options = await repository.GetCaregiverCareRequestFilterOptionsAsync();
+        cache.Set(FilterOptionsCacheKey, options, TimeSpan.FromMinutes(2));
+        logger.LogInformation(
+            "Caregiver job filter options rebuilt in {ElapsedMilliseconds}ms.",
+            stopwatch.ElapsedMilliseconds);
+        return options;
+    }
 
     private async Task<CaregiverProfile> GetCaregiverAsync(Guid userId) =>
         await repository.GetCaregiverProfileForDiscoveryAsync(userId)

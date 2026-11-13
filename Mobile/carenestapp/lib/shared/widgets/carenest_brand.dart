@@ -3,10 +3,16 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 
 class CareNestBrand extends StatelessWidget {
-  const CareNestBrand({super.key, this.light = false, this.compact = false});
+  const CareNestBrand({
+    super.key,
+    this.light = false,
+    this.compact = false,
+    this.showName = true,
+  });
 
   final bool light;
   final bool compact;
+  final bool showName;
 
   @override
   Widget build(BuildContext context) {
@@ -15,8 +21,8 @@ class CareNestBrand extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const CareNestMark(),
-        const SizedBox(width: 12),
-        Column(
+        if (showName) const SizedBox(width: 12),
+        if (showName) Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [

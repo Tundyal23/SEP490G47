@@ -13,6 +13,10 @@ internal static class CaregiverCareRequestDiscoveryMapper
         return new CaregiverCareRequestDiscoveryItemResponse
         {
             Id = request.Id,
+            PosterUserId = request.FamilyProfile?.UserId,
+            PosterName = GetDisplayName(request.FamilyProfile?.User),
+            PosterAvatarUrl = request.FamilyProfile?.User?.AvatarUrl,
+            PosterDescription = request.FamilyProfile?.FamilyDescription,
             Title = request.Title,
             Description = request.Description,
             CareType = request.CareType,
@@ -66,6 +70,10 @@ internal static class CaregiverCareRequestDiscoveryMapper
         return new CaregiverCareRequestDiscoveryDetailResponse
         {
             Id = item.Id,
+            PosterUserId = item.PosterUserId,
+            PosterName = item.PosterName,
+            PosterAvatarUrl = item.PosterAvatarUrl,
+            PosterDescription = item.PosterDescription,
             Title = item.Title,
             Description = item.Description,
             CareType = item.CareType,
@@ -100,4 +108,13 @@ internal static class CaregiverCareRequestDiscoveryMapper
         (int)CareApplicationStatus.Withdrawn => "Withdrawn",
         _ => "Unknown"
     };
+
+    private static string? GetDisplayName(User? user)
+    {
+        if (user == null)
+            return null;
+
+        var name = $"{user.LastName} {user.FirstName}".Trim();
+        return string.IsNullOrWhiteSpace(name) ? null : name;
+    }
 }

@@ -6,6 +6,7 @@ import 'package:http_parser/http_parser.dart';
 
 import 'api_config.dart';
 import 'session_store.dart';
+import '../notifications/push_notification_service.dart';
 
 class ApiException implements Exception {
   const ApiException(this.message, {this.unauthorized = false});
@@ -26,6 +27,25 @@ class ApiFile {
   final String mimeType;
 }
 
+class ApiMultipart {
+  const ApiMultipart(this.file, [this.fields = const {}]);
+
+  final ApiFile file;
+  final Map<String, String> fields;
+}
+
+class ApiDownload {
+  const ApiDownload({
+    required this.bytes,
+    required this.filename,
+    required this.mimeType,
+  });
+
+  final List<int> bytes;
+  final String filename;
+  final String mimeType;
+}
+
 class ApiClient {
   ApiClient({http.Client? client}) : _client = client ?? http.Client();
   static final shared = ApiClient();
@@ -35,6 +55,7 @@ class ApiClient {
   Future<void> logout() async {
     try {
       final session = await SessionStore.read();
+      await PushNotificationService.instance.unregisterCurrentDevice();
       if (session != null) {
         await request(
           'POST',
@@ -87,6 +108,48 @@ class ApiClient {
     }
   }
 
+  Future<ApiDownload> download(String path) async {
+    try {
+      var session = await SessionStore.read();
+      if (session == null) {
+        throw const ApiException('Vui lòng đăng nhập lại.', unauthorized: true);
+      }
+      var response = await _send('GET', path, session, null);
+      if (response.statusCode == 401) {
+        final current = await SessionStore.read();
+        if (current?['accessToken'] == session['accessToken']) {
+          await (_refreshing ??= _refresh(session)
+              .whenComplete(() => _refreshing = null));
+        }
+        session = await SessionStore.read();
+        if (session == null) {
+          throw const ApiException(
+            'Phiên đăng nhập đã hết hạn.',
+            unauthorized: true,
+          );
+        }
+        response = await _send('GET', path, session, null);
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        _data(response);
+        throw const ApiException('Không thể tải tệp báo cáo.');
+      }
+
+      final disposition = response.headers['content-disposition'] ?? '';
+      final match = RegExp(r'filename="?([^";]+)"?').firstMatch(disposition);
+      return ApiDownload(
+        bytes: response.bodyBytes,
+        filename: match?.group(1) ?? 'CareNest_Finance_Report.xlsx',
+        mimeType:
+            response.headers['content-type'] ?? 'application/octet-stream',
+      );
+    } on TimeoutException {
+      throw const ApiException('Máy chủ phản hồi quá lâu. Vui lòng thử lại.');
+    } on http.ClientException {
+      throw const ApiException('Không thể kết nối tới máy chủ CareNest.');
+    }
+  }
+
   Future<http.Response> _send(
     String method,
     String path,
@@ -95,14 +158,18 @@ class ApiClient {
   ) {
     final url = Uri.parse('${ApiConfig.baseUrl}$path');
     final http.BaseRequest request;
-    if (body is ApiFile) {
+    if (body is ApiFile || body is ApiMultipart) {
+      final multipart = body is ApiMultipart
+          ? body
+          : ApiMultipart(body as ApiFile);
       request = http.MultipartRequest(method, url)
+        ..fields.addAll(multipart.fields)
         ..files.add(
           http.MultipartFile.fromBytes(
             'file',
-            body.bytes,
-            filename: body.filename,
-            contentType: MediaType.parse(body.mimeType),
+            multipart.file.bytes,
+            filename: multipart.file.filename,
+            contentType: MediaType.parse(multipart.file.mimeType),
           ),
         );
     } else {
@@ -115,7 +182,11 @@ class ApiClient {
     return _client
         .send(request)
         .then(http.Response.fromStream)
-        .timeout(const Duration(seconds: 15));
+        .timeout(
+          body is ApiFile || body is ApiMultipart
+              ? const Duration(minutes: 2)
+              : const Duration(seconds: 15),
+        );
   }
 
   Future<void> _refresh(Map<String, dynamic> session) async {
@@ -140,6 +211,7 @@ class ApiClient {
   }
 
   dynamic _data(http.Response response) {
+    if (response.statusCode == 204) return null;
     if (response.statusCode == 403) {
       throw const ApiException('Bạn không có quyền thực hiện thao tác này.');
     }
