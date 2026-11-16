@@ -18,6 +18,7 @@ import '../../contracts/presentation/create_booking_dialog.dart';
 import '../../home/presentation/screen/profile_screen.dart';
 import '../../messages/data/message_service.dart';
 import '../../messages/models/message_models.dart';
+import '../../recommendations/presentation/smart_recommendations_page.dart';
 import '../../subscription/presentation/subscription_screen.dart';
 import '../data/care_request_service.dart';
 import '../models/care_request_models.dart';
@@ -76,7 +77,7 @@ class _JobsPageState extends State<JobsPage> {
   bool get _isFamily => widget.user?.hasRole('family') ?? false;
   bool get _isCaregiver => widget.user?.hasRole('caregiver') ?? false;
 
-  void _openSmartJobSuggestions() {
+  Future<void> _openSmartJobSuggestions() async {
     if (widget.user == null) {
       _notify(
         'Vui lòng đăng nhập tài khoản Người chăm sóc để dùng Gợi ý thông minh.',
@@ -91,7 +92,18 @@ class _JobsPageState extends State<JobsPage> {
       );
       return;
     }
-    _notify('Gợi ý thông minh sẽ dựa trên hồ sơ và kỹ năng của bạn.');
+    final careRequestId = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => const SmartRecommendationsPage(forFamily: false),
+      ),
+    );
+    if (!mounted || careRequestId == null) return;
+    try {
+      final careRequest = await _service.detail(careRequestId);
+      if (mounted) await _openDetail(careRequest);
+    } on CareRequestApiException catch (error) {
+      if (mounted) _notify(error.message, error: true);
+    }
   }
 
   @override

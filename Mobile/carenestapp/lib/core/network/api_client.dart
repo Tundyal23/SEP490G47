@@ -68,13 +68,18 @@ class ApiClient {
     }
   }
 
-  Future<dynamic> request(String method, String path, {Object? body}) async {
+  Future<dynamic> request(
+    String method,
+    String path, {
+    Object? body,
+    Duration? timeout,
+  }) async {
     try {
       var session = await SessionStore.read();
       if (session == null) {
         throw const ApiException('Vui lòng đăng nhập lại.', unauthorized: true);
       }
-      var response = await _send(method, path, session, body);
+      var response = await _send(method, path, session, body, timeout);
       if (response.statusCode == 401) {
         // Another request may already have rotated the credentials.
         final current = await SessionStore.read();
@@ -89,7 +94,7 @@ class ApiClient {
             unauthorized: true,
           );
         }
-        response = await _send(method, path, session, body);
+        response = await _send(method, path, session, body, timeout);
       }
       if (response.statusCode == 401) {
         await SessionStore.clear();
@@ -114,7 +119,7 @@ class ApiClient {
       if (session == null) {
         throw const ApiException('Vui lòng đăng nhập lại.', unauthorized: true);
       }
-      var response = await _send('GET', path, session, null);
+      var response = await _send('GET', path, session, null, null);
       if (response.statusCode == 401) {
         final current = await SessionStore.read();
         if (current?['accessToken'] == session['accessToken']) {
@@ -128,7 +133,7 @@ class ApiClient {
             unauthorized: true,
           );
         }
-        response = await _send('GET', path, session, null);
+        response = await _send('GET', path, session, null, null);
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         _data(response);
@@ -155,6 +160,7 @@ class ApiClient {
     String path,
     Map<String, dynamic> session,
     Object? body,
+    Duration? timeout,
   ) {
     final url = Uri.parse('${ApiConfig.baseUrl}$path');
     final http.BaseRequest request;
@@ -183,9 +189,10 @@ class ApiClient {
         .send(request)
         .then(http.Response.fromStream)
         .timeout(
-          body is ApiFile || body is ApiMultipart
-              ? const Duration(minutes: 2)
-              : const Duration(seconds: 15),
+          timeout ??
+              (body is ApiFile || body is ApiMultipart
+                  ? const Duration(minutes: 2)
+                  : const Duration(seconds: 15)),
         );
   }
 

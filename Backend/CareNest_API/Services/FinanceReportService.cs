@@ -44,6 +44,7 @@ public sealed class FinanceReportService(
             query.PlanId,
             query.PaymentProvider,
             query.Status,
+            query.Search,
             query.Format,
             rowCount = data.Rows.Count
         });
@@ -64,6 +65,8 @@ public sealed class FinanceReportService(
             throw new ArgumentException("Nguồn thanh toán không hợp lệ.");
         if (query.Status.HasValue && query.Status.Value is not (1 or 2 or 3 or 5))
             throw new ArgumentException("Trạng thái giao dịch không hợp lệ.");
+        if (query.Search?.Length > 100)
+            throw new ArgumentException("Từ khóa tìm kiếm không được vượt quá 100 ký tự.");
 
         if (!requireFormat)
             return;

@@ -72,7 +72,7 @@ class HomeCaregiver {
 
   String get location {
     final parts = <String>[
-      if (district != null) district!,
+      ?district,
       if (city != null && city != district) city!,
     ];
     return parts.isEmpty ? 'Chưa cập nhật khu vực' : parts.join(', ');
@@ -86,8 +86,8 @@ class HomeCaregiver {
       averageRating > 0 ? averageRating.toStringAsFixed(1) : 'Mới';
 
   String? get planBadge {
-    if (searchPriority) return 'GÓI PRO';
-    if (featuredBadge) return 'GÓI PLUS';
+    if (searchPriority) return 'ƯU TIÊN';
+    if (featuredBadge) return 'NỔI BẬT';
     return null;
   }
 

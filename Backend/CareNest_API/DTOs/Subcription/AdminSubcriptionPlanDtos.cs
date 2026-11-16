@@ -8,6 +8,10 @@ public class AdminSubscriptionPlanBenefitRequest
     [Range(0, 1000)]
     public int MonthlyCareRequestLimit { get; set; }
 
+    [Display(Name = "Giới hạn yêu cầu liên hệ mỗi tháng")]
+    [Range(0, 1000)]
+    public int MonthlyContactRequestLimit { get; set; }
+
     [Display(Name = "Giới hạn ứng tuyển mỗi tháng")]
     [Range(0, 1000)]
     public int MonthlyApplicationLimit { get; set; }

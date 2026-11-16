@@ -2,17 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/carenest_brand.dart';
+import '../../../shared/widgets/carenest_notification_button.dart';
 import '../../auth/data/auth_service.dart';
+import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
 import 'admin_account_management_page.dart';
+import 'admin_audit_log_page.dart';
 import 'admin_dashboard_page.dart';
 import 'admin_master_data_management_page.dart';
 import 'admin_system_announcement_page.dart';
 
 class AdminShell extends StatefulWidget {
-  const AdminShell({super.key, required this.adminName});
+  const AdminShell({super.key, required this.user});
 
-  final String adminName;
+  final AuthenticatedUser user;
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -22,6 +25,7 @@ class _AdminShellState extends State<AdminShell> {
   final _authService = AuthService();
   bool _sidebarCollapsed = false;
   int _selectedIndex = 0;
+  String get _adminName => widget.user.displayName;
 
   Future<void> _logout() async {
     await _authService.logout();
@@ -41,7 +45,8 @@ class _AdminShellState extends State<AdminShell> {
         0 => 'Bảng điều khiển Admin',
         1 => 'Quản lý tài khoản',
         2 => 'Quản lý dữ liệu nền',
-        _ => 'Quản lý thông báo hệ thống',
+        3 => 'Quản lý thông báo hệ thống',
+        _ => 'Nhật ký quản trị',
       };
 
       void selectPage(int index) {
@@ -57,7 +62,7 @@ class _AdminShellState extends State<AdminShell> {
                 width: 284,
                 backgroundColor: Colors.transparent,
                 child: _AdminSidebar(
-                  name: widget.adminName,
+                  name: _adminName,
                   selectedIndex: _selectedIndex,
                   onSelect: selectPage,
                   onLogout: _logout,
@@ -69,7 +74,7 @@ class _AdminShellState extends State<AdminShell> {
               SizedBox(
                 width: sidebarWidth,
                 child: _AdminSidebar(
-                  name: widget.adminName,
+                  name: _adminName,
                   collapsed: _sidebarCollapsed,
                   selectedIndex: _selectedIndex,
                   onSelect: selectPage,
@@ -80,7 +85,8 @@ class _AdminShellState extends State<AdminShell> {
               child: Column(
                 children: [
                   _AdminTopBar(
-                    name: widget.adminName,
+                    name: _adminName,
+                    user: widget.user,
                     pageTitle: pageTitle,
                     onMenu: desktop
                         ? () => setState(
@@ -94,10 +100,13 @@ class _AdminShellState extends State<AdminShell> {
                         constraints.maxWidth < 600 ? 14 : 18,
                       ),
                       child: switch (_selectedIndex) {
-                        0 => const AdminDashboardPage(),
+                        0 => AdminDashboardPage(
+                          onOpenAuditLogs: () => selectPage(4),
+                        ),
                         1 => const AdminAccountManagementPage(),
                         2 => const AdminMasterDataManagementPage(),
-                        _ => const AdminSystemAnnouncementPage(),
+                        3 => const AdminSystemAnnouncementPage(),
+                        _ => const AdminAuditLogPage(),
                       },
                     ),
                   ),
@@ -195,6 +204,14 @@ class _AdminSidebar extends StatelessWidget {
                   collapsed: collapsed,
                   active: selectedIndex == 3,
                   onTap: () => onSelect(3),
+                ),
+                const SizedBox(height: 6),
+                _AdminNavItem(
+                  label: 'Nhật ký quản trị',
+                  icon: Icons.history_rounded,
+                  collapsed: collapsed,
+                  active: selectedIndex == 4,
+                  onTap: () => onSelect(4),
                 ),
               ],
             ),
@@ -319,10 +336,12 @@ class _AdminNavItem extends StatelessWidget {
 class _AdminTopBar extends StatelessWidget {
   const _AdminTopBar({
     required this.name,
+    required this.user,
     required this.pageTitle,
     required this.onMenu,
   });
   final String name;
+  final AuthenticatedUser user;
   final String pageTitle;
   final VoidCallback? onMenu;
 
@@ -367,10 +386,7 @@ class _AdminTopBar extends StatelessWidget {
             ),
           ),
           if (constraints.maxWidth >= 600) const Spacer(),
-          const Icon(
-            Icons.notifications_none_rounded,
-            color: CareNestColors.ink,
-          ),
+          CareNestNotificationButton(user: user, compact: true),
           SizedBox(width: constraints.maxWidth < 600 ? 8 : 18),
           _InitialAvatar(name: name, dark: false),
           if (constraints.maxWidth >= 600) ...[

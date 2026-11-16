@@ -891,14 +891,14 @@ namespace CareNest_API.Services;
         if (string.IsNullOrWhiteSpace(planCode))
             return null;
 
-        var planDto = await getPlanByCode(planCode);
-        if (planDto == null)
-            return null;
-
-        var plan = await _subscriptionRepo.findPlanById(planDto.Id);
+        // An existing checkout remains payable if Finance stops offering its plan.
+        var plans = await _subscriptionRepo.getAdminPlans();
+        var plan = plans.FirstOrDefault(candidate =>
+            string.Equals(mapPlan(candidate).Code, normalizeCode(planCode), StringComparison.OrdinalIgnoreCase));
         if (plan == null)
             return null;
 
+        var planDto = mapPlan(plan);
         await validatePlanOwnership(transaction.UserId, planDto.TargetRole);
         var currentSubscription = await _subscriptionRepo.findCurrentSubscription(transaction.UserId, nowUtc);
         if (currentSubscription != null)
@@ -1082,7 +1082,7 @@ namespace CareNest_API.Services;
         try {
             using var doc = JsonDocument.Parse(raw);
             var rootKeys = new HashSet<string>(["code", "targetRole", "features", "benefits"], StringComparer.OrdinalIgnoreCase);
-            var benefitKeys = new HashSet<string>(["monthlyCareRequestLimit", "monthlyApplicationLimit", "featuredBadge", "searchPriority", "listingDurationDays", "canUseRecommendation"], StringComparer.OrdinalIgnoreCase);
+            var benefitKeys = new HashSet<string>(["monthlyCareRequestLimit", "monthlyContactRequestLimit", "monthlyApplicationLimit", "featuredBadge", "searchPriority", "listingDurationDays", "canUseRecommendation"], StringComparer.OrdinalIgnoreCase);
             foreach (var property in doc.RootElement.EnumerateObject()) {
                 if (!rootKeys.Contains(property.Name)) return true;
                 if (property.Name.Equals("benefits", StringComparison.OrdinalIgnoreCase)) {
@@ -1262,6 +1262,7 @@ namespace CareNest_API.Services;
             Benefits = new SubscriptionBenefitResponse
             {
                 MonthlyCareRequestLimit = request.Benefits.MonthlyCareRequestLimit,
+                MonthlyContactRequestLimit = target == "Family" ? request.Benefits.MonthlyContactRequestLimit : 0,
                 MonthlyApplicationLimit = request.Benefits.MonthlyApplicationLimit,
                 FeaturedBadge = request.Benefits.FeaturedBadge,
                 SearchPriority = request.Benefits.SearchPriority,

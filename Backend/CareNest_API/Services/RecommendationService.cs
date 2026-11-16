@@ -34,11 +34,17 @@ public sealed class RecommendationService(
 
         var sourceEmbedding = await GetCareRequestEmbeddingAsync(careRequest, cancellationToken);
         var usesAi = false;
+        var canUseSemantic = sourceEmbedding != null;
         var recommendations = new List<RecommendedCaregiverResponse>();
 
         foreach (var candidate in candidates)
         {
-            var candidateEmbedding = await GetCaregiverEmbeddingAsync(candidate, cancellationToken);
+            float[]? candidateEmbedding = null;
+            if (canUseSemantic)
+            {
+                candidateEmbedding = await GetCaregiverEmbeddingAsync(candidate, cancellationToken);
+                canUseSemantic = candidateEmbedding != null;
+            }
             var semanticScore = GetSemanticScore(sourceEmbedding, candidateEmbedding);
             usesAi |= semanticScore.HasValue;
             var score = BuildScore(careRequest, candidate, semanticScore);
@@ -92,11 +98,17 @@ public sealed class RecommendationService(
 
         var sourceEmbedding = await GetCaregiverEmbeddingAsync(caregiver, cancellationToken);
         var usesAi = false;
+        var canUseSemantic = sourceEmbedding != null;
         var recommendations = new List<RecommendedCareRequestResponse>();
 
         foreach (var candidate in candidates)
         {
-            var candidateEmbedding = await GetCareRequestEmbeddingAsync(candidate, cancellationToken);
+            float[]? candidateEmbedding = null;
+            if (canUseSemantic)
+            {
+                candidateEmbedding = await GetCareRequestEmbeddingAsync(candidate, cancellationToken);
+                canUseSemantic = candidateEmbedding != null;
+            }
             var semanticScore = GetSemanticScore(sourceEmbedding, candidateEmbedding);
             usesAi |= semanticScore.HasValue;
             var score = BuildScore(candidate, caregiver, semanticScore);

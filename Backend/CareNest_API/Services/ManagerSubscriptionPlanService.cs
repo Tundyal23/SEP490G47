@@ -105,6 +105,10 @@ public sealed class ManagerSubscriptionPlanService : IManagerSubscriptionPlanSer
         var plan = await _repository.GetPlanForUpdateAsync(id)
             ?? throw new KeyNotFoundException("Không tìm thấy gói subscription.");
 
+        var existingMetadata = GetMetadata(plan);
+        if (existingMetadata.TargetRole != "Unknown" && normalized.TargetRole != existingMetadata.TargetRole)
+            throw new InvalidOperationException("Không thể đổi đối tượng sử dụng của gói đã tạo. Vui lòng tạo gói mới cho vai trò khác.");
+
         if (await _repository.ExistsNameAsync(normalized.Name, plan.Id))
             throw new InvalidOperationException("Tên gói dịch vụ đã tồn tại.");
 
@@ -113,7 +117,7 @@ public sealed class ManagerSubscriptionPlanService : IManagerSubscriptionPlanSer
         plan.Description = normalized.Description;
         plan.Price = normalized.Price;
         plan.DurationDays = normalized.DurationDays;
-        plan.Features = SerializeMetadata(normalized);
+        plan.Features = SerializeMetadata(normalized, existingMetadata.Code);
         plan.CanUseRecommendation = normalized.CanUseRecommendation;
         plan.IsActive = normalized.IsActive;
         plan.UpdatedAt = DateTime.UtcNow;
@@ -227,19 +231,29 @@ public sealed class ManagerSubscriptionPlanService : IManagerSubscriptionPlanSer
         if (features.Any(feature => feature.Length > 500))
             throw new InvalidOperationException("Mỗi quyền lợi không được quá 500 ký tự.");
         if (request.Benefits.MonthlyCareRequestLimit is < 0 or > 1000 ||
+            request.Benefits.MonthlyContactRequestLimit is < 0 or > 1000 ||
             request.Benefits.MonthlyApplicationLimit is < 0 or > 1000 ||
             request.Benefits.ListingDurationDays is < 0 or > 3650)
             throw new InvalidOperationException("Thông tin quyền lợi của gói không hợp lệ.");
 
+        var targetRole = NormalizeTargetRole(request.TargetRole);
         return new ManagerSubscriptionPlanUpsertRequest
         {
             Name = request.Name.Trim(),
             Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
-            TargetRole = NormalizeTargetRole(request.TargetRole),
+            TargetRole = targetRole,
             Price = request.Price,
             DurationDays = request.DurationDays,
             Features = features,
-            Benefits = request.Benefits,
+            Benefits = new ManagerSubscriptionPlanBenefitRequest
+            {
+                MonthlyCareRequestLimit = targetRole == "Family" ? request.Benefits.MonthlyCareRequestLimit : 0,
+                MonthlyContactRequestLimit = targetRole == "Family" ? request.Benefits.MonthlyContactRequestLimit : 0,
+                MonthlyApplicationLimit = targetRole == "Caregiver" ? request.Benefits.MonthlyApplicationLimit : 0,
+                ListingDurationDays = targetRole == "Family" ? request.Benefits.ListingDurationDays : 0,
+                FeaturedBadge = targetRole == "Caregiver" && request.Benefits.FeaturedBadge,
+                SearchPriority = targetRole == "Caregiver" && request.Benefits.SearchPriority
+            },
             CanUseRecommendation = request.CanUseRecommendation,
             IsActive = request.IsActive
         };
@@ -273,15 +287,16 @@ public sealed class ManagerSubscriptionPlanService : IManagerSubscriptionPlanSer
         };
     }
 
-    private static string SerializeMetadata(ManagerSubscriptionPlanUpsertRequest request) =>
+    private static string SerializeMetadata(ManagerSubscriptionPlanUpsertRequest request, string? existingCode = null) =>
         SubscriptionPlanMetadataHelper.Serialize(new SubscriptionPlanMetadata
         {
-            Code = SubscriptionPlanMetadataHelper.NormalizeCode(null, request.TargetRole, request.Name),
+            Code = SubscriptionPlanMetadataHelper.NormalizeCode(existingCode, request.TargetRole, request.Name),
             TargetRole = request.TargetRole,
             Features = request.Features,
             Benefits = new SubscriptionBenefitResponse
             {
                 MonthlyCareRequestLimit = request.Benefits.MonthlyCareRequestLimit,
+                MonthlyContactRequestLimit = request.Benefits.MonthlyContactRequestLimit,
                 MonthlyApplicationLimit = request.Benefits.MonthlyApplicationLimit,
                 FeaturedBadge = request.Benefits.FeaturedBadge,
                 SearchPriority = request.Benefits.SearchPriority,

@@ -331,7 +331,7 @@ class CareNestApp extends StatelessWidget {
           initialUser: user,
           requireUser: true,
           builder: (sessionUser) => sessionUser!.hasRole('financestaff')
-              ? FinanceShell(financeStaffName: sessionUser.displayName)
+              ? FinanceShell(user: sessionUser)
               : HomePage(user: sessionUser),
         ),
       );
@@ -343,7 +343,7 @@ class CareNestApp extends StatelessWidget {
           initialUser: user,
           requireUser: true,
           builder: (sessionUser) => sessionUser!.hasRole('admin')
-              ? AdminShell(adminName: sessionUser.displayName)
+              ? AdminShell(user: sessionUser)
               : HomePage(user: sessionUser),
         ),
       );
@@ -382,13 +382,13 @@ class _SessionEntryState extends State<_SessionEntry> {
 
         final user = snapshot.data;
         if (user?.hasRole('admin') == true) {
-          return AdminShell(adminName: user!.displayName);
+          return AdminShell(user: user!);
         }
         if (user?.hasRole('manager') == true) {
           return ManagerShell(managerName: user!.displayName);
         }
         if (user?.hasRole('financestaff') == true) {
-          return FinanceShell(financeStaffName: user!.displayName);
+          return FinanceShell(user: user!);
         }
         if (user?.hasRole('moderator') == true) {
           return ModeratorShell(user: user!, moderatorName: user.displayName);

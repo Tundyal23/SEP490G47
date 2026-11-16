@@ -42,22 +42,19 @@ class _SessionGateState extends State<SessionGate> {
           ? AuthenticatedUser.fromJson(Map<String, dynamic>.from(rawUser))
           : null;
       if (roles.contains('Admin')) {
-        return AdminShell(adminName: user?.displayName ?? 'Quản trị viên');
+        if (user == null) return const LoginScreen();
+        return AdminShell(user: user);
       }
       if (roles.contains('Manager')) {
         return ManagerShell(managerName: user?.displayName ?? 'Quản lý');
       }
       if (roles.contains('FinanceStaff')) {
-        return FinanceShell(
-          financeStaffName: user?.displayName ?? 'Nhân viên tài chính',
-        );
+        if (user == null) return const LoginScreen();
+        return FinanceShell(user: user);
       }
       if (roles.contains('Moderator')) {
         if (user == null) return const LoginScreen();
-        return ModeratorShell(
-          user: user,
-          moderatorName: user.displayName,
-        );
+        return ModeratorShell(user: user, moderatorName: user.displayName);
       }
       if (roles.length != 1 ||
           !['Family', 'Caregiver'].contains(roles.single)) {
