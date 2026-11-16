@@ -2,6 +2,7 @@
     public class SubscriptionBenefitResponse
     {
         public int MonthlyCareRequestLimit { get; set; }
+        public int MonthlyContactRequestLimit { get; set; }
         public int MonthlyApplicationLimit { get; set; }
         public bool FeaturedBadge { get; set; }
         public bool SearchPriority { get; set; }
@@ -11,6 +12,7 @@
         public static SubscriptionBenefitResponse FreeFamily => new()
         {
             MonthlyCareRequestLimit = 1,
+            MonthlyContactRequestLimit = 0,
             MonthlyApplicationLimit = 0,
             FeaturedBadge = false,
             SearchPriority = false,
@@ -21,6 +23,7 @@
         public static SubscriptionBenefitResponse FreeCaregiver => new()
         {
             MonthlyCareRequestLimit = 0,
+            MonthlyContactRequestLimit = 0,
             MonthlyApplicationLimit = 2,
             FeaturedBadge = false,
             SearchPriority = false,

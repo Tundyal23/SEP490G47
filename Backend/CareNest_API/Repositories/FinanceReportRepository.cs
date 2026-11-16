@@ -81,15 +81,6 @@ public sealed class FinanceReportRepository(CareNestDbContext db) : IFinanceRepo
     public async Task<FinanceTransactionPage> GetTransactionsAsync(FinanceTransactionQuery query)
     {
         var transactions = FilterTransactions(query);
-        if (!string.IsNullOrWhiteSpace(query.Search))
-        {
-            var search = query.Search.Trim();
-            transactions = transactions.Where(transaction =>
-                transaction.User.Email.Contains(search) ||
-                transaction.User.FirstName.Contains(search) ||
-                transaction.User.LastName.Contains(search) ||
-                (transaction.PaymentGatewayTransactionId ?? string.Empty).Contains(search));
-        }
 
         var totalCount = await transactions.CountAsync();
         var rows = await ProjectTransactions(transactions
@@ -179,6 +170,16 @@ public sealed class FinanceReportRepository(CareNestDbContext db) : IFinanceRepo
         if (query.PlanId.HasValue)
             transactions = transactions.Where(transaction => transaction.UserSubscriptions.Any(subscription =>
                 !subscription.IsDeleted && subscription.SubscriptionPlanId == query.PlanId.Value));
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var search = query.Search.Trim();
+            transactions = transactions.Where(transaction =>
+                transaction.User.Email.Contains(search) ||
+                transaction.User.FirstName.Contains(search) ||
+                transaction.User.LastName.Contains(search) ||
+                (transaction.PaymentGatewayTransactionId ?? string.Empty).Contains(search));
+        }
 
         return transactions;
     }

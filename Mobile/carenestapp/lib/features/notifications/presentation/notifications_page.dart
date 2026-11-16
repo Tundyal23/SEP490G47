@@ -272,6 +272,23 @@ class _NotificationsPageState extends State<NotificationsPage> {
       );
 
   Future<void> _openRelated(AppNotification item) async {
+    if (widget.user.hasRole('financestaff')) {
+      if (item.actionUrl?.startsWith('/finance') == true) {
+        await Navigator.of(context)
+            .pushNamed('/finance', arguments: widget.user);
+      } else if (item.actionUrl?.isNotEmpty == true) {
+        _notify('Nội dung liên quan chưa có màn hình dành cho Finance Staff.');
+      }
+      return;
+    }
+    if (widget.user.hasRole('admin')) {
+      if (item.actionUrl?.startsWith('/admin') == true) {
+        await Navigator.of(context).pushNamed('/admin', arguments: widget.user);
+      } else if (item.actionUrl?.isNotEmpty == true) {
+        _notify('Nội dung liên quan chưa có màn hình dành cho Admin.');
+      }
+      return;
+    }
     if (item.type == 23 &&
         widget.user.hasRole('family') &&
         item.relatedEntityId?.isNotEmpty == true) {

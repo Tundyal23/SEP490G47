@@ -31,6 +31,11 @@ public sealed class ContactRequestRepository(CareNestDbContext db) : IContactReq
             request.CaregiverProfileId == caregiverProfileId &&
             !request.IsDeleted);
 
+    // Deleted/cancelled rows still represent a contact request that was sent.
+    public Task<int> CountSentSinceAsync(Guid familyProfileId, DateTime startUtc) =>
+        db.ContactRequests.CountAsync(request =>
+            request.FamilyProfileId == familyProfileId && request.CreatedAt >= startUtc);
+
     public Task<ContactRequest?> GetForFamilyAsync(Guid contactRequestId, Guid familyProfileId) =>
         DetailQuery().FirstOrDefaultAsync(request =>
             request.Id == contactRequestId &&

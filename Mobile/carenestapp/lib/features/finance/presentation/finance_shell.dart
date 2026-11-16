@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/carenest_brand.dart';
+import '../../../shared/widgets/carenest_notification_button.dart';
 import '../../auth/data/auth_service.dart';
+import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
 import 'finance_dashboard_page.dart';
+import 'finance_plans_page.dart';
+import 'finance_transactions_page.dart';
 
 class FinanceShell extends StatefulWidget {
-  const FinanceShell({super.key, required this.financeStaffName});
+  const FinanceShell({super.key, required this.user});
 
-  final String financeStaffName;
+  final AuthenticatedUser user;
 
   @override
   State<FinanceShell> createState() => _FinanceShellState();
@@ -18,6 +22,7 @@ class FinanceShell extends StatefulWidget {
 class _FinanceShellState extends State<FinanceShell> {
   final _authService = AuthService();
   var _sidebarCollapsed = false;
+  var _selectedIndex = 0;
 
   Future<void> _logout() async {
     await _authService.logout();
@@ -33,9 +38,21 @@ class _FinanceShellState extends State<FinanceShell> {
     builder: (context, constraints) {
       final desktop = constraints.maxWidth >= 920;
       final sidebarWidth = _sidebarCollapsed ? 82.0 : 264.0;
+      final pageTitle = switch (_selectedIndex) {
+        0 => 'Bảng tài chính',
+        1 => 'Giao dịch & báo cáo',
+        _ => 'Gói đăng ký',
+      };
+      void selectPage(int index) {
+        setState(() => _selectedIndex = index);
+        if (!desktop) Navigator.of(context).pop();
+      }
+
       final sidebar = _FinanceSidebar(
-        name: widget.financeStaffName,
+        name: widget.user.displayName,
         collapsed: desktop && _sidebarCollapsed,
+        selectedIndex: _selectedIndex,
+        onSelect: selectPage,
         onLogout: _logout,
       );
 
@@ -55,17 +72,23 @@ class _FinanceShellState extends State<FinanceShell> {
               child: Column(
                 children: [
                   _FinanceTopBar(
-                    name: widget.financeStaffName,
+                    name: widget.user.displayName,
+                    user: widget.user,
+                    pageTitle: pageTitle,
                     onMenu: desktop
                         ? () => setState(
                             () => _sidebarCollapsed = !_sidebarCollapsed,
                           )
                         : null,
                   ),
-                  const Expanded(
+                  Expanded(
                     child: SingleChildScrollView(
-                      padding: EdgeInsets.all(18),
-                      child: FinanceDashboardPage(),
+                      padding: const EdgeInsets.all(18),
+                      child: switch (_selectedIndex) {
+                        0 => const FinanceDashboardPage(),
+                        1 => const FinanceTransactionsPage(),
+                        _ => const FinancePlansPage(),
+                      },
                     ),
                   ),
                 ],
@@ -82,11 +105,15 @@ class _FinanceSidebar extends StatelessWidget {
   const _FinanceSidebar({
     required this.name,
     required this.onLogout,
+    required this.selectedIndex,
+    required this.onSelect,
     this.collapsed = false,
   });
 
   final String name;
   final VoidCallback onLogout;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
   final bool collapsed;
 
   @override
@@ -122,44 +149,28 @@ class _FinanceSidebar extends StatelessWidget {
                       ),
                     ),
                   ),
-                Tooltip(
-                  message: collapsed ? 'Bảng tài chính' : '',
-                  child: Container(
-                    height: 48,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: collapsed ? 16 : 14,
-                    ),
-                    decoration: BoxDecoration(
-                      color: CareNestColors.forest,
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: .14),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: collapsed
-                          ? MainAxisAlignment.center
-                          : MainAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.account_balance_wallet_outlined,
-                          color: Colors.white,
-                          size: 21,
-                        ),
-                        if (!collapsed) ...[
-                          const SizedBox(width: 13),
-                          const Text(
-                            'Bảng tài chính',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                _FinanceNavItem(
+                  label: 'Bảng tài chính',
+                  icon: Icons.account_balance_wallet_outlined,
+                  active: selectedIndex == 0,
+                  collapsed: collapsed,
+                  onTap: () => onSelect(0),
+                ),
+                const SizedBox(height: 6),
+                _FinanceNavItem(
+                  label: 'Giao dịch & báo cáo',
+                  icon: Icons.receipt_long_outlined,
+                  active: selectedIndex == 1,
+                  collapsed: collapsed,
+                  onTap: () => onSelect(1),
+                ),
+                const SizedBox(height: 6),
+                _FinanceNavItem(
+                  label: 'Gói đăng ký',
+                  icon: Icons.workspace_premium_outlined,
+                  active: selectedIndex == 2,
+                  collapsed: collapsed,
+                  onTap: () => onSelect(2),
                 ),
               ],
             ),
@@ -217,10 +228,72 @@ class _FinanceSidebar extends StatelessWidget {
   );
 }
 
+class _FinanceNavItem extends StatelessWidget {
+  const _FinanceNavItem({
+    required this.label,
+    required this.icon,
+    required this.active,
+    required this.collapsed,
+    required this.onTap,
+  });
+  final String label;
+  final IconData icon;
+  final bool active;
+  final bool collapsed;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: collapsed ? label : '',
+    child: Material(
+      color: active ? CareNestColors.forest : Colors.transparent,
+      borderRadius: BorderRadius.circular(13),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: SizedBox(
+          height: 48,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: collapsed ? 16 : 14),
+            child: Row(
+              mainAxisAlignment: collapsed
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.start,
+              children: [
+                Icon(icon, color: Colors.white, size: 21),
+                if (!collapsed) ...[
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _FinanceTopBar extends StatelessWidget {
-  const _FinanceTopBar({required this.name, required this.onMenu});
+  const _FinanceTopBar({
+    required this.name,
+    required this.user,
+    required this.pageTitle,
+    required this.onMenu,
+  });
 
   final String name;
+  final AuthenticatedUser user;
+  final String pageTitle;
   final VoidCallback? onMenu;
 
   @override
@@ -252,9 +325,9 @@ class _FinanceTopBar extends StatelessWidget {
               ),
             ),
           ],
-          const Flexible(
+          Flexible(
             child: Text(
-              'Bảng tài chính',
+              pageTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -264,10 +337,7 @@ class _FinanceTopBar extends StatelessWidget {
             ),
           ),
           if (constraints.maxWidth >= 600) const Spacer(),
-          const Icon(
-            Icons.notifications_none_rounded,
-            color: CareNestColors.ink,
-          ),
+          CareNestNotificationButton(user: user, compact: true),
           SizedBox(width: constraints.maxWidth < 600 ? 8 : 18),
           _FinanceAvatar(name: name, dark: false),
           if (constraints.maxWidth >= 600) ...[

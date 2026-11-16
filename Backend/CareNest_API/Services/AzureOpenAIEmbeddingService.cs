@@ -57,6 +57,11 @@ public sealed class AzureOpenAIEmbeddingService(
             logger.LogWarning(exception, "Azure OpenAI embedding request could not be completed.");
             return null;
         }
+        catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(exception, "Azure OpenAI embedding request timed out.");
+            return null;
+        }
     }
 
     private static string NormalizeEndpoint(string endpoint)

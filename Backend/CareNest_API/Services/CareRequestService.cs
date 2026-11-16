@@ -84,7 +84,7 @@ public sealed class CareRequestService : ICareRequestService
 
         var benefits = await _subscriptionService.getBenefitsForFamilyProfile(family.Id);
         var createdThisMonth = await _careRepository.countCareRequestsInCurrentMonth(family.Id);
-        if (createdThisMonth >= benefits.MonthlyCareRequestLimit)
+        if (benefits.MonthlyCareRequestLimit > 0 && createdThisMonth >= benefits.MonthlyCareRequestLimit)
             throw new InvalidOperationException("Bạn đã đạt giới hạn số yêu cầu chăm sóc được tạo trong tháng theo gói hiện tại.");
 
         var now = DateTime.UtcNow;

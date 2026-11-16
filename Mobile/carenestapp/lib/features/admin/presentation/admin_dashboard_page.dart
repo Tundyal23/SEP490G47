@@ -7,7 +7,9 @@ import '../data/admin_dashboard_service.dart';
 import '../models/admin_dashboard_models.dart';
 
 class AdminDashboardPage extends StatefulWidget {
-  const AdminDashboardPage({super.key});
+  const AdminDashboardPage({super.key, this.onOpenAuditLogs});
+
+  final VoidCallback? onOpenAuditLogs;
 
   @override
   State<AdminDashboardPage> createState() => _AdminDashboardPageState();
@@ -133,7 +135,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             final announcements = _AnnouncementsPanel(
               data: stats.announcements,
             );
-            final audit = _AuditPanel(data: stats.audit);
+            final audit = _AuditPanel(
+              data: stats.audit,
+              onOpenAll: widget.onOpenAuditLogs,
+            );
             if (constraints.maxWidth < 940) {
               return Column(
                 children: [announcements, const SizedBox(height: 16), audit],
@@ -468,8 +473,9 @@ class _AnnouncementValue extends StatelessWidget {
 }
 
 class _AuditPanel extends StatelessWidget {
-  const _AuditPanel({required this.data});
+  const _AuditPanel({required this.data, this.onOpenAll});
   final AdminAuditOverview data;
+  final VoidCallback? onOpenAll;
 
   @override
   Widget build(BuildContext context) => ModeratorPanel(
@@ -504,6 +510,12 @@ class _AuditPanel extends StatelessWidget {
                   ),
                 ],
               ),
+              if (onOpenAll != null)
+                IconButton(
+                  tooltip: 'Xem tất cả nhật ký',
+                  onPressed: onOpenAll,
+                  icon: const Icon(Icons.arrow_forward_rounded),
+                ),
             ],
           ),
         ),

@@ -12,7 +12,8 @@ public sealed class ContactRequestService(
     IContactRequestRepository repository,
     INotificationService notificationService,
     ICommunicationService communicationService,
-    IAvatarUrlResolver avatarUrlResolver) : IContactRequestService
+    IAvatarUrlResolver avatarUrlResolver,
+    ISubscriptionService subscriptionService) : IContactRequestService
 {
     public async Task<ContactRequestResponse> CreateAsync(Guid familyUserId, CreateContactRequestRequest request)
     {
@@ -26,7 +27,6 @@ public sealed class ContactRequestService(
         if (caregiver.UserId == family.UserId)
             throw new InvalidOperationException("Không thể gửi yêu cầu liên hệ cho chính mình.");
 
-        var now = DateTime.UtcNow;
         var existing = await repository.GetActiveByPairAsync(family.Id, caregiver.Id);
         if (existing != null)
         {
@@ -35,7 +35,21 @@ public sealed class ContactRequestService(
                 throw new InvalidOperationException("Bạn đã gửi yêu cầu liên hệ đến Caregiver này và đang chờ phản hồi.");
             if (existingStatus == ContactRequestStatus.Accepted)
                 throw new InvalidOperationException("Caregiver này đã chấp nhận yêu cầu liên hệ. Bạn có thể trao đổi trong phần tin nhắn.");
+        }
 
+        var now = DateTime.UtcNow;
+        var benefits = await subscriptionService.getBenefitsForFamilyProfile(family.Id);
+        if (benefits.MonthlyContactRequestLimit > 0)
+        {
+            var startOfMonth = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+            var sentThisMonth = await repository.CountSentSinceAsync(family.Id, startOfMonth);
+            if (sentThisMonth >= benefits.MonthlyContactRequestLimit)
+                throw new InvalidOperationException(
+                    $"Bạn đã đạt giới hạn {benefits.MonthlyContactRequestLimit} lượt yêu cầu liên hệ trong tháng này. Vui lòng nâng cấp gói để gửi thêm.");
+        }
+
+        if (existing != null)
+        {
             existing.IsDeleted = true;
             existing.UpdatedAt = now;
             existing.UpdatedBy = familyUserId;

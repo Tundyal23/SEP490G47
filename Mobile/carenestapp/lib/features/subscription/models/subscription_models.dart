@@ -49,6 +49,7 @@ class BenefitDisplay {
   }) {
     const known = {
       'monthlyCareRequestLimit',
+      'monthlyContactRequestLimit',
       'monthlyApplicationLimit',
       'featuredBadge',
       'searchPriority',
@@ -59,8 +60,19 @@ class BenefitDisplay {
     final labels = <String>[];
     if (role == 'Family') {
       if (data['monthlyCareRequestLimit'] is num) {
+        final limit = data['monthlyCareRequestLimit'] as num;
         labels.add(
-          '${data['monthlyCareRequestLimit']} yêu cầu chăm sóc / tháng',
+          limit == 0
+              ? 'Không giới hạn yêu cầu chăm sóc'
+              : '$limit yêu cầu chăm sóc / tháng',
+        );
+      }
+      if (data['monthlyContactRequestLimit'] is num) {
+        final limit = data['monthlyContactRequestLimit'] as num;
+        labels.add(
+          limit == 0
+              ? 'Không giới hạn lượt yêu cầu liên hệ'
+              : '$limit lượt yêu cầu liên hệ / tháng',
         );
       }
       if (data['listingDurationDays'] is num) {

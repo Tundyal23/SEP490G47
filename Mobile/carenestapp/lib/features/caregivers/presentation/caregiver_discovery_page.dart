@@ -17,6 +17,7 @@ import '../../contact_requests/data/contact_request_service.dart';
 import '../../contracts/presentation/caregiver_contract_button.dart';
 import '../../home/presentation/screen/profile_screen.dart';
 import '../../messages/data/message_service.dart';
+import '../../recommendations/presentation/smart_recommendations_page.dart';
 import '../../subscription/presentation/subscription_screen.dart';
 import '../data/caregiver_discovery_service.dart';
 import '../models/caregiver_discovery_models.dart';
@@ -44,7 +45,6 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
   bool _loadingMore = false;
   bool _hasMore = false;
   bool _favoritesMode = false;
-  bool _smartMode = false;
   bool _mobileMapMode = false;
   bool _mapReady = false;
   bool _mapAreaFilter = false;
@@ -75,28 +75,8 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
     super.dispose();
   }
 
-  List<CaregiverDiscoveryItem> get _orderedItems {
-    final items = [..._items];
-    if (_smartMode) {
-      items.sort((left, right) {
-        final verified = (right.isVerified ? 1 : 0).compareTo(
-          left.isVerified ? 1 : 0,
-        );
-        if (verified != 0) return verified;
-        final rating = (right.averageRating ?? 0).compareTo(
-          left.averageRating ?? 0,
-        );
-        if (rating != 0) return rating;
-        return (right.yearsOfExperience ?? 0).compareTo(
-          left.yearsOfExperience ?? 0,
-        );
-      });
-    }
-    return items;
-  }
-
   List<CaregiverDiscoveryItem> get _visibleItems {
-    final items = _orderedItems;
+    final items = _items;
     if (!_mapAreaFilter || !_mapReady) return items;
     final bounds = _mapController.camera.visibleBounds;
     return items
@@ -569,7 +549,6 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
     if (!_requireFamily()) return;
     setState(() {
       _favoritesMode = !_favoritesMode;
-      _smartMode = false;
     });
     await _load();
   }
@@ -581,6 +560,32 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
       return;
     }
     Navigator.of(context).pushReplacementNamed('/jobs', arguments: user);
+  }
+
+  Future<void> _openSmartSuggestions() async {
+    if (widget.user == null) {
+      _notify(
+        'Vui lòng đăng nhập tài khoản Gia đình để dùng Gợi ý thông minh.',
+        error: true,
+      );
+      return;
+    }
+    if (!_isFamily) {
+      _notify('Gợi ý thông minh chỉ dành cho tài khoản Gia đình.', error: true);
+      return;
+    }
+    final caregiverId = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => const SmartRecommendationsPage(forFamily: true),
+      ),
+    );
+    if (!mounted || caregiverId == null) return;
+    try {
+      final caregiver = await _service.detail(caregiverId);
+      if (mounted) await _openDetail(caregiver);
+    } on CaregiverDiscoveryException catch (error) {
+      if (mounted) _notify(error.message, error: true);
+    }
   }
 
   @override
@@ -646,36 +651,14 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
         builder: (context, constraints) {
           final desktop = constraints.maxWidth >= 1050;
           final tabs = _DiscoveryTabs(
-            smartMode: _smartMode,
             showSmartSuggestion: !_isCaregiver,
             onAll: () {
               setState(() {
-                _smartMode = false;
                 _favoritesMode = false;
               });
               _load();
             },
-            onSmart: () {
-              if (widget.user == null) {
-                _notify(
-                  'Vui lòng đăng nhập tài khoản Gia đình để dùng Gợi ý thông minh.',
-                  error: true,
-                );
-                return;
-              }
-              if (!_isFamily) {
-                _notify(
-                  'Gợi ý thông minh chỉ dành cho tài khoản Gia đình.',
-                  error: true,
-                );
-                return;
-              }
-              setState(() {
-                _smartMode = true;
-                _favoritesMode = false;
-              });
-              _load();
-            },
+            onSmart: _openSmartSuggestions,
           );
           final search = TextField(
             controller: _searchController,
@@ -833,9 +816,7 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
       ),
       child: Column(
         children: [
-          if (_smartMode)
-            const _SmartSuggestionBanner()
-          else if (_mapAreaFilter)
+          if (_mapAreaFilter)
             _MapAreaBanner(
               onShowAll: () => setState(() => _mapAreaFilter = false),
             ),
@@ -848,7 +829,6 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
                       setState(() {
                         _favoritesMode = false;
                         _mapAreaFilter = false;
-                        _smartMode = false;
                       });
                       _searchController.clear();
                       _load();
@@ -901,7 +881,7 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
 
   Widget _buildMap() {
     final mobile = MediaQuery.sizeOf(context).width < 900;
-    final mappedItems = _orderedItems
+    final mappedItems = _items
         .where((item) => item.hasCoordinates)
         .toList(growable: false);
     return Stack(
@@ -1241,13 +1221,11 @@ class _NavButton extends StatelessWidget {
 
 class _DiscoveryTabs extends StatelessWidget {
   const _DiscoveryTabs({
-    required this.smartMode,
     required this.showSmartSuggestion,
     required this.onAll,
     required this.onSmart,
   });
 
-  final bool smartMode;
   final bool showSmartSuggestion;
   final VoidCallback onAll;
   final VoidCallback onSmart;
@@ -1267,14 +1245,14 @@ class _DiscoveryTabs extends StatelessWidget {
           _DiscoveryTab(
             icon: Icons.list_rounded,
             label: 'Tất cả',
-            active: !smartMode,
+            active: true,
             onTap: onAll,
           ),
           if (showSmartSuggestion)
             _DiscoveryTab(
               icon: Icons.auto_awesome_rounded,
               label: 'Gợi ý thông minh',
-              active: smartMode,
+              active: false,
               onTap: onSmart,
             ),
         ],
@@ -1525,6 +1503,12 @@ class _CaregiverCard extends StatelessWidget {
                         const _InfoChip(
                           icon: Icons.verified_rounded,
                           label: 'Đã xác minh',
+                          emphasized: true,
+                        ),
+                      if (caregiver.featuredBadge)
+                        const _InfoChip(
+                          icon: Icons.workspace_premium_rounded,
+                          label: 'Hồ sơ nổi bật',
                           emphasized: true,
                         ),
                       if (caregiver.age != null)
@@ -1893,6 +1877,14 @@ class _CaregiverDetailContent extends StatelessWidget {
                               verified: caregiver.isVerified,
                               label: caregiver.verificationStatusLabel,
                             ),
+                            if (caregiver.featuredBadge) ...[
+                              const SizedBox(height: 7),
+                              const _InfoChip(
+                                icon: Icons.workspace_premium_rounded,
+                                label: 'Hồ sơ nổi bật',
+                                emphasized: true,
+                              ),
+                            ],
                             const SizedBox(height: 9),
                             Text(
                               caregiver.fullName,
@@ -2347,40 +2339,6 @@ class _DetailSection extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           child,
-        ],
-      ),
-    );
-  }
-}
-
-class _SmartSuggestionBanner extends StatelessWidget {
-  const _SmartSuggestionBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(15, 13, 15, 0),
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE8F4ED), Color(0xFFFFF3E8)],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: CareNestColors.border),
-      ),
-      child: const Row(
-        children: [
-          Icon(Icons.auto_awesome_rounded, color: CareNestColors.forest),
-          SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              'Đang ưu tiên hồ sơ đã xác minh, có đánh giá tốt và nhiều kinh nghiệm.',
-              style: TextStyle(
-                color: CareNestColors.forestDark,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
         ],
       ),
     );

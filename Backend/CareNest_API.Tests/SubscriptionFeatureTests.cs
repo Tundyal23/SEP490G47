@@ -13,6 +13,8 @@ public class SubscriptionFeatureTests
     private sealed class Fixture
     {
         public Guid UserId = Guid.NewGuid();
+        public Guid FamilyProfileId = Guid.NewGuid();
+        public Guid CaregiverProfileId = Guid.NewGuid();
         public string Role = "Family";
         public bool Configured = true, FailGateway, NetworkFailure;
         public List<SubscriptionPlan> Plans = [];
@@ -23,7 +25,7 @@ public class SubscriptionFeatureTests
         public SubscriptionService Service;
         public SubscriptionPlan Plan(string role="Family", decimal price=123456, string code="FAMILY_CUSTOM") {
             var p = new SubscriptionPlan { Id=Guid.NewGuid(),Name="Gói thực tế",Price=price,DurationDays=17,IsActive=true,
-                Features=SubscriptionPlanMetadataHelper.Serialize(new(){Code=code,TargetRole=role,Features=["Quyền lợi từ hệ thống"],Benefits=new(){MonthlyCareRequestLimit=4,MonthlyApplicationLimit=7,ListingDurationDays=14}}) };
+                Features=SubscriptionPlanMetadataHelper.Serialize(new(){Code=code,TargetRole=role,Features=["Quyền lợi từ hệ thống"],Benefits=new(){MonthlyCareRequestLimit=4,MonthlyContactRequestLimit=3,MonthlyApplicationLimit=7,ListingDurationDays=14}}) };
             Plans.Add(p);return p;
         }
         private Task<T> Complete<T>(T value)=>Task.FromResult(value);
@@ -33,10 +35,13 @@ public class SubscriptionFeatureTests
                 "withUserLock" => ((Delegate)a![1]!).DynamicInvoke(),
                 "reserveGatewayCode" => Task.CompletedTask,
                 "getActivePlans" => Complete(Plans.Where(p=>p.IsActive&&!p.IsDeleted).ToList()),
+                "getAdminPlans" => Complete(Plans.Where(p=>!p.IsDeleted).ToList()),
                 "findPlanById" => Complete(Plans.FirstOrDefault(p=>p.Id==(Guid)a![0]!&&p.IsActive&&!p.IsDeleted)),
                 "hasFamilyProfile" => Complete(Role=="Family"), "hasCaregiverProfile"=>Complete(Role=="Caregiver"),
                 "getExpiredActiveSubscriptions"=>Complete(Subscriptions.Where(s=>s.Status==1&&s.EndDate<(DateTime)a![1]!).ToList()),
                 "findCurrentSubscription"=>Complete(Subscriptions.FirstOrDefault(s=>s.UserId==(Guid)a![0]!&&s.Status==1&&s.EndDate>=(DateTime)a![1]!)),
+                "findCurrentSubscriptionByFamilyProfile"=>Complete(!Equals(a![0],FamilyProfileId) ? null : Subscriptions.FirstOrDefault(s=>s.UserId==UserId&&s.Status==1&&s.EndDate>=(DateTime)a![1]!)),
+                "findCurrentSubscriptionByCaregiverProfile"=>Complete(!Equals(a![0],CaregiverProfileId) ? null : Subscriptions.FirstOrDefault(s=>s.UserId==UserId&&s.Status==1&&s.EndDate>=(DateTime)a![1]!)),
                 "getPendingSubscriptionTransactions"=>Complete(Transactions.Where(t=>t.UserId==(Guid)a![0]!&&t.Status is 1 or 5).ToList()),
                 "existsGatewayTransactionCode"=>Complete(Transactions.Any(t=>t.PaymentGatewayTransactionId==(string)a![0]!)),
                 "findTransactionById"=>Complete(Transactions.FirstOrDefault(t=>t.Id==(Guid)a![0]!&&t.UserId==(Guid)a![1]!)),
@@ -74,6 +79,46 @@ public class SubscriptionFeatureTests
     [Fact] public async Task WrongRoleAndInactivePlansAreRejected(){var f=new Fixture();var p=f.Plan("Caregiver");await Assert.ThrowsAsync<InvalidOperationException>(()=>f.Purchase(p));p.IsActive=false;await Assert.ThrowsAsync<KeyNotFoundException>(()=>f.Purchase(p));Assert.Empty(f.Transactions);}
     [Fact] public async Task GatewayFailurePersistsFailedTransactionWithoutActivation(){var f=new Fixture{FailGateway=true};await Assert.ThrowsAsync<InvalidOperationException>(()=>f.Purchase(f.Plan()));Assert.Equal(3,Assert.Single(f.Transactions).Status);Assert.Empty(f.Subscriptions);}
     [Fact] public async Task RepeatedCallbackActivatesOnceWithServerDuration(){var f=new Fixture();var p=f.Plan();var session=await f.Purchase(p);await f.Service.handlePayOsWebhook(f.Webhook(session));await f.Service.handlePayOsWebhook(f.Webhook(session));var sub=Assert.Single(f.Subscriptions);Assert.Equal(17,(sub.EndDate-sub.StartDate).TotalDays);Assert.Equal(2,Assert.Single(f.Transactions).Status);}
+    [Theory][InlineData("Family")][InlineData("Caregiver")]
+    public async Task ConfirmedPaymentMakesConfiguredBenefitsAvailableToOwner(string role)
+    {
+        var fixture = new Fixture { Role = role };
+        var plan = fixture.Plan(role);
+        var session = await fixture.Purchase(plan);
+        var before = role == "Family"
+            ? await fixture.Service.getBenefitsForFamilyProfile(fixture.FamilyProfileId)
+            : await fixture.Service.getBenefitsForCaregiverProfile(fixture.CaregiverProfileId);
+        Assert.Equal(role == "Family" ? 1 : 2,
+            role == "Family" ? before.MonthlyCareRequestLimit : before.MonthlyApplicationLimit);
+
+        await fixture.Service.handlePayOsWebhook(fixture.Webhook(session));
+        var after = role == "Family"
+            ? await fixture.Service.getBenefitsForFamilyProfile(fixture.FamilyProfileId)
+            : await fixture.Service.getBenefitsForCaregiverProfile(fixture.CaregiverProfileId);
+        if (role == "Family")
+        {
+            Assert.Equal(4, after.MonthlyCareRequestLimit);
+            Assert.Equal(3, after.MonthlyContactRequestLimit);
+            Assert.Equal(14, after.ListingDurationDays);
+        }
+        else
+        {
+            Assert.Equal(7, after.MonthlyApplicationLimit);
+        }
+    }
+    [Fact]
+    public async Task DisablingPlanAfterCheckoutDoesNotDiscardConfirmedPayment()
+    {
+        var fixture = new Fixture();
+        var plan = fixture.Plan();
+        var session = await fixture.Purchase(plan);
+        plan.IsActive = false;
+
+        await fixture.Service.handlePayOsWebhook(fixture.Webhook(session));
+
+        Assert.Single(fixture.Subscriptions);
+        Assert.Equal(3, (await fixture.Service.getBenefitsForFamilyProfile(fixture.FamilyProfileId)).MonthlyContactRequestLimit);
+    }
     [Fact] public async Task WrongAmountNeverActivates(){var f=new Fixture();var session=await f.Purchase(f.Plan());await f.Service.handlePayOsWebhook(f.Webhook(session,1));Assert.Empty(f.Subscriptions);Assert.Equal(3,Assert.Single(f.Transactions).Status);}
     [Fact] public async Task ExistingActiveSubscriptionBlocksPurchaseAndCancellationEndsImmediately(){var f=new Fixture();var p=f.Plan();var s=await f.Purchase(p);await f.Service.handlePayOsWebhook(f.Webhook(s));Assert.False((await f.Service.getContext(f.UserId)).CanPurchase);await Assert.ThrowsAsync<InvalidOperationException>(()=>f.Purchase(p));var cancelled=await f.Service.cancelCurrentSubscription(f.UserId);Assert.Equal(2,cancelled.Status);Assert.False(cancelled.IsActive);Assert.Equal(2,f.Transactions.Single().Status);Assert.True((await f.Service.getContext(f.UserId)).CanPurchase);}
     [Fact] public async Task MarkTransferredOnlyWaitsForAuthoritativeConfirmation(){var f=new Fixture();var s=await f.Purchase(f.Plan());var marked=await f.Service.markTransferred(f.UserId,s.TransactionId);Assert.Equal(5,marked.TransactionStatus);Assert.Empty(f.Subscriptions);}

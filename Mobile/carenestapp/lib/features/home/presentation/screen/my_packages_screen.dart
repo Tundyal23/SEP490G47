@@ -241,7 +241,10 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
     final postLimit =
         plan?['benefits']?['monthlyCareRequestLimit'] ??
         plan?['benefits']?['monthlyJobPostLimit'] ??
-        (hasActiveSub ? 'Theo gói' : '1 tin hiển thị cùng lúc');
+        (hasActiveSub ? null : 1);
+    final postLimitLabel = postLimit is num
+        ? (postLimit == 0 ? 'Không giới hạn' : '$postLimit tin/tháng')
+        : 'Theo gói';
 
     final postDuration =
         plan?['benefits']?['listingDurationDays'] != null &&
@@ -350,9 +353,7 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        postLimit.toString().contains('tin')
-                            ? postLimit.toString()
-                            : '$postLimit tin cùng lúc',
+                        postLimitLabel,
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
@@ -515,6 +516,12 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
           benefits['monthlyJobPostLimit'];
       if (careLimit is num && careLimit > 0) {
         features.add('Đăng tối đa $careLimit bài đăng/tháng');
+      }
+      final contactLimit = benefits['monthlyContactRequestLimit'];
+      if (contactLimit is num) {
+        features.add(contactLimit == 0
+            ? 'Không giới hạn lượt yêu cầu liên hệ'
+            : 'Gửi tối đa $contactLimit yêu cầu liên hệ/tháng');
       }
       final durationDays = benefits['listingDurationDays'];
       if (durationDays is num && durationDays > 0) {

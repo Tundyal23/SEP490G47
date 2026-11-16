@@ -17,6 +17,9 @@ public sealed class ManagerSubscriptionPlanBenefitRequest
     public int MonthlyCareRequestLimit { get; set; }
 
     [Range(0, 1000)]
+    public int MonthlyContactRequestLimit { get; set; }
+
+    [Range(0, 1000)]
     public int MonthlyApplicationLimit { get; set; }
 
     public bool FeaturedBadge { get; set; }
