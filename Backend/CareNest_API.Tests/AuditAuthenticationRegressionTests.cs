@@ -28,6 +28,23 @@ public class AuditAuthenticationRegressionTests
             "AUD-AUTH-01: password changed but no existing refresh sessions were revoked.");
     }
 
+    [Fact]
+    public async Task PasswordResetMustAuditSuccessWithoutRecordingPassword()
+    {
+        var fixture = new Fixture(1);
+        await fixture.Service.ResetPasswordAsync(new ResetPasswordRequest
+        {
+            Email = fixture.User.Email,
+            OtpCode = "123456",
+            NewPassword = "AuditOnly123!"
+        });
+
+        Assert.Equal("Account.PasswordResetByOtp", fixture.AuditAction);
+        Assert.Equal(fixture.User.Id, fixture.AuditActor);
+        Assert.Equal(fixture.User.Id, fixture.AuditTarget);
+        Assert.DoesNotContain("AuditOnly123!", fixture.AuditDetails ?? string.Empty);
+    }
+
     [Theory]
     [InlineData(2)] // Inactive
     [InlineData(4)] // Banned
@@ -45,6 +62,10 @@ public class AuditAuthenticationRegressionTests
     {
         public User User { get; }
         public int Revocations { get; private set; }
+        public string? AuditAction { get; private set; }
+        public Guid? AuditActor { get; private set; }
+        public Guid? AuditTarget { get; private set; }
+        public string? AuditDetails { get; private set; }
         public AuthService Service { get; }
 
         public Fixture(int status)
@@ -78,7 +99,15 @@ public class AuditAuthenticationRegressionTests
                 new PasswordValidator(settings), new ConfigurationBuilder().Build(),
                 NullLogger<AuthService>.Instance,
                 Stub<IAvatarUrlResolver>.Create((method, _) => throw new NotSupportedException(method.Name)),
-                settings, new SessionConnectionRegistry());
+                settings, new SessionConnectionRegistry(),
+                Stub<IAuditLogService>.Create((method, args) =>
+                {
+                    AuditActor = (Guid)args![0]!;
+                    AuditAction = (string)args[1]!;
+                    AuditTarget = (Guid)args[3]!;
+                    AuditDetails = System.Text.Json.JsonSerializer.Serialize(args[5]);
+                    return null;
+                }));
         }
 
         private readonly SemaphoreSlim credentialLock = new(1, 1);

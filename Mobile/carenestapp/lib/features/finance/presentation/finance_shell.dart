@@ -11,9 +11,14 @@ import 'finance_plans_page.dart';
 import 'finance_transactions_page.dart';
 
 class FinanceShell extends StatefulWidget {
-  const FinanceShell({super.key, required this.user});
+  const FinanceShell({
+    super.key,
+    required this.user,
+    this.initialPageIndex = 0,
+  });
 
   final AuthenticatedUser user;
+  final int initialPageIndex;
 
   @override
   State<FinanceShell> createState() => _FinanceShellState();
@@ -22,7 +27,7 @@ class FinanceShell extends StatefulWidget {
 class _FinanceShellState extends State<FinanceShell> {
   final _authService = AuthService();
   var _sidebarCollapsed = false;
-  var _selectedIndex = 0;
+  late var _selectedIndex = widget.initialPageIndex;
 
   Future<void> _logout() async {
     await _authService.logout();

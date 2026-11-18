@@ -615,10 +615,12 @@ namespace CareNest_API.Services;
             NotificationTypes.CareRequestReceived or
                 NotificationTypes.CareRequestApproved or
                 NotificationTypes.CareRequestRejected or
-                NotificationTypes.CareRequestPending or
                 NotificationTypes.CareRequestScheduled or
                 NotificationTypes.CareRequestCancelled when notification.RelatedEntityId.HasValue =>
                 $"/care-requests/{notification.RelatedEntityId.Value}",
+            NotificationTypes.CareRequestPending or NotificationTypes.CareReviewRequired
+                when notification.RelatedEntityId.HasValue =>
+                $"/moderator/care-requests/{notification.RelatedEntityId.Value}",
             NotificationTypes.CareApplicationReceived when notification.RelatedEntityId.HasValue =>
                 $"/care-requests/{notification.RelatedEntityId.Value}",
             NotificationTypes.CareApplicationSubmitted or
@@ -631,9 +633,11 @@ namespace CareNest_API.Services;
                 NotificationTypes.FamilyContactRequestRejected => "/contact-requests",
             NotificationTypes.BookingConfirmationRequested or
             NotificationTypes.BookingConfirmed or
-            NotificationTypes.BookingDeclined or
+            NotificationTypes.BookingDeclined when notification.RelatedEntityId.HasValue =>
+                $"/bookings/{notification.RelatedEntityId.Value}",
             NotificationTypes.CareAgreementSignatureRequested or
-            NotificationTypes.CareAgreementFullySigned => "/bookings",
+            NotificationTypes.CareAgreementFullySigned when notification.RelatedEntityId.HasValue =>
+                $"/contracts/{notification.RelatedEntityId.Value}",
             NotificationTypes.ShiftOffer or
                 NotificationTypes.ShiftAccepted or
                 NotificationTypes.ShiftDeclined or
@@ -650,6 +654,8 @@ namespace CareNest_API.Services;
             NotificationTypes.ReportSubmitted when notification.RelatedEntityId.HasValue =>
                 $"/moderator/reports/{notification.RelatedEntityId.Value}",
             NotificationTypes.ReportSubmitted => "/moderator/reports",
+            NotificationTypes.ReportEscalated when notification.RelatedEntityId.HasValue =>
+                $"/manager/reports/{notification.RelatedEntityId.Value}",
             NotificationTypes.VerificationRequestSubmitted when notification.RelatedEntityId.HasValue =>
                 $"/moderator/verification-requests/{notification.RelatedEntityId.Value}",
             NotificationTypes.VerificationRequestApproved or

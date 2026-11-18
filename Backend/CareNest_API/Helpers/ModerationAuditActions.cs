@@ -6,6 +6,7 @@ public static class ModerationAuditActions
 
     public const string CareRequestApproved = "Moderator.CareRequest.Approved";
     public const string CareRequestRejected = "Moderator.CareRequest.Rejected";
+    public const string CareRequestHidden = "Moderator.CareRequest.Hidden";
     public const string CareRequestDeactivated = "Moderator.CareRequest.Deactivated";
     public const string VerificationApproved = "Moderator.Verification.Approved";
     public const string VerificationRejected = "Moderator.Verification.Rejected";

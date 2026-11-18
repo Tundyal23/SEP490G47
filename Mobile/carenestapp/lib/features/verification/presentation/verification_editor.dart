@@ -272,9 +272,11 @@ class _VerificationEditorState extends State<VerificationEditor> {
                   child: Column(
                     children: [
                       Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: wide ? 40 : 16,
-                          vertical: wide ? 36 : 24,
+                        padding: EdgeInsets.fromLTRB(
+                          wide ? 40 : 16,
+                          wide ? 36 : 24,
+                          wide ? 40 : 16,
+                          48,
                         ),
                         child: Center(
                           child: ConstrainedBox(

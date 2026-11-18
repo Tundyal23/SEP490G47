@@ -7,7 +7,9 @@ import '../models/moderator_care_request_models.dart';
 import 'widgets/moderator_widgets.dart';
 
 class CareRequestModerationPage extends StatefulWidget {
-  const CareRequestModerationPage({super.key});
+  const CareRequestModerationPage({super.key, this.initialRequestId});
+
+  final String? initialRequestId;
 
   @override
   State<CareRequestModerationPage> createState() =>
@@ -28,6 +30,7 @@ class _CareRequestModerationPageState extends State<CareRequestModerationPage> {
   @override
   void initState() {
     super.initState();
+    _detailId = widget.initialRequestId;
     _load();
   }
 

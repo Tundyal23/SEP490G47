@@ -539,7 +539,16 @@ namespace CareNest_API.Repositories;
         await GetModeratorCareRequestsAsync(status, moderationStatus, search, page, pageSize);
 
     public async Task<CareRequest?> ModeratorViewCareDetailAsync(Guid careId) =>
-        await viewDetailRequest(careId);
+        await _db.CareRequests
+            .Where(request => request.Id == careId)
+            .Include(request => request.ElderProfile)
+            .Include(request => request.CareRequirements.Where(requirement => !requirement.IsDeleted))
+                .ThenInclude(requirement => requirement.Skill)
+            .Include(request => request.CareScheduleRequirements.Where(schedule => !schedule.IsDeleted))
+            .Include(request => request.FamilyProfile).ThenInclude(profile => profile.User)
+            .Include(request => request.ModeratedByNavigation)
+            .Include(request => request.CareApplications)
+            .FirstOrDefaultAsync();
     public async Task SaveModeratedCareRequestAsync(CareRequest care) =>
         await updateCareRequest(care);
 

@@ -1,4 +1,5 @@
 using CareNest_API.DTOs.CareApplication;
+using CareNest_API.DTOs.CareRequest;
 using CareNest_API.Enums;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
@@ -50,7 +51,12 @@ public sealed class ManagerApplicationBookingService : IManagerApplicationBookin
             Caregiver = result.Caregiver,
             Bookings = result.Bookings,
             CaregiverVerificationStatus = application.CaregiverProfile.VerificationStatus,
-            CaregiverYearsOfExperience = application.CaregiverProfile.YearsOfExperience
+            CaregiverYearsOfExperience = application.CaregiverProfile.YearsOfExperience,
+            CareRequestDetail = MapCareRequestDetail(application.CareRequest),
+            ElderCharacteristic = application.CareRequest.ElderProfile?.Characteristic,
+            ElderCareLevel = application.CareRequest.ElderProfile?.ElderCareLevel,
+            ElderSpecialNeeds = application.CareRequest.ElderProfile?.SpecialNeeds,
+            ElderNotes = application.CareRequest.ElderProfile?.Notes
         };
     }
 
@@ -213,6 +219,40 @@ public sealed class ManagerApplicationBookingService : IManagerApplicationBookin
         City = request.City,
         District = request.District,
         Location = request.Location
+    };
+
+    private static ManagerCareRequestDetailResponse MapCareRequestDetail(CareRequest request) => new()
+    {
+        Description = request.Description,
+        CareType = request.CareType,
+        RateMin = request.RateMin,
+        RateMax = request.RateMax,
+        RateType = request.RateType,
+        RateNegotiable = request.RateNegotiable,
+        NumberOfElders = request.NumberOfElders,
+        MinCaregiverAge = request.MinCaregiverAge,
+        MaxCaregiverAge = request.MaxCaregiverAge,
+        PublishedAt = request.PublishedAt,
+        ExpiresAt = request.ExpiresAt,
+        ScheduleSlots = request.CareScheduleRequirements
+            .Where(slot => !slot.IsDeleted)
+            .OrderBy(slot => slot.DayOfWeek).ThenBy(slot => slot.TimeSlot)
+            .Select(slot => new CareRequestScheduleSlotResponse
+            {
+                DayOfWeek = slot.DayOfWeek,
+                TimeSlot = slot.TimeSlot,
+                IsRequired = slot.IsRequired
+            }).ToList(),
+        Requirements = request.CareRequirements
+            .Where(requirement => !requirement.IsDeleted)
+            .OrderBy(requirement => requirement.Skill.Name)
+            .Select(requirement => new CareRequestSkillResponse
+            {
+                SkillId = requirement.SkillId,
+                SkillName = requirement.Skill.Name,
+                IsRequired = requirement.IsRequired,
+                MinProficiencyLevel = requirement.MinProficiencyLevel
+            }).ToList()
     };
 
     private static ManagerPersonResponse MapPerson(User user) => new()

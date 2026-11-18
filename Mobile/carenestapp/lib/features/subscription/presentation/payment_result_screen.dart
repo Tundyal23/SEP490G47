@@ -309,8 +309,11 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
         child: Column(
           children: [
             Padding(
-              padding: EdgeInsets.all(
+              padding: EdgeInsets.fromLTRB(
                 MediaQuery.sizeOf(context).width < 600 ? 16 : 32,
+                MediaQuery.sizeOf(context).width < 600 ? 16 : 32,
+                MediaQuery.sizeOf(context).width < 600 ? 16 : 32,
+                48,
               ),
               child: Center(
                 child: ConstrainedBox(

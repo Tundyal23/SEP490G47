@@ -535,6 +535,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Widget transactionCard(SubscriptionTransaction item) => Container(
+    key: ValueKey('subscription-transaction-${item.id}'),
+    width: double.infinity,
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(

@@ -78,6 +78,7 @@ class ModeratorReportDetail {
     required this.id,
     required this.reporterName,
     required this.reporterEmail,
+    required this.reportedEntityId,
     required this.reportedEntityType,
     required this.reason,
     required this.status,
@@ -93,6 +94,7 @@ class ModeratorReportDetail {
     this.actionTaken,
     this.offenderName,
     this.offenderEmail,
+    this.offenderStatus,
     this.reportedMessageContent,
     this.careRequestTitle,
     this.escalationReason,
@@ -106,6 +108,7 @@ class ModeratorReportDetail {
   final String id;
   final String reporterName;
   final String reporterEmail;
+  final String reportedEntityId;
   final String reportedEntityType;
   final String reason;
   final int status;
@@ -121,6 +124,7 @@ class ModeratorReportDetail {
   final String? actionTaken;
   final String? offenderName;
   final String? offenderEmail;
+  final int? offenderStatus;
   final String? reportedMessageContent;
   final String? careRequestTitle;
   final String? escalationReason;
@@ -135,6 +139,7 @@ class ModeratorReportDetail {
         id: json['id']?.toString() ?? '',
         reporterName: json['reporterName']?.toString() ?? '',
         reporterEmail: json['reporterEmail']?.toString() ?? '',
+        reportedEntityId: json['reportedEntityId']?.toString() ?? '',
         reportedEntityType: json['reportedEntityType']?.toString() ?? '',
         reason: json['reason']?.toString() ?? '',
         status: _asInt(json['status']),
@@ -153,6 +158,9 @@ class ModeratorReportDetail {
         actionTaken: _textOrNull(json['actionTaken']),
         offenderName: _textOrNull(json['offenderName']),
         offenderEmail: _textOrNull(json['offenderEmail']),
+        offenderStatus: json['offenderStatus'] == null
+            ? null
+            : _asInt(json['offenderStatus']),
         reportedMessageContent: _textOrNull(json['reportedMessageContent']),
         careRequestTitle: _textOrNull(json['careRequestTitle']),
         escalationReason: _textOrNull(json['escalationReason']),

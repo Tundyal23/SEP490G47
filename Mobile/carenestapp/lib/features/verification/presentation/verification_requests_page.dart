@@ -16,9 +16,11 @@ class VerificationRequestsScreen extends StatefulWidget {
     super.key,
     required this.user,
     this.service,
+    this.initialRequestId,
   });
   final AuthenticatedUser user;
   final VerificationService? service;
+  final String? initialRequestId;
 
   @override
   State<VerificationRequestsScreen> createState() =>
@@ -36,6 +38,11 @@ class _VerificationRequestsScreenState
   void initState() {
     super.initState();
     reload();
+    if (widget.initialRequestId?.isNotEmpty == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) open(request: {'id': widget.initialRequestId});
+      });
+    }
   }
 
   void reload() {
@@ -76,9 +83,11 @@ class _VerificationRequestsScreenState
             child: Column(
               children: [
                 Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 16 : 40,
-                    vertical: compact ? 24 : (condensed ? 16 : 40),
+                  padding: EdgeInsets.fromLTRB(
+                    compact ? 16 : 40,
+                    compact ? 24 : (condensed ? 16 : 40),
+                    compact ? 16 : 40,
+                    48,
                   ),
                   child: Center(
                     child: ConstrainedBox(

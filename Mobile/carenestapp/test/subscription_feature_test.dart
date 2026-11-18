@@ -100,6 +100,7 @@ class Backend {
   int paymentStatus = 1;
   bool activated = false;
   Completer<http.Response>? pendingPurchase;
+  List<Map<String, dynamic>>? historyItems;
   final writes = <http.Request>[];
   final reads = <String>[];
   late final service = SubscriptionService(
@@ -150,7 +151,7 @@ class Backend {
               ? response('Không tải được lịch sử', code: 503)
               : response({
                   'items': r.url.queryParameters['page'] == '2'
-                      ? [transaction()]
+                      ? (historyItems ?? [transaction()])
                       : [],
                   'page': int.parse(r.url.queryParameters['page']!),
                   'hasMore': r.url.queryParameters['page'] == '1',
@@ -383,6 +384,24 @@ void main() {
       expect(b.reads.any((r) => r.contains('page=2')), true);
     },
   );
+  testWidgets('payment history cards share the available width', (t) async {
+    final short = transaction()..['id'] = 'short';
+    final long = transaction()
+      ..['id'] = 'long'
+      ..['planName'] = 'Gói đăng ký dài hơn cho người chăm sóc';
+    final b = Backend()..historyItems = [short, long];
+    await show(t, b);
+    await tap(t, 'Trang sau');
+
+    final first = t.getSize(
+      find.byKey(const ValueKey('subscription-transaction-short')),
+    );
+    final second = t.getSize(
+      find.byKey(const ValueKey('subscription-transaction-long')),
+    );
+    expect(first.width, second.width);
+    expect(first.width, greaterThan(800));
+  });
   testWidgets('history failure is separate from confirmed current plan', (
     t,
   ) async {

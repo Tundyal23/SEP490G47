@@ -98,6 +98,7 @@ public class ReportDetailDto
     public Guid? OffenderUserId { get; set; }
     public string? OffenderName { get; set; }
     public string? OffenderEmail { get; set; }
+    public int? OffenderStatus { get; set; }
     public Guid? ConversationId { get; set; }
     public string? ReportedMessageContent { get; set; }
     public string? CareRequestTitle { get; set; }

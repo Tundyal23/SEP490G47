@@ -22,6 +22,7 @@ namespace CareNest_API.Services;
         private readonly IAvatarUrlResolver _avatarUrlResolver;
         private readonly ISystemConfigurationProvider _configurationProvider;
         private readonly SessionConnectionRegistry _sessionConnections;
+        private readonly IAuditLogService _audit;
 
         public AuthService(
             IUserRepository userRepo,
@@ -34,7 +35,8 @@ namespace CareNest_API.Services;
             ILogger<AuthService> logger,
             IAvatarUrlResolver avatarUrlResolver,
             ISystemConfigurationProvider configurationProvider,
-            SessionConnectionRegistry sessionConnections)
+            SessionConnectionRegistry sessionConnections,
+            IAuditLogService audit)
         {
             _userRepo = userRepo;
             _tokenRepo = tokenRepo;
@@ -47,6 +49,7 @@ namespace CareNest_API.Services;
             _avatarUrlResolver = avatarUrlResolver;
             _configurationProvider = configurationProvider;
             _sessionConnections = sessionConnections;
+            _audit = audit;
         }
 
         public async Task RegisterAsync(RegisterRequest request)
@@ -105,7 +108,7 @@ namespace CareNest_API.Services;
         public async Task<(LoginResponse? Response, bool IsPending)> LoginAsync(LoginRequest request)
         {
             var user = await _userRepo.FindByEmailAsync(request.Email);
-            if (user == null || user.AuthProvider == (int)AuthProvider.Google)
+            if (user == null || string.IsNullOrEmpty(user.PasswordHash))
                 throw new UnauthorizedAccessException("Email hoặc mật khẩu không đúng.");
 
             // Commit failed-login counters too; throw authentication failures after the transaction.
@@ -124,7 +127,7 @@ namespace CareNest_API.Services;
         private async Task<(LoginResponse? Response, bool IsPending)> LoginCoreAsync(User user, LoginRequest request)
         {
             if (!string.Equals(user.Email, request.Email, StringComparison.OrdinalIgnoreCase) ||
-                user.AuthProvider == (int)AuthProvider.Google || user.IsDeleted)
+                string.IsNullOrEmpty(user.PasswordHash) || user.IsDeleted)
                 throw new UnauthorizedAccessException("Email hoặc mật khẩu không đúng.");
 
             var nowUtc = DateTime.UtcNow;
@@ -238,7 +241,7 @@ namespace CareNest_API.Services;
             ValidatePasswordOrThrow(request.NewPassword);
             var connections = await _userRepo.WithCredentialLockAsync(userId, async user =>
             {
-                if (user.AuthProvider == (int)AuthProvider.Google)
+                if (string.IsNullOrEmpty(user.PasswordHash))
                     throw new InvalidOperationException("Tài khoản Google không sử dụng mật khẩu.");
                 if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
                     throw new UnauthorizedAccessException("Mật khẩu hiện tại không đúng.");
@@ -258,7 +261,7 @@ namespace CareNest_API.Services;
             if (user == null)
                 return (false, "Email chưa được đăng ký.");
 
-            if (user.AuthProvider == (int)AuthProvider.Google)
+            if (string.IsNullOrEmpty(user.PasswordHash))
                 return (false, "Tài khoản này đăng nhập bằng Google. Vui lòng đăng nhập bằng Google.");
 
             try
@@ -286,11 +289,13 @@ namespace CareNest_API.Services;
             {
                 if (!string.Equals(locked.Email, request.Email, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Người dùng không tồn tại.");
-                if (locked.AuthProvider == (int)AuthProvider.Google)
+                if (string.IsNullOrEmpty(locked.PasswordHash))
                     throw new InvalidOperationException("Tài khoản Google không sử dụng mật khẩu.");
                 var otp = await _otp.ValidateAsync(request.Email, request.OtpCode, OtpPurpose.ForgotPassword);
                 // A rejected code must still commit its failed-attempt counter.
                 if (otp == null) return (Success: false, Connections: (IReadOnlyList<SessionConnectionRegistry.Connection>)[]);
+                _audit.Record(locked.Id, "Account.PasswordResetByOtp", "User", locked.Id,
+                    newValue: new { method = "ForgotPasswordOtp", sessionsRevoked = true });
                 await UpdatePasswordAsync(locked, BCrypt.Net.BCrypt.HashPassword(request.NewPassword));
                 return (Success: true, Connections: _sessionConnections.Capture(locked.Id));
             });

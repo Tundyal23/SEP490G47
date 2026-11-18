@@ -8,6 +8,43 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('message shortcut opens messages for the signed-in user', (
+    tester,
+  ) async {
+    const user = AuthenticatedUser(
+      id: 'caregiver-1',
+      email: 'caregiver@example.test',
+      firstName: 'Caregiver',
+      lastName: 'Test',
+      roles: {'caregiver'},
+    );
+    Object? routeArguments;
+    await tester.pumpWidget(
+      MaterialApp(
+        onGenerateRoute: (settings) {
+          if (settings.name != '/messages') return null;
+          routeArguments = settings.arguments;
+          return MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('Messages opened')),
+          );
+        },
+        home: const Scaffold(
+          body: CareNestAccountTrigger(
+            user: user,
+            showMessages: true,
+            showNotifications: false,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Tin nhắn'));
+    await tester.pumpAndSettle();
+
+    expect(routeArguments, same(user));
+    expect(find.text('Messages opened'), findsOneWidget);
+  });
+
   testWidgets('mobile header keeps both shortcuts without overflowing', (
     tester,
   ) async {

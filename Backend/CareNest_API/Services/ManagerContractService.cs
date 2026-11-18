@@ -1,4 +1,5 @@
 using CareNest_API.DTOs.Contract;
+using CareNest_API.DTOs.Booking;
 using CareNest_API.Enums;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
@@ -63,7 +64,18 @@ public sealed class ManagerContractService : IManagerContractService
             Caregiver = result.Caregiver,
             CareRequest = result.CareRequest,
             ContractContent = contract.ContractContent,
-            PdfUrl = contract.PdfUrl
+            PdfUrl = contract.PdfUrl,
+            ScheduleSlots = contract.ContractScheduleSlots
+                .Where(slot => !slot.IsDeleted)
+                .OrderBy(slot => slot.DayOfWeek)
+                .ThenBy(slot => slot.TimeSlot)
+                .Select(slot => new ContractScheduleSlotResponse
+                {
+                    Id = slot.Id,
+                    DayOfWeek = slot.DayOfWeek,
+                    TimeSlot = slot.TimeSlot
+                })
+                .ToList()
         };
     }
 

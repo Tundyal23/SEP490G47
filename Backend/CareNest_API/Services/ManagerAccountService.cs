@@ -8,6 +8,7 @@ using CareNest_API.Helpers;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using CareNest_API.Services.Interfaces;
+using CareNest_API.Validations;
 using Microsoft.EntityFrameworkCore;
 
 namespace CareNest_API.Services;
@@ -15,7 +16,9 @@ namespace CareNest_API.Services;
 public sealed class ManagerAccountService(
     CareNestDbContext db,
     IRefreshTokenRepository refreshTokens,
-    IAuditLogService audit) : IManagerAccountService
+    IAuditLogService audit,
+    PasswordValidator passwordValidator,
+    SessionConnectionRegistry sessionConnections) : IManagerAccountService
 {
     public async Task<ManagerAccountPage> GetPageAsync(ManagerAccountListQuery query)
     {
@@ -206,6 +209,31 @@ public sealed class ManagerAccountService(
         await db.SaveChangesAsync();
         await tx.CommitAsync();
         return Map(user);
+    }
+
+    public async Task ResetPasswordAsync(Guid actorId, Guid userId, ManagerResetPasswordRequest request)
+    {
+        if (request == null) throw new ArgumentException("Thiếu thông tin đặt lại mật khẩu.");
+        ValidateReason(request.Reason);
+        var (valid, errors) = passwordValidator.Validate(request.NewPassword);
+        if (!valid) throw new ArgumentException(string.Join(" ", errors));
+
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var user = await FindAsync(userId) ?? throw new KeyNotFoundException("Không tìm thấy tài khoản.");
+        if (user.IsDeleted) throw new InvalidOperationException("Cần khôi phục tài khoản đã xóa trước khi đặt lại mật khẩu.");
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+        user.FailedLoginCount = 0;
+        user.LockedUntilUtc = null;
+        user.UpdatedAt = DateTime.UtcNow;
+        user.UpdatedBy = actorId;
+        await refreshTokens.RevokeAllForUserAsync(userId);
+        var isAdmin = await db.Users.AnyAsync(actor => actor.Id == actorId && !actor.IsDeleted &&
+            actor.UserRoles.Any(link => !link.IsDeleted && !link.Role.IsDeleted && link.Role.Name == SystemRoles.Admin));
+        audit.Record(actorId, isAdmin ? "Admin.Account.PasswordReset" : "Manager.Account.PasswordReset", "User", userId,
+            newValue: new { reason = request.Reason.Trim(), credential = "password", sessionsRevoked = true });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        sessionConnections.Abort(sessionConnections.Capture(userId));
     }
 
     public async Task DeactivateAsync(Guid actorId, Guid userId)

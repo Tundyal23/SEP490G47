@@ -333,7 +333,8 @@ public sealed class PasswordSecurityTests
                     return Task.CompletedTask;
                 }),
                 new PasswordValidator(settings), Config, NullLogger<AuthService>.Instance,
-                Stub<IAvatarUrlResolver>.Create((_, _) => null), settings, Connections);
+                Stub<IAvatarUrlResolver>.Create((_, _) => null), settings, Connections,
+                Stub<IAuditLogService>.Create((_, _) => null));
         }
 
         public Task Reset(string password = NewPassword, string code = "123456") => Service.ResetPasswordAsync(new()

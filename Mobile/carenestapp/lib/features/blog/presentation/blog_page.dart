@@ -397,7 +397,11 @@ class _BlogHeader extends StatelessWidget {
     return Container(
       height: 76,
       padding: EdgeInsets.symmetric(
-        horizontal: MediaQuery.sizeOf(context).width < 980 ? 12 : 24,
+        horizontal: MediaQuery.sizeOf(context).width < 360
+            ? 6
+            : MediaQuery.sizeOf(context).width < 980
+            ? 12
+            : 24,
       ),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -470,7 +474,11 @@ class _BlogHeader extends StatelessWidget {
                     tooltip: 'Đăng nhập',
                   )
                 else
-                  CareNestAccountTrigger(user: user!, compact: true),
+                  CareNestAccountTrigger(
+                    user: user!,
+                    compact: true,
+                    showMessages: true,
+                  ),
               ],
             );
           }
@@ -541,7 +549,7 @@ class _BlogHeader extends StatelessWidget {
                           ),
                         ],
                       )
-                    : CareNestAccountTrigger(user: user!),
+                    : CareNestAccountTrigger(user: user!, showMessages: true),
               ),
             ],
           );
@@ -1255,7 +1263,7 @@ class _BlogArticle extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 48),
           const CareNestSiteFooter(),
         ],
       ),

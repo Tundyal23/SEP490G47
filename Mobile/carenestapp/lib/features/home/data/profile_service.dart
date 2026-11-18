@@ -55,15 +55,20 @@ class ProfileService {
     }
   }
 
-  /// Lấy hồ sơ công khai của một người dùng. Dùng khi Family xem hồ sơ Caregiver.
+  /// Lấy hồ sơ công khai với quyền của người xem hiện tại (nếu đã đăng nhập).
   Future<Map<String, dynamic>?> getPublicProfile(String userId) async {
     if (userId.trim().isEmpty) return null;
 
     try {
+      final token = await _getToken();
       final response = await _client
           .get(
             Uri.parse('${ApiConfig.baseUrl}/Profile/public/$userId'),
-            headers: const {'Content-Type': 'application/json'},
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null && token.isNotEmpty)
+                'Authorization': 'Bearer $token',
+            },
           )
           .timeout(const Duration(seconds: 15));
 

@@ -29,10 +29,14 @@ class ModeratorShell extends StatefulWidget {
     super.key,
     required this.user,
     this.moderatorName = 'Kiểm duyệt viên',
+    this.initialSection = ModeratorSection.dashboard,
+    this.initialEntityId,
   });
 
   final AuthenticatedUser user;
   final String moderatorName;
+  final ModeratorSection initialSection;
+  final String? initialEntityId;
 
   @override
   State<ModeratorShell> createState() => _ModeratorShellState();
@@ -40,7 +44,8 @@ class ModeratorShell extends StatefulWidget {
 
 class _ModeratorShellState extends State<ModeratorShell> {
   final _authService = AuthService();
-  ModeratorSection _section = ModeratorSection.dashboard;
+  late ModeratorSection _section = widget.initialSection;
+  late String? _initialEntityId = widget.initialEntityId;
   bool _sidebarCollapsed = false;
 
   String get _pageTitle => switch (_section) {
@@ -62,17 +67,25 @@ class _ModeratorShellState extends State<ModeratorShell> {
       onOpenCategories: () => _select(ModeratorSection.blogCategories),
       onOpenFaqs: () => _select(ModeratorSection.faqs),
     ),
-    ModeratorSection.careRequests => const CareRequestModerationPage(),
-    ModeratorSection.verifications =>
-      const CaregiverVerificationManagementPage(),
-    ModeratorSection.reports => const ReportManagementPage(),
+    ModeratorSection.careRequests => CareRequestModerationPage(
+      initialRequestId: _initialEntityId,
+    ),
+    ModeratorSection.verifications => CaregiverVerificationManagementPage(
+      initialRequestId: _initialEntityId,
+    ),
+    ModeratorSection.reports => ReportManagementPage(
+      initialReportId: _initialEntityId,
+    ),
     ModeratorSection.blogs => const BlogManagementPage(),
     ModeratorSection.blogCategories => const BlogCategoryManagementPage(),
     ModeratorSection.faqs => const FaqManagementPage(),
   };
 
   void _select(ModeratorSection section, {bool closeDrawer = false}) {
-    setState(() => _section = section);
+    setState(() {
+      _section = section;
+      _initialEntityId = null;
+    });
     if (closeDrawer) Navigator.pop(context);
   }
 

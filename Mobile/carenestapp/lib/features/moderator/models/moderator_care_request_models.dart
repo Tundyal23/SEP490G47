@@ -10,6 +10,7 @@ class ModeratorCareRequest {
     required this.rateNegotiable,
     required this.status,
     required this.moderationStatus,
+    required this.isDeleted,
     required this.createdAt,
     required this.applicationCount,
     required this.requirements,
@@ -50,6 +51,7 @@ class ModeratorCareRequest {
   final int? maxCaregiverAge;
   final int status;
   final int moderationStatus;
+  final bool isDeleted;
   final String? moderationNote;
   final String? moderatedByName;
   final DateTime? moderatedAt;
@@ -90,6 +92,7 @@ class ModeratorCareRequest {
         maxCaregiverAge: _nullableInt(json['maxCaregiverAge']),
         status: _asInt(json['status']),
         moderationStatus: _asInt(json['moderationStatus']),
+        isDeleted: json['isDeleted'] == true,
         moderationNote: _textOrNull(json['moderationNote']),
         moderatedByName: _textOrNull(json['moderatedByName']),
         moderatedAt: _nullableDate(json['moderatedAt']),

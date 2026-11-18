@@ -113,6 +113,16 @@ class _JobsPageState extends State<JobsPage> {
       _viewMode = 'history';
     }
     _load();
+    if (_isCaregiver && widget.initialCareRequestId?.isNotEmpty == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        try {
+          final request = await _service.detail(widget.initialCareRequestId!);
+          if (mounted) await _openDetail(request);
+        } on CareRequestApiException catch (error) {
+          if (mounted) _notify(error.message, error: true);
+        }
+      });
+    }
   }
 
   @override
@@ -1382,7 +1392,11 @@ class _JobsHeader extends StatelessWidget {
     return Container(
       height: 76,
       padding: EdgeInsets.symmetric(
-        horizontal: MediaQuery.sizeOf(context).width < 600 ? 12 : 24,
+        horizontal: MediaQuery.sizeOf(context).width < 360
+            ? 6
+            : MediaQuery.sizeOf(context).width < 600
+            ? 12
+            : 24,
       ),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -1531,7 +1545,11 @@ class _JobsAccountControl extends StatelessWidget {
   Widget build(BuildContext context) {
     final activeUser = user;
     if (activeUser != null) {
-      return CareNestAccountTrigger(user: activeUser, compact: compact);
+      return CareNestAccountTrigger(
+        user: activeUser,
+        compact: compact,
+        showMessages: true,
+      );
     }
     if (compact) {
       return IconButton(

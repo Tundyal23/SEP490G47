@@ -620,6 +620,7 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
                         height: constraints.maxHeight,
                         child: _buildWorkspace(),
                       ),
+                      const SizedBox(height: 48),
                       const CareNestSiteFooter(),
                     ],
                   ),
@@ -1048,7 +1049,13 @@ class _CaregiverPageHeader extends StatelessWidget {
     final mobile = MediaQuery.sizeOf(context).width < 980;
     return Container(
       height: 76,
-      padding: EdgeInsets.symmetric(horizontal: mobile ? 12 : 24),
+      padding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.sizeOf(context).width < 360
+            ? 6
+            : mobile
+            ? 12
+            : 24,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         border: const Border(bottom: BorderSide(color: CareNestColors.border)),
@@ -1125,6 +1132,7 @@ class _CaregiverPageHeader extends StatelessWidget {
                   CareNestAccountTrigger(
                     user: user!,
                     compact: constraints.maxWidth < 520,
+                    showMessages: true,
                   ),
               ],
             );
@@ -1179,7 +1187,12 @@ class _CaregiverPageHeader extends StatelessWidget {
                       )
                     : Row(
                         mainAxisSize: MainAxisSize.min,
-                        children: [CareNestAccountTrigger(user: user!)],
+                        children: [
+                          CareNestAccountTrigger(
+                            user: user!,
+                            showMessages: true,
+                          ),
+                        ],
                       ),
               ),
             ],

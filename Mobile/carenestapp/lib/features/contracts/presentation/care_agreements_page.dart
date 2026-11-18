@@ -10,10 +10,16 @@ import '../data/care_agreement_service.dart';
 import '../models/care_agreement_models.dart';
 
 class CareAgreementsPage extends StatefulWidget {
-  const CareAgreementsPage({super.key, required this.user, this.service});
+  const CareAgreementsPage({
+    super.key,
+    required this.user,
+    this.service,
+    this.initialBookingId,
+  });
 
   final AuthenticatedUser user;
   final CareAgreementService? service;
+  final String? initialBookingId;
 
   @override
   State<CareAgreementsPage> createState() => _CareAgreementsPageState();
@@ -27,6 +33,7 @@ class _CareAgreementsPageState extends State<CareAgreementsPage> {
   int? _status;
   String? _error;
   var _loading = true;
+  bool _initialBookingOpened = false;
 
   bool get _isFamily => widget.user.hasRole('family');
 
@@ -54,12 +61,59 @@ class _CareAgreementsPageState extends State<CareAgreementsPage> {
         search: _searchController.text,
         page: page,
       );
-      if (mounted) setState(() => _result = result);
+      if (!mounted) return;
+      setState(() => _result = result);
+      if (!_initialBookingOpened && widget.initialBookingId != null) {
+        _initialBookingOpened = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openInitialBooking(result);
+        });
+      }
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _openInitialBooking(CareAgreementPageResult firstPage) async {
+    final bookingId = widget.initialBookingId;
+    if (bookingId == null) return;
+    var items = firstPage.items;
+    if (!items.any((item) => item.bookingId == bookingId)) {
+      try {
+        var page = 1;
+        var totalPages = 1;
+        do {
+          final result = await _service.list(
+            isFamily: _isFamily,
+            page: page,
+            pageSize: 100,
+          );
+          items = result.items;
+          totalPages = result.totalPages;
+          if (items.any((item) => item.bookingId == bookingId)) break;
+          page++;
+        } while (page <= totalPages && mounted);
+      } on ApiException catch (error) {
+        if (mounted) _showLinkError(error.message);
+        return;
+      }
+    }
+    if (!mounted) return;
+    for (final item in items) {
+      if (item.bookingId == bookingId) {
+        await _openDetail(item);
+        return;
+      }
+    }
+    _showLinkError('Không tìm thấy hợp đồng của lịch chăm sóc này.');
+  }
+
+  void _showLinkError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: CareNestColors.danger),
+    );
   }
 
   Future<void> _openDetail(CareAgreementSummary item) async {

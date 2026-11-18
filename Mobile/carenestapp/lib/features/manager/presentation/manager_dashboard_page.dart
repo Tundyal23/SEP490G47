@@ -7,7 +7,8 @@ import '../data/manager_dashboard_service.dart';
 import '../models/manager_dashboard_models.dart';
 
 class ManagerDashboardPage extends StatefulWidget {
-  const ManagerDashboardPage({super.key});
+  const ManagerDashboardPage({super.key, this.onOpenPage});
+  final ValueChanged<int>? onOpenPage;
 
   @override
   State<ManagerDashboardPage> createState() => _ManagerDashboardPageState();
@@ -88,18 +89,21 @@ class _ManagerDashboardPageState extends State<ManagerDashboardPage> {
               label: 'Đơn ứng tuyển chờ xử lý',
               value: operations.pendingApplications,
               color: const Color(0xFF3577A5),
+              onTap: widget.onOpenPage == null ? null : () => widget.onOpenPage!(9),
             ),
             _MetricCard(
               icon: Icons.event_available_outlined,
               label: 'Lịch chăm sóc sắp tới',
               value: operations.upcomingBookings,
               color: CareNestColors.forest,
+              onTap: widget.onOpenPage == null ? null : () => widget.onOpenPage!(10),
             ),
             _MetricCard(
               icon: Icons.flag_outlined,
               label: 'Báo cáo cần quyết định',
               value: stats.seriousReports.pendingManagerDecisions,
               color: CareNestColors.danger,
+              onTap: widget.onOpenPage == null ? null : () => widget.onOpenPage!(12),
             ),
           ],
         ),
@@ -214,14 +218,16 @@ class _MetricCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
+    this.onTap,
   });
   final IconData icon;
   final String label;
   final int value;
   final Color color;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => ModeratorPanel(
+  Widget build(BuildContext context) => InkWell(onTap: onTap, child: ModeratorPanel(
     padding: const EdgeInsets.all(16),
     child: Row(
       children: [
@@ -260,7 +266,7 @@ class _MetricCard extends StatelessWidget {
         ),
       ],
     ),
-  );
+  ));
 }
 
 class _CareRequestPanel extends StatelessWidget {

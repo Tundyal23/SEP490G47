@@ -79,6 +79,7 @@ public sealed class ManagerContractRepository : IManagerContractRepository
 
     public Task<Contract?> GetContractByIdAsync(Guid contractId) =>
         IncludeContractGraph(BuildContractQuery().Where(contract => contract.Id == contractId))
+            .Include(contract => contract.ContractScheduleSlots.Where(slot => !slot.IsDeleted))
             .AsSplitQuery()
             .FirstOrDefaultAsync();
 

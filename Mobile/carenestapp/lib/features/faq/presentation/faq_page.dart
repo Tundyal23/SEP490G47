@@ -304,7 +304,11 @@ class _FaqHeader extends StatelessWidget {
     return Container(
       height: 76,
       padding: EdgeInsets.symmetric(
-        horizontal: MediaQuery.sizeOf(context).width < 980 ? 12 : 24,
+        horizontal: MediaQuery.sizeOf(context).width < 360
+            ? 6
+            : MediaQuery.sizeOf(context).width < 980
+            ? 12
+            : 24,
       ),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -384,7 +388,11 @@ class _FaqHeader extends StatelessWidget {
                 ),
                 if (user != null) ...[
                   const SizedBox(width: 6),
-                  CareNestAccountTrigger(user: user!, compact: true),
+                  CareNestAccountTrigger(
+                    user: user!,
+                    compact: true,
+                    showMessages: true,
+                  ),
                 ],
               ],
             );
@@ -463,7 +471,7 @@ class _FaqHeader extends StatelessWidget {
                           ),
                         ],
                       )
-                    : CareNestAccountTrigger(user: user!),
+                    : CareNestAccountTrigger(user: user!, showMessages: true),
               ),
             ],
           );

@@ -13,9 +13,10 @@ import 'admin_master_data_management_page.dart';
 import 'admin_system_announcement_page.dart';
 
 class AdminShell extends StatefulWidget {
-  const AdminShell({super.key, required this.user});
+  const AdminShell({super.key, required this.user, this.initialPageIndex = 0});
 
   final AuthenticatedUser user;
+  final int initialPageIndex;
 
   @override
   State<AdminShell> createState() => _AdminShellState();
@@ -24,7 +25,7 @@ class AdminShell extends StatefulWidget {
 class _AdminShellState extends State<AdminShell> {
   final _authService = AuthService();
   bool _sidebarCollapsed = false;
-  int _selectedIndex = 0;
+  late int _selectedIndex = widget.initialPageIndex;
   String get _adminName => widget.user.displayName;
 
   Future<void> _logout() async {

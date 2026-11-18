@@ -56,17 +56,31 @@ public class ProfileService : IProfileService
         if (requesterUserId == targetUserId)
             return profile;
 
-        // Elder care information belongs to the owner, including for signed-in visitors.
-        profile.Elders = null;
-        profile.Notes = null;
-        profile.SpecialNeeds = null;
-        profile.Characteristic = null;
-        profile.ElderCareLevel = null;
+        var canViewFamilyCareDetails = false;
+        if (requesterUserId.HasValue && HasRole(profile.Roles, "Family"))
+        {
+            var requester = await _userRepository.FindByIdAsync(requesterUserId.Value);
+            if (requester is { IsDeleted: false, Status: (int)UserStatus.Active })
+            {
+                var requesterRoles = await _userRepository.GetRolesAsync(requesterUserId.Value);
+                canViewFamilyCareDetails = HasRole(requesterRoles, "Caregiver") ||
+                    HasRole(requesterRoles, "Moderator");
+            }
+        }
+
         profile.PhoneNumber = MaskPhone(profile.PhoneNumber);
-        profile.Address = null;
-        profile.Ward = null;
-        profile.Latitude = null;
-        profile.Longitude = null;
+        if (!canViewFamilyCareDetails)
+        {
+            profile.Elders = null;
+            profile.Notes = null;
+            profile.SpecialNeeds = null;
+            profile.Characteristic = null;
+            profile.ElderCareLevel = null;
+            profile.Address = null;
+            profile.Ward = null;
+            profile.Latitude = null;
+            profile.Longitude = null;
+        }
         return profile;
     }
 

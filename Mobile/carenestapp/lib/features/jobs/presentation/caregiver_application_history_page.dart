@@ -17,10 +17,12 @@ class CaregiverApplicationHistoryPage extends StatefulWidget {
     super.key,
     required this.user,
     this.service,
+    this.initialApplicationId,
   });
 
   final AuthenticatedUser user;
   final CareRequestService? service;
+  final String? initialApplicationId;
 
   @override
   State<CaregiverApplicationHistoryPage> createState() =>
@@ -38,6 +40,7 @@ class _CaregiverApplicationHistoryPageState
   String? _busyId;
   String? _messagingId;
   var _loading = true;
+  bool _initialApplicationOpened = false;
 
   @override
   void initState() {
@@ -63,12 +66,60 @@ class _CaregiverApplicationHistoryPageState
         status: _status,
         search: _searchController.text.trim(),
       );
-      if (mounted) setState(() => _result = result);
+      if (!mounted) return;
+      setState(() => _result = result);
+      if (!_initialApplicationOpened && widget.initialApplicationId != null) {
+        _initialApplicationOpened = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openInitialApplication(result);
+        });
+      }
     } on CareRequestApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _openInitialApplication(
+    CaregiverApplicationHistoryResult firstPage,
+  ) async {
+    final targetId = widget.initialApplicationId;
+    if (targetId == null) return;
+    var items = firstPage.items;
+    if (!items.any((item) => item.id == targetId)) {
+      try {
+        var page = 1;
+        var totalPages = 1;
+        do {
+          final result = await _service.applicationHistory(
+            page: page,
+            pageSize: 100,
+          );
+          items = result.items;
+          totalPages = result.totalPages;
+          if (items.any((item) => item.id == targetId)) break;
+          page++;
+        } while (page <= totalPages && mounted);
+      } on CareRequestApiException catch (error) {
+        if (mounted) _showError(error.message);
+        return;
+      }
+    }
+    if (!mounted) return;
+    for (final item in items) {
+      if (item.id == targetId) {
+        await _openDetail(item);
+        return;
+      }
+    }
+    _showError('Đơn ứng tuyển không còn trong lịch sử của bạn.');
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: CareNestColors.danger),
+    );
   }
 
   Future<void> _withdraw(CaregiverApplicationHistoryItem item) async {

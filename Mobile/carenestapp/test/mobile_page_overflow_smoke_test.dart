@@ -51,6 +51,27 @@ void main() {
     lastName: 'Test',
     roles: {'moderator'},
   );
+  const admin = AuthenticatedUser(
+    id: 'admin-1',
+    email: 'admin@example.test',
+    firstName: 'Admin',
+    lastName: 'Test',
+    roles: {'admin'},
+  );
+  const manager = AuthenticatedUser(
+    id: 'manager-1',
+    email: 'manager@example.test',
+    firstName: 'Manager',
+    lastName: 'Test',
+    roles: {'manager'},
+  );
+  const finance = AuthenticatedUser(
+    id: 'finance-1',
+    email: 'finance@example.test',
+    firstName: 'Finance',
+    lastName: 'Test',
+    roles: {'financestaff'},
+  );
 
   for (final width in [320.0, 393.0, 470.0]) {
     testWidgets('main app pages fit phone width $width', (tester) async {
@@ -87,9 +108,9 @@ void main() {
         const FavoriteCaregiversScreen(user: family),
         const MyPackagesScreen(),
         const FamilyReviewsPage(),
-        const AdminShell(adminName: 'Admin Test'),
-        const ManagerShell(managerName: 'Manager Test'),
-        const FinanceShell(financeStaffName: 'Finance Test'),
+        const AdminShell(user: admin),
+        const ManagerShell(user: manager),
+        const FinanceShell(user: finance),
         const ModeratorShell(user: moderator),
       ];
       final failures = <String>[];

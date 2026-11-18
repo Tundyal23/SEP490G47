@@ -272,6 +272,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 48),
               const CareNestSiteFooter(),
             ],
           ),
