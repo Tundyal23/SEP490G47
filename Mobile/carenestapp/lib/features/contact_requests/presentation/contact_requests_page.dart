@@ -221,7 +221,6 @@ class _ContactRequestsPageState extends State<ContactRequestsPage> {
     backgroundColor: CareNestColors.mist,
     onBack: () => Navigator.of(context).maybePop(),
     trailing: CareNestAccountTrigger(user: widget.user),
-    showFooter: true,
     body: RefreshIndicator(
       onRefresh: _load,
       child: CustomScrollView(
@@ -238,6 +237,7 @@ class _ContactRequestsPageState extends State<ContactRequestsPage> {
               ),
             ),
           ),
+          const SliverToBoxAdapter(child: CareNestSiteFooter()),
         ],
       ),
     ),
@@ -350,6 +350,7 @@ class _ContactRequestCard extends StatelessWidget {
     };
     final avatar = person.avatarUrl;
     return Container(
+      key: ValueKey('contact-request-card-${item.id}'),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,

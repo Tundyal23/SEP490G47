@@ -12,6 +12,16 @@ public sealed class ModerateCareRequestRequest
     public string? Note { get; set; }
 }
 
+public sealed class RestrictReportedCareRequestRequest
+{
+    [Range(1, 2, ErrorMessage = "Hành động phải là 1 (Ẩn) hoặc 2 (Khóa).")]
+    public int Action { get; set; }
+
+    [Required(ErrorMessage = "Vui lòng nhập lý do xử lý bài đăng.")]
+    [StringLength(500, MinimumLength = 5, ErrorMessage = "Lý do phải từ 5 đến 500 ký tự.")]
+    public string Reason { get; set; } = string.Empty;
+}
+
 public sealed class BackfillCareCoordinatesRequest
 {
     public bool DryRun { get; set; } = true;
@@ -69,6 +79,7 @@ public sealed class ModeratorCareRequestResponse
     public int? MaxCaregiverAge { get; set; }
     public int Status { get; set; }
     public int ModerationStatus { get; set; }
+    public bool IsDeleted { get; set; }
     public string? ModerationNote { get; set; }
     public string? ModeratedByName { get; set; }
     public DateTime? ModeratedAt { get; set; }

@@ -2,14 +2,33 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/carenest_brand.dart';
+import '../../../shared/widgets/carenest_notification_button.dart';
 import '../../auth/data/auth_service.dart';
+import '../../auth/models/authenticated_user.dart';
 import '../../auth/presentation/login_screen.dart';
+import '../../admin/presentation/admin_account_management_page.dart';
+import '../../admin/presentation/admin_audit_log_page.dart';
+import '../../admin/presentation/admin_master_data_management_page.dart';
+import '../../admin/presentation/admin_system_announcement_page.dart';
+import '../../finance/presentation/finance_dashboard_page.dart';
+import '../../finance/presentation/finance_plans_page.dart';
+import '../../finance/presentation/finance_transactions_page.dart';
 import 'manager_dashboard_page.dart';
+import 'manager_business_reports_page.dart';
+import 'manager_operations_page.dart';
+import 'manager_reports_page.dart';
 
 class ManagerShell extends StatefulWidget {
-  const ManagerShell({super.key, required this.managerName});
+  const ManagerShell({
+    super.key,
+    required this.user,
+    this.initialPageIndex = 0,
+    this.initialReportId,
+  });
 
-  final String managerName;
+  final AuthenticatedUser user;
+  final int initialPageIndex;
+  final String? initialReportId;
 
   @override
   State<ManagerShell> createState() => _ManagerShellState();
@@ -18,6 +37,24 @@ class ManagerShell extends StatefulWidget {
 class _ManagerShellState extends State<ManagerShell> {
   final _authService = AuthService();
   var _sidebarCollapsed = false;
+  late var _selectedIndex = widget.initialPageIndex;
+  late String? _initialReportId = widget.initialReportId;
+
+  static const _pages = <(String, IconData)>[
+    ('Bảng điều hành', Icons.dashboard_rounded),
+    ('Quản lý tài khoản', Icons.manage_accounts_outlined),
+    ('Dữ liệu nền', Icons.dataset_outlined),
+    ('Thông báo hệ thống', Icons.campaign_outlined),
+    ('Nhật ký quản trị', Icons.history_rounded),
+    ('Gói đăng ký', Icons.workspace_premium_outlined),
+    ('Bảng tài chính', Icons.account_balance_wallet_outlined),
+    ('Giao dịch tài chính', Icons.receipt_long_outlined),
+    ('Báo cáo kinh doanh', Icons.bar_chart_rounded),
+    ('Đơn ứng tuyển', Icons.assignment_outlined),
+    ('Lịch chăm sóc', Icons.event_available_outlined),
+    ('Hợp đồng', Icons.description_outlined),
+    ('Báo cáo vi phạm', Icons.flag_outlined),
+  ];
 
   Future<void> _logout() async {
     await _authService.logout();
@@ -33,6 +70,14 @@ class _ManagerShellState extends State<ManagerShell> {
     builder: (context, constraints) {
       final desktop = constraints.maxWidth >= 920;
       final sidebarWidth = _sidebarCollapsed ? 82.0 : 264.0;
+      void selectPage(int index) {
+        setState(() {
+          _selectedIndex = index;
+          _initialReportId = null;
+        });
+        if (!desktop) Navigator.of(context).pop();
+      }
+
       return Scaffold(
         backgroundColor: CareNestColors.mist,
         drawer: desktop
@@ -41,7 +86,9 @@ class _ManagerShellState extends State<ManagerShell> {
                 width: 284,
                 backgroundColor: Colors.transparent,
                 child: _ManagerSidebar(
-                  name: widget.managerName,
+                  name: widget.user.displayName,
+                  selectedIndex: _selectedIndex,
+                  onSelect: selectPage,
                   onLogout: _logout,
                 ),
               ),
@@ -51,8 +98,10 @@ class _ManagerShellState extends State<ManagerShell> {
               SizedBox(
                 width: sidebarWidth,
                 child: _ManagerSidebar(
-                  name: widget.managerName,
+                  name: widget.user.displayName,
                   collapsed: _sidebarCollapsed,
+                  selectedIndex: _selectedIndex,
+                  onSelect: selectPage,
                   onLogout: _logout,
                 ),
               ),
@@ -60,7 +109,9 @@ class _ManagerShellState extends State<ManagerShell> {
               child: Column(
                 children: [
                   _ManagerTopBar(
-                    name: widget.managerName,
+                    name: widget.user.displayName,
+                    user: widget.user,
+                    pageTitle: _pages[_selectedIndex].$1,
                     onMenu: desktop
                         ? () => setState(
                             () => _sidebarCollapsed = !_sidebarCollapsed,
@@ -72,7 +123,32 @@ class _ManagerShellState extends State<ManagerShell> {
                       padding: EdgeInsets.all(
                         constraints.maxWidth < 600 ? 14 : 18,
                       ),
-                      child: const ManagerDashboardPage(),
+                      child: switch (_selectedIndex) {
+                        0 => ManagerDashboardPage(
+                          onOpenPage: (index) =>
+                              setState(() => _selectedIndex = index),
+                        ),
+                        1 => const AdminAccountManagementPage(),
+                        2 => const AdminMasterDataManagementPage(),
+                        3 => const AdminSystemAnnouncementPage(),
+                        4 => const AdminAuditLogPage(),
+                        5 => const FinancePlansPage(),
+                        6 => const FinanceDashboardPage(),
+                        7 => const FinanceTransactionsPage(),
+                        8 => const ManagerBusinessReportsPage(),
+                        9 => const ManagerOperationsPage(
+                          kind: ManagerOperationKind.applications,
+                        ),
+                        10 => const ManagerOperationsPage(
+                          kind: ManagerOperationKind.bookings,
+                        ),
+                        11 => const ManagerOperationsPage(
+                          kind: ManagerOperationKind.contracts,
+                        ),
+                        _ => ManagerReportsPage(
+                          initialReportId: _initialReportId,
+                        ),
+                      },
                     ),
                   ),
                 ],
@@ -88,11 +164,15 @@ class _ManagerShellState extends State<ManagerShell> {
 class _ManagerSidebar extends StatelessWidget {
   const _ManagerSidebar({
     required this.name,
+    required this.selectedIndex,
+    required this.onSelect,
     required this.onLogout,
     this.collapsed = false,
   });
 
   final String name;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
   final VoidCallback onLogout;
   final bool collapsed;
 
@@ -135,45 +215,20 @@ class _ManagerSidebar extends StatelessWidget {
                       ),
                     ),
                   ),
-                Tooltip(
-                  message: collapsed ? 'Bảng điều hành' : '',
-                  child: Container(
-                    height: 48,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: collapsed ? 16 : 14,
-                    ),
-                    decoration: BoxDecoration(
-                      color: CareNestColors.forest,
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: .12),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: collapsed
-                          ? MainAxisAlignment.center
-                          : MainAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.dashboard_rounded,
-                          color: Colors.white,
-                          size: 21,
-                        ),
-                        if (!collapsed) ...[
-                          const SizedBox(width: 13),
-                          const Text(
-                            'Bảng điều hành',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                for (
+                  var index = 0;
+                  index < _ManagerShellState._pages.length;
+                  index++
+                ) ...[
+                  _ManagerNavItem(
+                    label: _ManagerShellState._pages[index].$1,
+                    icon: _ManagerShellState._pages[index].$2,
+                    collapsed: collapsed,
+                    active: selectedIndex == index,
+                    onTap: () => onSelect(index),
                   ),
-                ),
+                  const SizedBox(height: 6),
+                ],
               ],
             ),
           ),
@@ -230,9 +285,71 @@ class _ManagerSidebar extends StatelessWidget {
   );
 }
 
+class _ManagerNavItem extends StatelessWidget {
+  const _ManagerNavItem({
+    required this.label,
+    required this.icon,
+    required this.collapsed,
+    required this.active,
+    required this.onTap,
+  });
+  final String label;
+  final IconData icon;
+  final bool collapsed;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: collapsed ? label : '',
+    child: Material(
+      color: active ? CareNestColors.forest : Colors.transparent,
+      borderRadius: BorderRadius.circular(13),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: SizedBox(
+          height: 48,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: collapsed ? 16 : 14),
+            child: Row(
+              mainAxisAlignment: collapsed
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.start,
+              children: [
+                Icon(icon, color: Colors.white, size: 21),
+                if (!collapsed) ...[
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _ManagerTopBar extends StatelessWidget {
-  const _ManagerTopBar({required this.name, required this.onMenu});
+  const _ManagerTopBar({
+    required this.name,
+    required this.user,
+    required this.pageTitle,
+    required this.onMenu,
+  });
   final String name;
+  final AuthenticatedUser user;
+  final String pageTitle;
   final VoidCallback? onMenu;
 
   @override
@@ -264,9 +381,9 @@ class _ManagerTopBar extends StatelessWidget {
               ),
             ),
           ],
-          const Flexible(
+          Flexible(
             child: Text(
-              'Bảng điều hành',
+              pageTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -276,10 +393,7 @@ class _ManagerTopBar extends StatelessWidget {
             ),
           ),
           if (constraints.maxWidth >= 600) const Spacer(),
-          const Icon(
-            Icons.notifications_none_rounded,
-            color: CareNestColors.ink,
-          ),
+          CareNestNotificationButton(user: user, compact: true),
           SizedBox(width: constraints.maxWidth < 600 ? 8 : 18),
           _ManagerAvatar(name: name, dark: false),
           if (constraints.maxWidth >= 600) ...[

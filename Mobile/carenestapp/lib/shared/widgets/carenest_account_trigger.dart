@@ -50,24 +50,43 @@ class CareNestAccountTrigger extends StatelessWidget {
     this.compact = false,
     this.onLogout,
     this.showNotifications = true,
+    this.showMessages = false,
   });
 
   final AuthenticatedUser user;
   final bool compact;
   final Future<void> Function()? onLogout;
   final bool showNotifications;
+  final bool showMessages;
 
   @override
   Widget build(BuildContext context) {
     final useCompactLayout = compact || MediaQuery.sizeOf(context).width < 520;
-    if (!showNotifications) {
+    if (!showNotifications && !showMessages) {
       return _buildAccountButton(context, useCompactLayout);
     }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CareNestNotificationButton(user: user, compact: compact),
-        SizedBox(width: compact ? 5 : 9),
+        if (showMessages) ...[
+          IconButton(
+            tooltip: 'Tin nhắn',
+            constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+            padding: const EdgeInsets.all(7),
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.white,
+              side: const BorderSide(color: CareNestColors.border),
+            ),
+            onPressed: () =>
+                Navigator.of(context).pushNamed('/messages', arguments: user),
+            icon: const Icon(Icons.chat_bubble_outline_rounded, size: 21),
+          ),
+          SizedBox(width: compact ? 5 : 9),
+        ],
+        if (showNotifications) ...[
+          CareNestNotificationButton(user: user, compact: compact),
+          SizedBox(width: compact ? 5 : 9),
+        ],
         _buildAccountButton(context, useCompactLayout),
       ],
     );

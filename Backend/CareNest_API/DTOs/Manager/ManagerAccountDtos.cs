@@ -40,6 +40,12 @@ public sealed class ManagerUpdateAccountStatusRequest
     public string Reason { get; set; } = string.Empty;
 }
 
+public sealed class ManagerResetPasswordRequest
+{
+    public string NewPassword { get; set; } = string.Empty;
+    public string Reason { get; set; } = string.Empty;
+}
+
 public sealed class ManagerAccountResponse
 {
     public Guid Id { get; set; }

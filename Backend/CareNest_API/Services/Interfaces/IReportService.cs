@@ -23,5 +23,9 @@ namespace CareNest_API.Services.Interfaces;
         Guid id,
         Guid moderatorUserId,
         bool isActive);
+    Task<(bool Success, int StatusCode, string Message)> EscalateReportAsync(
+        Guid id, Guid moderatorUserId, EscalateReportRequest request);
+    Task<(bool Success, int StatusCode, string Message, ManagerReportDecisionResponse? Data)> DecideReportAsync(
+        Guid id, Guid managerUserId, ManagerReportDecisionRequest request);
 }
 

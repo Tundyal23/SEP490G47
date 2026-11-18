@@ -446,7 +446,7 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
                       onRefresh: _loadSavedPosts,
                       child: ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 30, 16, 60),
+                        padding: const EdgeInsets.fromLTRB(16, 30, 16, 0),
                         children: [
                           Center(
                             child: ConstrainedBox(
@@ -516,6 +516,7 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
                               ),
                             ),
                           ),
+                          const SizedBox(height: 48),
                           const CareNestSiteFooter(),
                         ],
                       ),

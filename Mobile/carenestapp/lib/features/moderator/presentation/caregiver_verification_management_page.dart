@@ -8,7 +8,9 @@ import '../models/moderator_verification_models.dart';
 import 'widgets/moderator_widgets.dart';
 
 class CaregiverVerificationManagementPage extends StatefulWidget {
-  const CaregiverVerificationManagementPage({super.key});
+  const CaregiverVerificationManagementPage({super.key, this.initialRequestId});
+
+  final String? initialRequestId;
 
   @override
   State<CaregiverVerificationManagementPage> createState() =>
@@ -31,6 +33,7 @@ class _CaregiverVerificationManagementPageState
   @override
   void initState() {
     super.initState();
+    _detailId = widget.initialRequestId;
     _load();
   }
 

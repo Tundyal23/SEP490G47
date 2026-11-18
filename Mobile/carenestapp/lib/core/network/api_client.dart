@@ -34,6 +34,18 @@ class ApiMultipart {
   final Map<String, String> fields;
 }
 
+class ApiMultipartFiles {
+  const ApiMultipartFiles({
+    required this.files,
+    this.fields = const {},
+    this.fileFieldName = 'Files',
+  });
+
+  final List<ApiFile> files;
+  final Map<String, String> fields;
+  final String fileFieldName;
+}
+
 class ApiDownload {
   const ApiDownload({
     required this.bytes,
@@ -164,20 +176,35 @@ class ApiClient {
   ) {
     final url = Uri.parse('${ApiConfig.baseUrl}$path');
     final http.BaseRequest request;
-    if (body is ApiFile || body is ApiMultipart) {
-      final multipart = body is ApiMultipart
-          ? body
-          : ApiMultipart(body as ApiFile);
-      request = http.MultipartRequest(method, url)
-        ..fields.addAll(multipart.fields)
-        ..files.add(
+    if (body is ApiFile || body is ApiMultipart || body is ApiMultipartFiles) {
+      final multipart = http.MultipartRequest(method, url);
+      if (body is ApiMultipartFiles) {
+        multipart.fields.addAll(body.fields);
+        for (final file in body.files) {
+          multipart.files.add(
+            http.MultipartFile.fromBytes(
+              body.fileFieldName,
+              file.bytes,
+              filename: file.filename,
+              contentType: MediaType.parse(file.mimeType),
+            ),
+          );
+        }
+      } else {
+        final single = body is ApiMultipart
+            ? body
+            : ApiMultipart(body as ApiFile);
+        multipart.fields.addAll(single.fields);
+        multipart.files.add(
           http.MultipartFile.fromBytes(
             'file',
-            multipart.file.bytes,
-            filename: multipart.file.filename,
-            contentType: MediaType.parse(multipart.file.mimeType),
+            single.file.bytes,
+            filename: single.file.filename,
+            contentType: MediaType.parse(single.file.mimeType),
           ),
         );
+      }
+      request = multipart;
     } else {
       final jsonRequest = http.Request(method, url);
       jsonRequest.headers['Content-Type'] = 'application/json';
@@ -190,7 +217,9 @@ class ApiClient {
         .then(http.Response.fromStream)
         .timeout(
           timeout ??
-              (body is ApiFile || body is ApiMultipart
+              (body is ApiFile ||
+                      body is ApiMultipart ||
+                      body is ApiMultipartFiles
                   ? const Duration(minutes: 2)
                   : const Duration(seconds: 15)),
         );

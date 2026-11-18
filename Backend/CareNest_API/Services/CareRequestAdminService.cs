@@ -169,6 +169,67 @@ public sealed class CareRequestAdminService : ICareRequestAdminService
             moderatorUserId);
     }
 
+    public async Task RestrictReportedAsync(Guid careRequestId, Guid moderatorUserId, RestrictReportedCareRequestRequest request)
+    {
+        if (request.Action is not 1 and not 2)
+            throw new InvalidOperationException("Hành động xử lý bài đăng không hợp lệ.");
+        var reason = request.Reason?.Trim();
+        if (string.IsNullOrWhiteSpace(reason) || reason.Length is < 5 or > 500)
+            throw new InvalidOperationException("Lý do xử lý phải từ 5 đến 500 ký tự.");
+
+        var careRequest = await _careRepository.ModeratorViewCareDetailAsync(careRequestId)
+            ?? throw new KeyNotFoundException("Không tìm thấy bài đăng chăm sóc.");
+        if (careRequest.IsDeleted)
+            throw new InvalidOperationException("Bài đăng đã bị khóa hoặc xóa trước đó.");
+        if (request.Action == 1 && careRequest.ModerationStatus != (int)CareRequestModerationStatus.Approved)
+            throw new InvalidOperationException("Chỉ có thể ẩn bài đăng đã được duyệt.");
+
+        var oldSnapshot = new
+        {
+            careRequest.Title,
+            careRequest.Status,
+            careRequest.ModerationStatus,
+            careRequest.ModerationNote,
+            careRequest.IsDeleted
+        };
+        var now = DateTime.UtcNow;
+        var locked = request.Action == 2;
+        careRequest.Status = (int)CareRequestStatus.Hidden;
+        careRequest.ModerationStatus = (int)CareRequestModerationStatus.Rejected;
+        careRequest.ModerationNote = reason;
+        careRequest.ModeratedAt = now;
+        careRequest.ModeratedBy = moderatorUserId;
+        careRequest.ClosedAt = now;
+        careRequest.IsDeleted = locked;
+        careRequest.UpdatedAt = now;
+        careRequest.UpdatedBy = moderatorUserId;
+
+        _auditLogService.Record(
+            moderatorUserId,
+            locked ? ModerationAuditActions.CareRequestDeactivated : ModerationAuditActions.CareRequestHidden,
+            "CareRequest",
+            careRequest.Id,
+            oldSnapshot,
+            new
+            {
+                careRequest.Title,
+                careRequest.Status,
+                careRequest.ModerationStatus,
+                careRequest.ModerationNote,
+                careRequest.IsDeleted
+            });
+        await _careRepository.SaveModeratedCareRequestAsync(careRequest);
+
+        await _notificationService.createNotification(
+            careRequest.FamilyProfile.UserId,
+            locked ? "Bài đăng chăm sóc đã bị khóa" : "Bài đăng chăm sóc đã bị ẩn",
+            $"Bài đăng chăm sóc \"{careRequest.Title}\" đã bị Moderator {(locked ? "khóa" : "ẩn")}. Lý do: {reason}",
+            NotificationTypes.CareRequestRejected,
+            careRequest.Id,
+            "CareRequest",
+            moderatorUserId);
+    }
+
     public async Task<BackfillCareCoordinatesResult> BackfillCoordinatesAsync(
         BackfillCareCoordinatesRequest request, Guid actorUserId, CancellationToken cancellationToken)
     {
@@ -263,6 +324,7 @@ public sealed class CareRequestAdminService : ICareRequestAdminService
         MaxCaregiverAge = request.MaxCaregiverAge,
         Status = request.Status,
         ModerationStatus = request.ModerationStatus,
+        IsDeleted = request.IsDeleted,
         ModerationNote = request.ModerationNote,
         ModeratedByName = request.ModeratedByNavigation == null
             ? null

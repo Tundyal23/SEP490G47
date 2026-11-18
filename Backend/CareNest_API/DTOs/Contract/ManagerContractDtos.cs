@@ -1,3 +1,5 @@
+using CareNest_API.DTOs.Booking;
+
 namespace CareNest_API.DTOs.Contract;
 
 public sealed class ManagerContractListQuery
@@ -83,4 +85,5 @@ public sealed class ManagerContractDetailResponse : ManagerContractListItemRespo
 {
     public string ContractContent { get; set; } = string.Empty;
     public string? PdfUrl { get; set; }
+    public IReadOnlyList<ContractScheduleSlotResponse> ScheduleSlots { get; set; } = [];
 }

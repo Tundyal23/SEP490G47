@@ -53,4 +53,14 @@ class ModeratorCareRequestService {
     'PATCH',
     '/care-requests/moderator-deactivate-care-request/$id',
   );
+
+  Future<void> restrictReported({
+    required String id,
+    required int action,
+    required String reason,
+  }) => ApiClient.shared.request(
+    'PATCH',
+    '/care-requests/moderator-restrict-reported-care-request/$id',
+    body: {'action': action, 'reason': reason.trim()},
+  );
 }

@@ -3,19 +3,33 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../home/presentation/screen/profile_screen.dart';
+import '../../jobs/models/care_request_models.dart';
+import '../../jobs/presentation/jobs_page.dart';
+import '../data/moderator_care_request_service.dart';
 import '../data/moderator_report_service.dart';
+import '../models/moderator_care_request_models.dart';
 import '../models/moderator_report_models.dart';
 import 'widgets/moderator_widgets.dart';
 
 class ReportManagementPage extends StatefulWidget {
-  const ReportManagementPage({super.key});
+  const ReportManagementPage({
+    super.key,
+    this.service,
+    this.careRequestService,
+    this.initialReportId,
+  });
+
+  final ModeratorReportService? service;
+  final ModeratorCareRequestService? careRequestService;
+  final String? initialReportId;
 
   @override
   State<ReportManagementPage> createState() => _ReportManagementPageState();
 }
 
 class _ReportManagementPageState extends State<ReportManagementPage> {
-  final _service = ModeratorReportService();
+  late final _service = widget.service ?? ModeratorReportService();
   final _searchController = TextEditingController();
   ModeratorReportPageResult? _result;
   int? _status = 0;
@@ -28,6 +42,7 @@ class _ReportManagementPageState extends State<ReportManagementPage> {
   @override
   void initState() {
     super.initState();
+    _detailId = widget.initialReportId;
     _load();
   }
 
@@ -70,6 +85,8 @@ class _ReportManagementPageState extends State<ReportManagementPage> {
       return _ReportDetailPage(
         reportId: _detailId!,
         service: _service,
+        careRequestService:
+            widget.careRequestService ?? ModeratorCareRequestService(),
         onBack: () => setState(() => _detailId = null),
         onChanged: _load,
       );
@@ -526,11 +543,13 @@ class _ReportDetailPage extends StatefulWidget {
   const _ReportDetailPage({
     required this.reportId,
     required this.service,
+    required this.careRequestService,
     required this.onBack,
     required this.onChanged,
   });
   final String reportId;
   final ModeratorReportService service;
+  final ModeratorCareRequestService careRequestService;
   final VoidCallback onBack;
   final Future<void> Function() onChanged;
 
@@ -543,6 +562,8 @@ class _ReportDetailPageState extends State<_ReportDetailPage> {
   String? _error;
   bool _loading = true;
   bool _toggling = false;
+  bool _openingProfile = false;
+  bool _openingCareRequest = false;
 
   @override
   void initState() {
@@ -574,6 +595,320 @@ class _ReportDetailPageState extends State<_ReportDetailPage> {
         backgroundColor: error ? CareNestColors.danger : CareNestColors.forest,
       ),
     );
+  }
+
+  Future<void> _openReportedProfile() async {
+    final detail = _detail;
+    if (detail == null || detail.reportedEntityType != 'Profile') return;
+    final userId = detail.reportedEntityId.trim();
+    if (userId.isEmpty) {
+      _message('Không tìm thấy ID của hồ sơ bị báo cáo.', error: true);
+      return;
+    }
+
+    setState(() => _openingProfile = true);
+    try {
+      final profile = await widget.service.getReportedProfile(userId);
+      if (!mounted) return;
+      final roles =
+          (profile['roles'] as List?)
+              ?.map((role) => role.toString().toLowerCase())
+              .toSet() ??
+          const <String>{};
+      final firstName = profile['firstName']?.toString().trim() ?? '';
+      final lastName = profile['lastName']?.toString().trim() ?? '';
+      final name = '$lastName $firstName'.trim().isNotEmpty
+          ? '$lastName $firstName'.trim()
+          : (detail.offenderName ?? 'Người dùng');
+      final email = profile['email']?.toString() ?? '';
+      final role = roles.length != 1
+          ? null
+          : roles.contains('caregiver')
+          ? 'Caregiver'
+          : roles.contains('family')
+          ? 'Family'
+          : null;
+
+      if (role == null) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Hồ sơ người dùng bị báo cáo'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Họ tên: $name'),
+                if (email.isNotEmpty) Text('Email: $email'),
+                Text('Mã người dùng: $userId'),
+                if (roles.isNotEmpty) Text('Vai trò: ${roles.join(', ')}'),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Đóng'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => ProfileScreen(
+            fullName: name,
+            email: email,
+            role: role,
+            readOnly: true,
+            showSiteChrome: false,
+            initialProfileData: profile,
+            headerAction: detail.offenderStatus == 1
+                ? Builder(
+                    builder: (profileContext) => OutlinedButton.icon(
+                      onPressed: () =>
+                          _lockReportedAccount(userId, name, profileContext),
+                      icon: const Icon(Icons.lock_outline_rounded),
+                      label: const Text('Khóa tài khoản'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: CareNestColors.danger,
+                      ),
+                    ),
+                  )
+                : null,
+          ),
+        ),
+      );
+    } on ApiException catch (error) {
+      if (mounted) _message(error.message, error: true);
+    } catch (_) {
+      if (mounted) {
+        _message(
+          'Không thể mở hồ sơ bị báo cáo. Vui lòng thử lại.',
+          error: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _openingProfile = false);
+    }
+  }
+
+  Future<void> _lockReportedAccount(
+    String userId,
+    String name,
+    BuildContext profileContext,
+  ) async {
+    final completed = await _confirmReasonedAction(
+      dialogContext: profileContext,
+      title: 'Khóa tài khoản bị báo cáo',
+      subject: 'Tài khoản: $name',
+      description: 'Người dùng sẽ không thể tiếp tục đăng nhập. Lý do sẽ được gửi trong thông báo cho họ.',
+      reasonLabel: 'Lý do khóa tài khoản *',
+      confirmLabel: 'Xác nhận khóa',
+      fallbackError: 'Không thể khóa tài khoản. Vui lòng thử lại.',
+      submit: (reason) =>
+          widget.service.lockReportedAccount(userId: userId, reason: reason),
+    );
+    if (!completed || !mounted) return;
+    if (profileContext.mounted) Navigator.of(profileContext).pop();
+    _message('Đã khóa tài khoản và thông báo lý do cho người dùng.');
+    await _load();
+  }
+
+  Future<void> _openReportedCareRequest() async {
+    final detail = _detail;
+    if (detail == null || detail.reportedEntityType != 'CareRequest') return;
+    final requestId = detail.reportedEntityId.trim();
+    if (requestId.isEmpty) return;
+
+    setState(() => _openingCareRequest = true);
+    try {
+      final request = await widget.careRequestService.getDetail(requestId);
+      if (!mounted) return;
+      final item = _asCareRequestItem(request);
+      setState(() => _openingCareRequest = false);
+      await showDialog<void>(
+        context: context,
+        builder: (sheetContext) => Dialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 28,
+            vertical: 28,
+          ),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: CareRequestDetailSheet(
+            item: item,
+            isCaregiver: false,
+            centered: true,
+            onViewPoster: () {},
+            actions: [
+              if (!request.isDeleted && request.moderationStatus == 2)
+                CareRequestDetailAction(
+                  label: request.status == 1
+                      ? 'Ẩn bài đăng'
+                      : 'Buộc ẩn bài đăng',
+                  icon: Icons.visibility_off_outlined,
+                  onPressed: () => _restrictFromSheet(request, 1, sheetContext),
+                ),
+              if (!request.isDeleted)
+                CareRequestDetailAction(
+                  label: 'Khóa bài đăng',
+                  icon: Icons.lock_outline_rounded,
+                  danger: true,
+                  onPressed: () => _restrictFromSheet(request, 2, sheetContext),
+                ),
+            ],
+          ),
+        ),
+      );
+    } on ApiException catch (error) {
+      if (mounted) _message(error.message, error: true);
+    } catch (_) {
+      if (mounted) {
+        _message(
+          'Không thể tải chi tiết bài đăng. Vui lòng thử lại.',
+          error: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _openingCareRequest = false);
+    }
+  }
+
+  Future<void> _restrictFromSheet(
+    ModeratorCareRequest request,
+    int action,
+    BuildContext sheetContext,
+  ) async {
+    final completed = await _confirmRestriction(request, action);
+    if (!completed || !mounted) return;
+    if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+    _message(
+      action == 1
+          ? 'Đã ẩn bài đăng và thông báo lý do cho chủ bài.'
+          : 'Đã khóa bài đăng và thông báo lý do cho chủ bài.',
+    );
+    await _load();
+  }
+
+  Future<bool> _confirmRestriction(ModeratorCareRequest request, int action) =>
+      _confirmReasonedAction(
+        dialogContext: context,
+        title: action == 2 ? 'Khóa bài đăng chăm sóc' : 'Ẩn bài đăng chăm sóc',
+        subject: 'Bài đăng: ${request.title}',
+        description: action == 2
+            ? 'Chủ bài sẽ không thể chỉnh sửa hoặc hiện lại bài đăng.'
+            : 'Bài đăng sẽ ngừng hiển thị; chủ bài có thể chỉnh sửa để gửi duyệt lại.',
+        reasonLabel: 'Lý do gửi cho chủ bài *',
+        confirmLabel: action == 2 ? 'Xác nhận khóa' : 'Xác nhận ẩn',
+        fallbackError: 'Không thể xử lý bài đăng. Vui lòng thử lại.',
+        submit: (reason) => widget.careRequestService.restrictReported(
+          id: request.id,
+          action: action,
+          reason: reason,
+        ),
+      );
+
+  Future<bool> _confirmReasonedAction({
+    required BuildContext dialogContext,
+    required String title,
+    required String subject,
+    required String description,
+    required String reasonLabel,
+    required String confirmLabel,
+    required String fallbackError,
+    required Future<void> Function(String reason) submit,
+  }) async {
+    var reason = '';
+    final formKey = GlobalKey<FormState>();
+    var saving = false;
+    String? error;
+    final result = await showDialog<bool>(
+      context: dialogContext,
+      barrierDismissible: false,
+      builder: (actionContext) => StatefulBuilder(
+        builder: (actionContext, updateDialog) {
+          return AlertDialog(
+            title: Text(title),
+            content: SizedBox(
+              width: 460,
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(subject),
+                    const SizedBox(height: 10),
+                    Text(description),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      onChanged: (value) => reason = value,
+                      maxLines: 3,
+                      maxLength: 500,
+                      decoration: InputDecoration(
+                        labelText: reasonLabel,
+                        alignLabelWithHint: true,
+                      ),
+                      validator: (value) {
+                        final length = value?.trim().length ?? 0;
+                        return length < 5 || length > 500
+                            ? 'Lý do phải từ 5 đến 500 ký tự.'
+                            : null;
+                      },
+                    ),
+                    if (error != null)
+                      Text(
+                        error!,
+                        style: const TextStyle(color: CareNestColors.danger),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: saving
+                    ? null
+                    : () => Navigator.of(actionContext).pop(false),
+                child: const Text('Hủy'),
+              ),
+              FilledButton(
+                onPressed: saving
+                    ? null
+                    : () async {
+                        if (!formKey.currentState!.validate()) return;
+                        updateDialog(() => saving = true);
+                        var succeeded = false;
+                        try {
+                          await submit(reason.trim());
+                          succeeded = true;
+                          if (actionContext.mounted) {
+                            Navigator.of(actionContext).pop(true);
+                          }
+                        } on ApiException catch (exception) {
+                          if (actionContext.mounted) {
+                            updateDialog(() => error = exception.message);
+                          }
+                        } catch (_) {
+                          if (actionContext.mounted) {
+                            updateDialog(() => error = fallbackError);
+                          }
+                        } finally {
+                          if (!succeeded && actionContext.mounted) {
+                            updateDialog(() => saving = false);
+                          }
+                        }
+                      },
+                child: Text(confirmLabel),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    return result == true;
   }
 
   Future<void> _toggleActive() async {
@@ -623,6 +958,83 @@ class _ReportDetailPageState extends State<_ReportDetailPage> {
     }
   }
 
+  Future<void> _escalate() async {
+    final detail = _detail;
+    if (detail == null) return;
+    final reason = TextEditingController();
+    final recommendation = TextEditingController();
+    var severity = 1;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Chuyển báo cáo cho Manager'),
+          content: SizedBox(
+            width: 460,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<int>(
+                  initialValue: severity,
+                  decoration: const InputDecoration(labelText: 'Mức độ'),
+                  items: const [
+                    DropdownMenuItem(value: 1, child: Text('Cao')),
+                    DropdownMenuItem(value: 2, child: Text('Nghiêm trọng')),
+                  ],
+                  onChanged: (value) =>
+                      setDialogState(() => severity = value ?? 1),
+                ),
+                TextField(
+                  controller: reason,
+                  maxLength: 1000,
+                  decoration: const InputDecoration(
+                    labelText: 'Lý do chuyển Manager *',
+                  ),
+                ),
+                TextField(
+                  controller: recommendation,
+                  maxLength: 1000,
+                  decoration: const InputDecoration(labelText: 'Đề xuất xử lý'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Hủy'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Chuyển Manager'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true) {
+      reason.dispose();
+      recommendation.dispose();
+      return;
+    }
+    try {
+      await widget.service.escalate(
+        id: detail.id,
+        severity: severity,
+        reason: reason.text,
+        recommendation: recommendation.text,
+      );
+      await widget.onChanged();
+      await _load();
+      if (mounted) _message('Đã chuyển báo cáo cho Manager.');
+    } on ApiException catch (error) {
+      if (mounted) _message(error.message, error: true);
+    } finally {
+      reason.dispose();
+      recommendation.dispose();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading && _detail == null) {
@@ -636,8 +1048,7 @@ class _ReportDetailPageState extends State<_ReportDetailPage> {
     }
     final detail = _detail;
     if (detail == null) return const SizedBox.shrink();
-    final canResolve =
-        !detail.isDeleted && (detail.status == 0 || detail.status == 2);
+    final canResolve = !detail.isDeleted && detail.status == 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -659,7 +1070,24 @@ class _ReportDetailPageState extends State<_ReportDetailPage> {
                 const SizedBox(height: 16),
                 _ReportEvidencePanel(detail: detail),
                 const SizedBox(height: 16),
-                _ReportedContext(detail: detail),
+                _ReportedContext(
+                  detail: detail,
+                  openingProfile: _openingProfile,
+                  onViewProfile: _openReportedProfile,
+                  openingCareRequest: _openingCareRequest,
+                  onViewCareRequest: _openReportedCareRequest,
+                ),
+                if (canResolve) ...[
+                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: _escalate,
+                      icon: const Icon(Icons.priority_high_rounded),
+                      label: const Text('Chuyển Manager xử lý'),
+                    ),
+                  ),
+                ],
                 if (detail.status == 1 || detail.status == 3) ...[
                   const SizedBox(height: 16),
                   _ResolutionPanel(detail: detail),
@@ -1045,9 +1473,61 @@ class _EvidenceFile extends StatelessWidget {
   );
 }
 
+CareRequestItem _asCareRequestItem(ModeratorCareRequest request) =>
+    CareRequestItem(
+      id: request.id,
+      title: request.title,
+      description: request.description,
+      careType: request.careType,
+      rateMin: request.rateMin,
+      rateMax: request.rateMax,
+      rateType: request.rateType,
+      rateNegotiable: request.rateNegotiable,
+      numberOfElders: request.numberOfElders ?? 1,
+      city: request.city,
+      district: request.district,
+      location: request.location,
+      minCaregiverAge: request.minCaregiverAge,
+      maxCaregiverAge: request.maxCaregiverAge,
+      publishedAt: request.publishedAt,
+      expiresAt: request.expiresAt,
+      status: request.status,
+      moderationStatus: request.moderationStatus,
+      moderationNote: request.moderationNote,
+      posterName: request.familyName,
+      requirements: request.requirements
+          .map(
+            (skill) => CareRequestSkill(
+              id: '',
+              name: skill.skillName,
+              isRequired: skill.isRequired,
+            ),
+          )
+          .toList(),
+      schedule: request.scheduleSlots
+          .map(
+            (slot) => CareRequestSchedule(
+              dayOfWeek: slot.dayOfWeek,
+              timeSlot: slot.timeSlot,
+              isRequired: slot.isRequired,
+            ),
+          )
+          .toList(),
+    );
+
 class _ReportedContext extends StatelessWidget {
-  const _ReportedContext({required this.detail});
+  const _ReportedContext({
+    required this.detail,
+    required this.openingProfile,
+    required this.onViewProfile,
+    required this.openingCareRequest,
+    required this.onViewCareRequest,
+  });
   final ModeratorReportDetail detail;
+  final bool openingProfile;
+  final VoidCallback onViewProfile;
+  final bool openingCareRequest;
+  final VoidCallback onViewCareRequest;
 
   @override
   Widget build(BuildContext context) {
@@ -1077,6 +1557,40 @@ class _ReportedContext extends StatelessWidget {
             content ?? 'Không còn dữ liệu chi tiết của đối tượng này.',
             style: const TextStyle(color: CareNestColors.muted),
           ),
+          if (detail.reportedEntityType == 'Profile' &&
+              detail.reportedEntityId.trim().isNotEmpty) ...[
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: openingProfile ? null : onViewProfile,
+              icon: openingProfile
+                  ? const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.person_search_outlined),
+              label: Text(
+                openingProfile ? 'Đang mở hồ sơ...' : 'Xem hồ sơ bị báo cáo',
+              ),
+            ),
+          ],
+          if (detail.reportedEntityType == 'CareRequest' &&
+              detail.reportedEntityId.trim().isNotEmpty) ...[
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: openingCareRequest ? null : onViewCareRequest,
+              icon: openingCareRequest
+                  ? const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.article_outlined),
+              label: Text(
+                openingCareRequest
+                    ? 'Đang mở bài đăng...'
+                    : 'Xem chi tiết bài đăng bị báo cáo',
+              ),
+            ),
+          ],
         ],
       ),
     );

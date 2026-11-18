@@ -46,7 +46,8 @@ class _SessionGateState extends State<SessionGate> {
         return AdminShell(user: user);
       }
       if (roles.contains('Manager')) {
-        return ManagerShell(managerName: user?.displayName ?? 'Quản lý');
+        if (user == null) return const LoginScreen();
+        return ManagerShell(user: user);
       }
       if (roles.contains('FinanceStaff')) {
         if (user == null) return const LoginScreen();

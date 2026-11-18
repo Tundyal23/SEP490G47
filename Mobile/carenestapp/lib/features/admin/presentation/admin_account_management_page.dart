@@ -8,7 +8,8 @@ import '../models/admin_account_models.dart';
 import 'widgets/admin_full_width_table.dart';
 
 class AdminAccountManagementPage extends StatefulWidget {
-  const AdminAccountManagementPage({super.key});
+  const AdminAccountManagementPage({super.key, this.service});
+  final AdminAccountService? service;
 
   @override
   State<AdminAccountManagementPage> createState() =>
@@ -17,7 +18,8 @@ class AdminAccountManagementPage extends StatefulWidget {
 
 class _AdminAccountManagementPageState
     extends State<AdminAccountManagementPage> {
-  final _service = AdminAccountService();
+  late final AdminAccountService _service =
+      widget.service ?? AdminAccountService();
   final _searchController = TextEditingController();
   AdminAccountPage? _result;
   String? _role;
@@ -382,6 +384,10 @@ class _AdminAccountManagementPageState
                 value: 'status',
                 child: _MenuItem(Icons.toggle_on_outlined, 'Đổi trạng thái'),
               ),
+              const PopupMenuItem(
+                value: 'reset_password',
+                child: _MenuItem(Icons.lock_reset_rounded, 'Đặt lại mật khẩu'),
+              ),
               const PopupMenuDivider(),
               const PopupMenuItem(
                 value: 'delete',
@@ -415,6 +421,9 @@ class _AdminAccountManagementPageState
         return;
       case 'status':
         _showStatusDialog(account);
+        return;
+      case 'reset_password':
+        _showResetPasswordDialog(account);
         return;
       case 'delete':
         _confirmDeactivation(account);
@@ -514,7 +523,7 @@ class _AdminAccountManagementPageState
         : account?.role ?? _roles.first;
     var saving = false;
 
-    await showDialog<void>(
+    final route = DialogRoute<void>(
       context: context,
       barrierDismissible: !saving,
       builder: (dialogContext) => StatefulBuilder(
@@ -652,6 +661,8 @@ class _AdminAccountManagementPageState
         ),
       ),
     );
+    await Navigator.of(context, rootNavigator: true).push(route);
+    await route.completed;
     email.dispose();
     firstName.dispose();
     lastName.dispose();
@@ -719,6 +730,137 @@ class _AdminAccountManagementPageState
     reason.dispose();
   }
 
+  Future<void> _showResetPasswordDialog(AdminAccount account) async {
+    final formKey = GlobalKey<FormState>();
+    final password = TextEditingController();
+    final confirmation = TextEditingController();
+    final reason = TextEditingController();
+    var saving = false;
+    var revealPassword = false;
+
+    final route = DialogRoute<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Đặt lại mật khẩu'),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Tài khoản: ${account.fullName} (${account.email})'),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Mật khẩu mới sẽ có hiệu lực ngay và các phiên đăng nhập hiện tại sẽ bị thu hồi.',
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: password,
+                      obscureText: !revealPassword,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      decoration: InputDecoration(
+                        labelText: 'Mật khẩu mới',
+                        suffixIcon: IconButton(
+                          tooltip: revealPassword
+                              ? 'Ẩn mật khẩu'
+                              : 'Hiện mật khẩu',
+                          onPressed: () => setDialogState(
+                            () => revealPassword = !revealPassword,
+                          ),
+                          icon: Icon(
+                            revealPassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                          ),
+                        ),
+                      ),
+                      validator: (value) => value == null || value.length < 8
+                          ? 'Mật khẩu cần ít nhất 8 ký tự.'
+                          : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: confirmation,
+                      obscureText: !revealPassword,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      decoration: const InputDecoration(
+                        labelText: 'Nhập lại mật khẩu',
+                      ),
+                      validator: (value) => value != password.text
+                          ? 'Mật khẩu nhập lại không khớp.'
+                          : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: reason,
+                      maxLines: 2,
+                      maxLength: 500,
+                      decoration: const InputDecoration(
+                        labelText: 'Lý do đặt lại mật khẩu',
+                      ),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Vui lòng nhập lý do để ghi nhật ký quản trị.'
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Hủy'),
+            ),
+            FilledButton.icon(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setDialogState(() => saving = true);
+                      try {
+                        await _service.resetPassword(
+                          account.id,
+                          password.text,
+                          reason.text.trim(),
+                        );
+                        if (!context.mounted) return;
+                        Navigator.pop(dialogContext);
+                        _notify(
+                          'Đã đặt lại mật khẩu và thu hồi phiên đăng nhập.',
+                        );
+                      } on ApiException catch (error) {
+                        if (context.mounted) {
+                          _notify(error.message, error: true);
+                        }
+                        if (context.mounted) {
+                          setDialogState(() => saving = false);
+                        }
+                      }
+                    },
+              icon: const Icon(Icons.lock_reset_rounded),
+              label: const Text('Đặt lại mật khẩu'),
+            ),
+          ],
+        ),
+      ),
+    );
+    await Navigator.of(context, rootNavigator: true).push(route);
+    await route.completed;
+    password.clear();
+    confirmation.clear();
+    password.dispose();
+    confirmation.dispose();
+    reason.dispose();
+  }
+
   Future<void> _showReasonDialog({
     required String title,
     required Widget content,
@@ -727,7 +869,7 @@ class _AdminAccountManagementPageState
     required Future<void> Function() onSubmit,
   }) async {
     final formKey = GlobalKey<FormState>();
-    await showDialog<void>(
+    final route = DialogRoute<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(title),
@@ -769,6 +911,8 @@ class _AdminAccountManagementPageState
         ],
       ),
     );
+    await Navigator.of(context, rootNavigator: true).push(route);
+    await route.completed;
   }
 
   Future<void> _confirmDeactivation(AdminAccount account) async {

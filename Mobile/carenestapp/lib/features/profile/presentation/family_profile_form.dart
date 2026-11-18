@@ -1306,8 +1306,15 @@ class _FamilyProfileFormState extends State<FamilyProfileForm> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
-                      padding: EdgeInsets.all(
+                      padding: EdgeInsets.fromLTRB(
                         MediaQuery.sizeOf(context).width < 600 ? 12 : 32,
+                        MediaQuery.sizeOf(context).width < 600 ? 12 : 32,
+                        MediaQuery.sizeOf(context).width < 600 ? 12 : 32,
+                        widget.singlePageEdit
+                            ? 48
+                            : MediaQuery.sizeOf(context).width < 600
+                            ? 12
+                            : 32,
                       ),
                       child: Center(
                         child: ConstrainedBox(

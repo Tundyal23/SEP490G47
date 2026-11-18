@@ -86,7 +86,8 @@ public class RoleSelectionTests
                 new JwtService(config, provider), Stub<IOtpService>.Create((m, a) => null), Stub<IEmailService>.Create((m, a) => null),
                 new PasswordValidator(provider), config, NullLogger<AuthService>.Instance,
                 Stub<IAvatarUrlResolver>.Create((m, a) => null), provider,
-                new SessionConnectionRegistry());
+                new SessionConnectionRegistry(),
+                Stub<IAuditLogService>.Create((m, a) => null));
         }
         private Task Assign(Guid id, string role) { Assert.Equal(User.Id, id); Roles.Add(role); return Task.CompletedTask; }
     }

@@ -51,6 +51,18 @@ class AdminAccountService {
         body: {'status': status, 'reason': reason},
       );
 
+  Future<void> resetPassword(
+    String id,
+    String newPassword,
+    String reason,
+  ) async {
+    await ApiClient.shared.request(
+      'PATCH',
+      '/admin/accounts/$id/reset-password',
+      body: {'newPassword': newPassword, 'reason': reason},
+    );
+  }
+
   Future<void> deactivate(String id) async {
     await ApiClient.shared.request('DELETE', '/admin/accounts/$id');
   }

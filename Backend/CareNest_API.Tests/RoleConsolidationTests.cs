@@ -45,8 +45,16 @@ public sealed class RoleAuthorizationTests
 
         Assert.DoesNotContain(controllers, type =>
             type.Name.StartsWith("CustomerSupport", StringComparison.Ordinal) ||
-            type.Name is "ManagerApplicationBookingController" or "ManagerContractController" or
-                "ManagerCustomerSupportController");
+            type.Name is "ManagerCustomerSupportController");
+
+        Assert.Contains(controllers, type => type == typeof(ManagerApplicationBookingController));
+        Assert.Contains(controllers, type => type == typeof(ManagerContractController));
+        Assert.Contains(controllers, type => type == typeof(ManagerReportController));
+        Assert.Equal("Manager", typeof(ManagerReportController)
+            .GetCustomAttribute<AuthorizeAttribute>()?.Roles);
+        Assert.Equal("Moderator", typeof(ReportController)
+            .GetMethod(nameof(ReportController.ModeratorEscalateReport))?
+            .GetCustomAttribute<AuthorizeAttribute>()?.Roles);
 
         var foundAdminRoute = false;
         var foundFinanceAuthorization = false;

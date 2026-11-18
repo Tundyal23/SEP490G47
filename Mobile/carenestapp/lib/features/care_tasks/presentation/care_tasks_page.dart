@@ -84,6 +84,7 @@ class _CareTasksPageState extends State<CareTasksPage> {
           _selectedContractId = contractId;
           _occurrences = occurrences;
         });
+        await _openReminderOccurrenceIfNeeded();
       } else {
         final occurrences = await _service.caregiverOccurrences(
           fromDate: _selectedDate,

@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
+import '../../../../core/maps/carto_basemap_config.dart';
+import '../../../../core/network/session_store.dart';
 import '../../data/profile_service.dart';
+import '../../../auth/models/authenticated_user.dart';
 import '../../../profile/data/profile_service.dart' as profile_data;
 import '../../../profile/models/caregiver_onboarding.dart';
 import '../../../profile/presentation/profile_edit_screen.dart';
 import '../../../profile/presentation/elder_management_dialog.dart';
+import '../../../reports/data/profile_report_service.dart';
+import '../../../reports/presentation/profile_report_dialog.dart';
 import '../../../../shared/widgets/carenest_account_trigger.dart';
 import '../../../../shared/widgets/site_chrome.dart';
 
@@ -18,9 +25,11 @@ class ProfileScreen extends StatefulWidget {
     this.initialProfileData,
     this.initialElders = const [],
     this.readOnly = false,
+    this.showSiteChrome = true,
     this.onContact,
     this.onMessage,
     this.headerAction,
+    this.reportService,
   });
 
   final String fullName;
@@ -30,9 +39,11 @@ class ProfileScreen extends StatefulWidget {
   final Map<String, dynamic>? initialProfileData;
   final List<Map<String, dynamic>> initialElders;
   final bool readOnly;
+  final bool showSiteChrome;
   final Future<void> Function()? onContact;
   final Future<void> Function()? onMessage;
   final Widget? headerAction;
+  final ProfileReportService? reportService;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -49,6 +60,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _reviewPage = 0;
   int _reviewTotal = 0;
   bool _loadingMoreReviews = false;
+  AuthenticatedUser? _viewer;
 
   // Màu sắc chủ đạo chuẩn CareNest (Trắng - Xanh)
   static const Color _primaryGreen = Color(0xFF006A4E);
@@ -60,22 +72,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   bool get _isCaregiver => widget.role.toLowerCase() == 'caregiver';
 
+  String get _targetUserId =>
+      (widget.initialProfileData?['userId'] ?? _profileData?['userId'])
+          ?.toString()
+          .trim() ??
+      '';
+
   @override
   void initState() {
     super.initState();
     _profileService = widget.profileService ?? ProfileService();
+    if (widget.readOnly) _restoreViewer();
     final initialProfile = widget.initialProfileData;
     if (initialProfile != null) {
       _profileData = Map<String, dynamic>.from(initialProfile);
-      _elders = widget.initialElders
-          .map((elder) => Map<String, dynamic>.from(elder))
-          .toList(growable: false);
+      _elders =
+          (widget.readOnly
+                  ? const <Map<String, dynamic>>[]
+                  : widget.initialElders)
+              .map((elder) => Map<String, dynamic>.from(elder))
+              .toList(growable: false);
       _isLoading = false;
       if (widget.readOnly) {
         _loadInitialPublicProfileDetails();
       }
     } else {
       _fetchProfileData();
+    }
+  }
+
+  Future<void> _restoreViewer() async {
+    final session = await SessionStore.read();
+    final rawUser = session?['user'];
+    if (rawUser is! Map || !mounted) return;
+    setState(
+      () => _viewer = AuthenticatedUser.fromJson(
+        Map<String, dynamic>.from(rawUser),
+      ),
+    );
+  }
+
+  Future<void> _openProfileReport() async {
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (_) => ProfileReportDialog(
+        targetUserId: _targetUserId,
+        profileName: widget.fullName,
+        service: widget.reportService ?? ProfileReportService(),
+      ),
+    );
+    if (submitted == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Báo cáo hồ sơ đã được gửi thành công.')),
+      );
     }
   }
 
@@ -127,6 +176,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted) return;
     setState(() {
       _profileData = profile;
+      _elders = publicProfile == null
+          ? const []
+          : (publicProfile['elders'] as List? ?? const [])
+                .whereType<Map>()
+                .map((elder) => Map<String, dynamic>.from(elder))
+                .toList(growable: false);
       _reviews = reviews;
     });
   }
@@ -158,7 +213,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (id.isEmpty) return;
     setState(() => _loadingMoreReviews = true);
     try {
-      final data = await _profileService.getCaregiverReviews(id, page: _reviewPage + 1);
+      final data = await _profileService.getCaregiverReviews(
+        id,
+        page: _reviewPage + 1,
+      );
       if (!mounted || data == null) return;
       final items = (data['items'] as List? ?? const [])
           .whereType<Map>()
@@ -296,15 +354,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _bgColor,
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(
-          CareNestSiteHeader.preferredHeight(context),
-        ),
-        child: CareNestSiteHeader(
-          onBack: () => Navigator.of(context).pop(),
-          trailing: const CareNestSessionAccountTrigger(),
-        ),
-      ),
+      appBar: widget.showSiteChrome
+          ? PreferredSize(
+              preferredSize: Size.fromHeight(
+                CareNestSiteHeader.preferredHeight(context),
+              ),
+              child: CareNestSiteHeader(
+                onBack: () => Navigator.of(context).pop(),
+                trailing: const CareNestSessionAccountTrigger(),
+              ),
+            )
+          : AppBar(
+              backgroundColor: _bgColor,
+              surfaceTintColor: _bgColor,
+              title: const Text('Hồ sơ bị báo cáo'),
+            ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: _primaryGreen))
           : _errorMessage != null
@@ -336,10 +400,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 24,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 48),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 1200),
@@ -357,7 +418,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                     ),
-                    const CareNestSiteFooter(),
+                    if (widget.showSiteChrome) const CareNestSiteFooter(),
                   ],
                 ),
               ),
@@ -523,6 +584,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
         widget.onContact != null ||
         widget.onMessage != null ||
         widget.headerAction != null;
+    final viewer = _viewer;
+    final showReportAction =
+        widget.readOnly &&
+        _targetUserId.isNotEmpty &&
+        viewer != null &&
+        viewer.id.isNotEmpty &&
+        viewer.id != _targetUserId &&
+        (viewer.hasRole('family') || viewer.hasRole('caregiver'));
+
+    Widget actionArea({required bool compact}) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: compact
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.end,
+      children: [
+        if (showAction) actionButton,
+        if (showReportAction) ...[
+          if (showAction) const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _openProfileReport,
+            icon: const Icon(Icons.flag_outlined, size: 18),
+            label: const Text('Báo cáo hồ sơ'),
+          ),
+        ],
+      ],
+    );
 
     return Container(
       width: double.infinity,
@@ -554,7 +641,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Expanded(child: profileDetails),
                   ],
                 ),
-                if (showAction) ...[const SizedBox(height: 20), actionButton],
+                if (showAction || showReportAction) ...[
+                  const SizedBox(height: 20),
+                  actionArea(compact: true),
+                ],
               ],
             );
           }
@@ -565,7 +655,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               avatar,
               const SizedBox(width: 20),
               Expanded(child: profileDetails),
-              if (showAction) ...[const SizedBox(width: 16), actionButton],
+              if (showAction || showReportAction) ...[
+                const SizedBox(width: 16),
+                actionArea(compact: false),
+              ],
             ],
           );
         },
@@ -1010,8 +1103,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (_reviews.length < _reviewTotal)
             Center(
               child: TextButton(
-                onPressed: _loadingMoreReviews ? null : _loadMoreCaregiverReviews,
-                child: Text(_loadingMoreReviews ? 'Đang tải...' : 'Xem thêm nhận xét'),
+                onPressed: _loadingMoreReviews
+                    ? null
+                    : _loadMoreCaregiverReviews,
+                child: Text(
+                  _loadingMoreReviews ? 'Đang tải...' : 'Xem thêm nhận xét',
+                ),
               ),
             ),
         ],
@@ -1502,8 +1599,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  /// Khung: Khu vực hoạt động
+  /// Khung: Vị trí gia đình
   Widget _buildActivityAreaCard() {
+    final latitude = (_profileData?['latitude'] as num?)?.toDouble();
+    final longitude = (_profileData?['longitude'] as num?)?.toDouble();
+    final hasLocation =
+        latitude != null &&
+        longitude != null &&
+        latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180 &&
+        (latitude != 0 || longitude != 0);
+    final address = [
+      _profileData?['address'],
+      _profileData?['ward'],
+      _profileData?['district'],
+      _profileData?['city'],
+    ].whereType<String>().where((part) => part.trim().isNotEmpty).join(', ');
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -1516,7 +1629,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Khu vực hoạt động',
+            'Vị trí gia đình',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
@@ -1526,33 +1639,73 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 12),
           Container(
             width: double.infinity,
-            height: 160,
+            height: 210,
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: const Color(0xFFF9FBFA),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: _borderColor),
             ),
             alignment: Alignment.center,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.map_outlined,
-                  size: 38,
-                  color: _mutedColor.withValues(alpha: 0.5),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Khu vực hoạt động',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: _mutedColor,
-                    fontWeight: FontWeight.w500,
+            child: hasLocation
+                ? FlutterMap(
+                    key: ValueKey('${_targetUserId}_${latitude}_$longitude'),
+                    options: MapOptions(
+                      initialCenter: LatLng(latitude, longitude),
+                      initialZoom: 14,
+                      interactionOptions: const InteractionOptions(
+                        flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,
+                      ),
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate: CartoBasemapConfig.positronTileUrl,
+                        userAgentPackageName: 'vn.carenest.app',
+                        maxNativeZoom: 20,
+                      ),
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: LatLng(latitude, longitude),
+                            width: 44,
+                            height: 44,
+                            child: const Icon(
+                              Icons.location_pin,
+                              color: _primaryGreen,
+                              size: 42,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.map_outlined,
+                        size: 38,
+                        color: _mutedColor.withValues(alpha: 0.5),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Gia đình chưa cập nhật vị trí trên bản đồ',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: _mutedColor,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
+          if (address.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              address,
+              style: const TextStyle(fontSize: 13, color: _inkColor),
+            ),
+          ],
         ],
       ),
     );

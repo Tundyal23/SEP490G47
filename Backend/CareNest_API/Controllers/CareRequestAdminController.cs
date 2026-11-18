@@ -54,6 +54,21 @@ public class CareRequestAdminController : ControllerBase
         catch (KeyNotFoundException exception) { return NotFound(new { success = false, message = exception.Message }); }
     }
 
+    [HttpPatch("moderator-restrict-reported-care-request/{id:guid}")]
+    public async Task<IActionResult> RestrictReported(Guid id, [FromBody] RestrictReportedCareRequestRequest request)
+    {
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+        try
+        {
+            await _service.RestrictReportedAsync(id, GetCurrentUserId(), request);
+            return Ok(new { success = true, message = request.Action == 1
+                ? "Đã ẩn bài đăng và thông báo cho chủ bài."
+                : "Đã khóa bài đăng và thông báo cho chủ bài." });
+        }
+        catch (KeyNotFoundException exception) { return NotFound(new { success = false, message = exception.Message }); }
+        catch (InvalidOperationException exception) { return Conflict(new { success = false, message = exception.Message }); }
+    }
+
     private Guid GetCurrentUserId()
     {
         var value = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");

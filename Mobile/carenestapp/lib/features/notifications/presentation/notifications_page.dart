@@ -7,7 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/carenest_brand.dart';
 import '../../auth/models/authenticated_user.dart';
 import '../../jobs/data/care_request_service.dart';
-import '../../subscription/presentation/subscription_screen.dart';
+import '../notification_destination.dart';
 import '../data/notification_realtime_service.dart';
 import '../data/notification_service.dart';
 import '../models/app_notification.dart';
@@ -86,7 +86,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
       ]);
       if (!mounted || version != _loadVersion) return;
       final items = results[0] as List<AppNotification>;
-      final unreadCount = results[1] as int;
+      final fetchedCount = items.length;
+      var unreadCount = results[1] as int;
       final selectedId = _selected?.id;
       AppNotification? selected;
       if (selectedId != null) {
@@ -97,10 +98,25 @@ class _NotificationsPageState extends State<NotificationsPage> {
           }
         }
       }
+      final initialId = widget.initialNotificationId;
+      if (!_initialSelectionApplied &&
+          initialId != null &&
+          !items.any((item) => item.id == initialId)) {
+        try {
+          final target = await _service.markRead(initialId);
+          if (!mounted || version != _loadVersion) return;
+          items.insert(0, target);
+          selected = target;
+          unreadCount = await _service.getUnreadCount();
+        } on ApiException {
+          // The linked notification may have been deleted; keep the list usable.
+        }
+      }
+      if (!mounted || version != _loadVersion) return;
       setState(() {
         _items = items;
         _unreadCount = unreadCount;
-        _hasMore = items.length >= _loadedPages * _pageSize;
+        _hasMore = fetchedCount >= _loadedPages * _pageSize;
         if (!_initialSelectionApplied && widget.initialNotificationId != null) {
           _initialSelectionApplied = true;
           for (final item in items) {
@@ -259,6 +275,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   _NotificationDetail(
                     item: item,
                     mobile: true,
+                    hasDestination:
+                        notificationDestination(item, widget.user) != null,
                     onOpen: () {
                       Navigator.pop(context);
                       _openRelated(item);
@@ -272,56 +290,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
       );
 
   Future<void> _openRelated(AppNotification item) async {
-    if (widget.user.hasRole('financestaff')) {
-      if (item.actionUrl?.startsWith('/finance') == true) {
-        await Navigator.of(context)
-            .pushNamed('/finance', arguments: widget.user);
-      } else if (item.actionUrl?.isNotEmpty == true) {
-        _notify('Nội dung liên quan chưa có màn hình dành cho Finance Staff.');
-      }
+    final destination = notificationDestination(item, widget.user);
+    if (destination == null) {
+      _notify('Không có trang phù hợp cho thông báo này.', error: true);
       return;
     }
-    if (widget.user.hasRole('admin')) {
-      if (item.actionUrl?.startsWith('/admin') == true) {
-        await Navigator.of(context).pushNamed('/admin', arguments: widget.user);
-      } else if (item.actionUrl?.isNotEmpty == true) {
-        _notify('Nội dung liên quan chưa có màn hình dành cho Admin.');
-      }
-      return;
-    }
-    if (item.type == 23 &&
-        widget.user.hasRole('family') &&
-        item.relatedEntityId?.isNotEmpty == true) {
-      final requestId = Uri.encodeComponent(item.relatedEntityId!);
-      await Navigator.of(context).pushNamed(
-        '/jobs?view=history&careRequestId=$requestId&openApplications=true',
-        arguments: widget.user,
-      );
-      return;
-    }
-    final action = item.actionUrl;
-    if (action == null || action.isEmpty) return;
-    if (action.startsWith('/messages')) {
-      await Navigator.of(context).pushNamed(action, arguments: widget.user);
-      return;
-    }
-    if (action.startsWith('/subscriptions')) {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const SubscriptionScreen()),
-      );
-      return;
-    }
-    if (action.startsWith('/care-requests') ||
-        action.startsWith('/care-applications')) {
-      await Navigator.of(context).pushNamed('/jobs', arguments: widget.user);
-      return;
-    }
-    if (action.startsWith('/moderator')) {
-      await Navigator.of(context)
-          .pushNamed('/moderator', arguments: widget.user);
-      return;
-    }
-    _notify('Nội dung liên quan đang được hoàn thiện trên ứng dụng.');
+    await Navigator.of(context).pushNamed(destination, arguments: widget.user);
   }
 
   void _notify(String message, {bool error = false}) {
@@ -367,6 +341,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                       padding: const EdgeInsets.all(32),
                                       child: _NotificationDetail(
                                         item: _selected!,
+                                        hasDestination:
+                                            notificationDestination(
+                                              _selected!,
+                                              widget.user,
+                                            ) !=
+                                            null,
                                         onOpen: () => _openRelated(_selected!),
                                       ),
                                     ),
@@ -674,11 +654,13 @@ class _NotificationDetail extends StatelessWidget {
   const _NotificationDetail({
     required this.item,
     required this.onOpen,
+    required this.hasDestination,
     this.mobile = false,
   });
 
   final AppNotification item;
   final VoidCallback onOpen;
+  final bool hasDestination;
   final bool mobile;
 
   @override
@@ -753,7 +735,7 @@ class _NotificationDetail extends StatelessWidget {
               style: const TextStyle(color: CareNestColors.muted, fontSize: 12),
             ),
           ],
-          if (item.actionUrl?.isNotEmpty == true) ...[
+          if (hasDestination) ...[
             const SizedBox(height: 22),
             Wrap(
               spacing: 10,

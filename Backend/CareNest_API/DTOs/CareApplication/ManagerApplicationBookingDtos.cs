@@ -1,3 +1,5 @@
+using CareNest_API.DTOs.CareRequest;
+
 namespace CareNest_API.DTOs.CareApplication;
 
 public sealed class ManagerApplicationListQuery
@@ -75,6 +77,23 @@ public sealed class ManagerCareRequestReferenceResponse
     public string? Location { get; set; }
 }
 
+public sealed class ManagerCareRequestDetailResponse
+{
+    public string Description { get; set; } = string.Empty;
+    public int CareType { get; set; }
+    public decimal? RateMin { get; set; }
+    public decimal? RateMax { get; set; }
+    public int RateType { get; set; }
+    public bool RateNegotiable { get; set; }
+    public int? NumberOfElders { get; set; }
+    public int? MinCaregiverAge { get; set; }
+    public int? MaxCaregiverAge { get; set; }
+    public DateTime? PublishedAt { get; set; }
+    public DateTime? ExpiresAt { get; set; }
+    public IReadOnlyList<CareRequestScheduleSlotResponse> ScheduleSlots { get; set; } = [];
+    public IReadOnlyList<CareRequestSkillResponse> Requirements { get; set; } = [];
+}
+
 public sealed class ManagerContractSummaryResponse
 {
     public Guid Id { get; set; }
@@ -123,6 +142,11 @@ public sealed class ManagerApplicationDetailResponse : ManagerApplicationListIte
 {
     public int CaregiverVerificationStatus { get; set; }
     public int? CaregiverYearsOfExperience { get; set; }
+    public ManagerCareRequestDetailResponse CareRequestDetail { get; set; } = new();
+    public string? ElderCharacteristic { get; set; }
+    public byte? ElderCareLevel { get; set; }
+    public string? ElderSpecialNeeds { get; set; }
+    public string? ElderNotes { get; set; }
 }
 
 public class ManagerBookingListItemResponse

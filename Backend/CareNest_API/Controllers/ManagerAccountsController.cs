@@ -43,6 +43,14 @@ public sealed class ManagerAccountsController(IManagerAccountService service) : 
     public Task<IActionResult> ChangeStatus(Guid userId, [FromBody] ManagerUpdateAccountStatusRequest request) =>
         Execute(async () => Ok(new { success = true, data = await service.ChangeStatusAsync(ActorId(), userId, request) }));
 
+    [HttpPatch("{userId:guid}/reset-password")]
+    public Task<IActionResult> ResetPassword(Guid userId, [FromBody] ManagerResetPasswordRequest request) =>
+        Execute(async () =>
+        {
+            await service.ResetPasswordAsync(ActorId(), userId, request);
+            return Ok(new { success = true, message = "Đã đặt lại mật khẩu và thu hồi phiên đăng nhập." });
+        });
+
     [HttpDelete("{userId:guid}")]
     public Task<IActionResult> Deactivate(Guid userId) => Execute(async () =>
     {

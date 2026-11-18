@@ -20,6 +20,7 @@ import 'features/contact_requests/presentation/contact_requests_page.dart';
 import 'features/finance/presentation/finance_shell.dart';
 import 'features/faq/presentation/faq_page.dart';
 import 'features/home/presentation/home_page.dart';
+import 'features/home/presentation/screen/profile_screen.dart';
 import 'features/jobs/presentation/jobs_page.dart';
 import 'features/messages/presentation/messages_page.dart';
 import 'features/moderator/presentation/moderator_shell.dart';
@@ -116,7 +117,10 @@ class CareNestApp extends StatelessWidget {
           initialUser: user,
           requireUser: true,
           builder: (sessionUser) => sessionUser!.hasRole('caregiver')
-              ? VerificationRequestsScreen(user: sessionUser)
+              ? VerificationRequestsScreen(
+                  user: sessionUser,
+                  initialRequestId: uri.queryParameters['requestId'],
+                )
               : const Scaffold(
                   body: Center(
                     child: Text('Bạn không có quyền truy cập Verification.'),
@@ -168,7 +172,10 @@ class CareNestApp extends StatelessWidget {
           initialUser: user,
           requireUser: true,
           builder: (sessionUser) => sessionUser!.hasRole('caregiver')
-              ? CaregiverApplicationHistoryPage(user: sessionUser)
+              ? CaregiverApplicationHistoryPage(
+                  user: sessionUser,
+                  initialApplicationId: uri.queryParameters['applicationId'],
+                )
               : JobsPage(user: sessionUser),
         ),
       );
@@ -181,7 +188,15 @@ class CareNestApp extends StatelessWidget {
           requireUser: true,
           builder: (sessionUser) =>
               sessionUser!.hasRole('family') || sessionUser.hasRole('caregiver')
-              ? CareAgreementsPage(user: sessionUser)
+              ? uri.queryParameters['contractId']?.isNotEmpty == true
+                    ? CareAgreementDetailPage(
+                        user: sessionUser,
+                        contractId: uri.queryParameters['contractId']!,
+                      )
+                    : CareAgreementsPage(
+                        user: sessionUser,
+                        initialBookingId: uri.queryParameters['bookingId'],
+                      )
               : HomePage(user: sessionUser),
         ),
       );
@@ -212,6 +227,20 @@ class CareNestApp extends StatelessWidget {
               sessionUser!.hasRole('family') || sessionUser.hasRole('caregiver')
               ? ContactRequestsPage(user: sessionUser)
               : HomePage(user: sessionUser),
+        ),
+      );
+    }
+    if (uri.path == '/profile') {
+      return _pageRoute(
+        settings,
+        _SessionRoute(
+          initialUser: user,
+          requireUser: true,
+          builder: (sessionUser) => ProfileScreen(
+            fullName: sessionUser!.displayName,
+            email: sessionUser.email,
+            role: sessionUser.hasRole('caregiver') ? 'Caregiver' : 'Family',
+          ),
         ),
       );
     }
@@ -307,6 +336,13 @@ class CareNestApp extends StatelessWidget {
               ? ModeratorShell(
                   user: sessionUser,
                   moderatorName: sessionUser.displayName,
+                  initialSection: switch (uri.queryParameters['section']) {
+                    'careRequests' => ModeratorSection.careRequests,
+                    'verifications' => ModeratorSection.verifications,
+                    'reports' => ModeratorSection.reports,
+                    _ => ModeratorSection.dashboard,
+                  },
+                  initialEntityId: uri.queryParameters['entityId'],
                 )
               : HomePage(user: sessionUser),
         ),
@@ -319,7 +355,13 @@ class CareNestApp extends StatelessWidget {
           initialUser: user,
           requireUser: true,
           builder: (sessionUser) => sessionUser!.hasRole('manager')
-              ? ManagerShell(managerName: sessionUser.displayName)
+              ? ManagerShell(
+                  user: sessionUser,
+                  initialPageIndex: uri.queryParameters['section'] == 'reports'
+                      ? 12
+                      : 0,
+                  initialReportId: uri.queryParameters['entityId'],
+                )
               : HomePage(user: sessionUser),
         ),
       );
@@ -331,7 +373,14 @@ class CareNestApp extends StatelessWidget {
           initialUser: user,
           requireUser: true,
           builder: (sessionUser) => sessionUser!.hasRole('financestaff')
-              ? FinanceShell(user: sessionUser)
+              ? FinanceShell(
+                  user: sessionUser,
+                  initialPageIndex: switch (uri.queryParameters['section']) {
+                    'transactions' => 1,
+                    'plans' => 2,
+                    _ => 0,
+                  },
+                )
               : HomePage(user: sessionUser),
         ),
       );
@@ -343,7 +392,16 @@ class CareNestApp extends StatelessWidget {
           initialUser: user,
           requireUser: true,
           builder: (sessionUser) => sessionUser!.hasRole('admin')
-              ? AdminShell(user: sessionUser)
+              ? AdminShell(
+                  user: sessionUser,
+                  initialPageIndex: switch (uri.queryParameters['section']) {
+                    'accounts' => 1,
+                    'master-data' => 2,
+                    'system-announcements' => 3,
+                    'audit-logs' => 4,
+                    _ => 0,
+                  },
+                )
               : HomePage(user: sessionUser),
         ),
       );
@@ -385,7 +443,7 @@ class _SessionEntryState extends State<_SessionEntry> {
           return AdminShell(user: user!);
         }
         if (user?.hasRole('manager') == true) {
-          return ManagerShell(managerName: user!.displayName);
+          return ManagerShell(user: user!);
         }
         if (user?.hasRole('financestaff') == true) {
           return FinanceShell(user: user!);
