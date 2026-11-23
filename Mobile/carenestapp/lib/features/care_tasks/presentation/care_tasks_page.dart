@@ -35,6 +35,7 @@ class _CareTasksPageState extends State<CareTasksPage> {
       widget.profileService ?? ProfileService();
   final DateTime _today = _dateAtMidnight(DateTime.now());
   DateTime _selectedDate = _dateAtMidnight(DateTime.now());
+  bool _hasDateFilter = false;
   List<CareTaskContract> _contracts = const [];
   List<Map<String, dynamic>> _elders = const [];
   List<CareTaskOccurrence> _occurrences = const [];
@@ -88,7 +89,9 @@ class _CareTasksPageState extends State<CareTasksPage> {
       } else {
         final occurrences = await _service.caregiverOccurrences(
           fromDate: _selectedDate,
-          toDate: _selectedDate.add(const Duration(days: 6)),
+          toDate: _hasDateFilter
+              ? _selectedDate
+              : _selectedDate.add(const Duration(days: 6)),
         );
         if (!mounted || version != _occurrenceLoadVersion) return;
         setState(() => _occurrences = occurrences);
@@ -128,7 +131,18 @@ class _CareTasksPageState extends State<CareTasksPage> {
       lastDate: _today.add(const Duration(days: 730)),
     );
     if (picked == null || !mounted) return;
-    setState(() => _selectedDate = _dateAtMidnight(picked));
+    setState(() {
+      _selectedDate = _dateAtMidnight(picked);
+      _hasDateFilter = true;
+    });
+    await _loadOccurrences();
+  }
+
+  Future<void> _clearDateFilter() async {
+    setState(() {
+      _selectedDate = _dateAtMidnight(DateTime.now());
+      _hasDateFilter = false;
+    });
     await _loadOccurrences();
   }
 
@@ -165,17 +179,24 @@ class _CareTasksPageState extends State<CareTasksPage> {
 
   Future<void> _loadOccurrences() async {
     final contractId = _selectedContractId;
-    if (!_isFamily || contractId == null) return;
+    if (_isFamily && contractId == null) return;
     final version = ++_occurrenceLoadVersion;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final occurrences = await _service.familyOccurrences(
-        contractId: contractId,
-        date: _selectedDate,
-      );
+      final occurrences = _isFamily
+          ? await _service.familyOccurrences(
+              contractId: contractId!,
+              date: _selectedDate,
+            )
+          : await _service.caregiverOccurrences(
+              fromDate: _selectedDate,
+              toDate: _hasDateFilter
+                  ? _selectedDate
+                  : _selectedDate.add(const Duration(days: 6)),
+            );
       if (!mounted || version != _occurrenceLoadVersion) return;
       setState(() => _occurrences = occurrences);
     } on ApiException catch (error) {
@@ -307,7 +328,7 @@ class _CareTasksPageState extends State<CareTasksPage> {
                       ),
                     ),
                   ),
-                  const SliverToBoxAdapter(child: CareNestSiteFooter()),
+                  const CareNestSiteFooterSliver(),
                 ],
               ),
             ),
@@ -325,9 +346,11 @@ class _CareTasksPageState extends State<CareTasksPage> {
       _ControlPanel(
         isFamily: _isFamily,
         date: _selectedDate,
+        hasDateFilter: _hasDateFilter,
         contracts: _contracts,
         selectedContractId: _selectedContractId,
         onChangeDate: _changeDate,
+        onClearDate: _clearDateFilter,
         onChangeContract: _changeContract,
         onCreate: _loading ? null : _createTask,
       ),
@@ -350,6 +373,8 @@ class _CareTasksPageState extends State<CareTasksPage> {
           icon: Icons.event_available_outlined,
           title: _isFamily
               ? 'Chưa có nhiệm vụ trong ngày này'
+              : _hasDateFilter
+              ? 'Không có nhiệm vụ trong ngày này'
               : 'Không có nhiệm vụ sắp tới',
           message: _isFamily
               ? 'Dùng nút “Tạo nhiệm vụ” để giao công việc và đặt thời gian nhắc.'
@@ -358,6 +383,8 @@ class _CareTasksPageState extends State<CareTasksPage> {
       else ...[
         Text(
           _isFamily
+              ? '${_occurrences.length} nhiệm vụ ngày ${_dateLabel(_selectedDate)}'
+              : _hasDateFilter
               ? '${_occurrences.length} nhiệm vụ ngày ${_dateLabel(_selectedDate)}'
               : '${_occurrences.length} nhiệm vụ trong 7 ngày tới',
           style: const TextStyle(
@@ -436,17 +463,21 @@ class _ControlPanel extends StatelessWidget {
   const _ControlPanel({
     required this.isFamily,
     required this.date,
+    required this.hasDateFilter,
     required this.contracts,
     required this.selectedContractId,
     required this.onChangeDate,
+    required this.onClearDate,
     required this.onChangeContract,
     required this.onCreate,
   });
   final bool isFamily;
   final DateTime date;
+  final bool hasDateFilter;
   final List<CareTaskContract> contracts;
   final String? selectedContractId;
   final VoidCallback onChangeDate;
+  final VoidCallback onClearDate;
   final ValueChanged<String?> onChangeContract;
   final VoidCallback? onCreate;
 
@@ -460,8 +491,21 @@ class _ControlPanel extends StatelessWidget {
         final dateButton = OutlinedButton.icon(
           onPressed: onChangeDate,
           icon: const Icon(Icons.calendar_month_outlined),
-          label: Text(_dateLabel(date)),
+          label: Text(
+            hasDateFilter
+                ? 'Ngày ${_dateLabel(date)}'
+                : isFamily
+                ? 'Hôm nay: ${_dateLabel(date)}'
+                : '7 ngày từ ${_dateLabel(date)}',
+          ),
         );
+        final clearDateButton = hasDateFilter
+            ? TextButton.icon(
+                onPressed: onClearDate,
+                icon: const Icon(Icons.close_rounded),
+                label: const Text('Xóa lọc ngày'),
+              )
+            : null;
         final contractField = isFamily
             ? DropdownButtonFormField<String>(
                 key: ValueKey(selectedContractId),
@@ -500,6 +544,10 @@ class _ControlPanel extends StatelessWidget {
               if (isFamily) contractField,
               if (isFamily) const SizedBox(height: 12),
               dateButton,
+              if (clearDateButton != null) ...[
+                const SizedBox(height: 8),
+                clearDateButton,
+              ],
               if (createButton != null) ...[
                 const SizedBox(height: 12),
                 createButton,
@@ -512,6 +560,10 @@ class _ControlPanel extends StatelessWidget {
             if (isFamily) Expanded(child: contractField),
             if (isFamily) const SizedBox(width: 12),
             dateButton,
+            if (clearDateButton != null) ...[
+              const SizedBox(width: 8),
+              clearDateButton,
+            ],
             if (createButton != null) ...[
               const SizedBox(width: 12),
               createButton,

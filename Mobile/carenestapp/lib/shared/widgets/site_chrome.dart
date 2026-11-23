@@ -306,6 +306,29 @@ class CareNestSiteFooter extends StatelessWidget {
   }
 }
 
+class CareNestSiteFooterSliver extends StatelessWidget {
+  const CareNestSiteFooterSliver({super.key});
+
+  @override
+  Widget build(BuildContext context) => SliverLayoutBuilder(
+    builder: (context, constraints) {
+      final remainingHeight =
+          constraints.viewportMainAxisExtent - constraints.precedingScrollExtent;
+      return SliverToBoxAdapter(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: remainingHeight > 0 ? remainingHeight : 0,
+          ),
+          child: const Align(
+            alignment: Alignment.bottomCenter,
+            child: CareNestSiteFooter(),
+          ),
+        ),
+      );
+    },
+  );
+}
+
 class CareNestSiteFrame extends StatelessWidget {
   const CareNestSiteFrame({
     super.key,

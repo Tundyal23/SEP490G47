@@ -238,7 +238,7 @@ class _FamilyReviewsPageState extends State<FamilyReviewsPage> {
                         ),
                       ),
                     ),
-                    const SliverToBoxAdapter(child: CareNestSiteFooter()),
+                    const CareNestSiteFooterSliver(),
                   ],
                 ),
               ),

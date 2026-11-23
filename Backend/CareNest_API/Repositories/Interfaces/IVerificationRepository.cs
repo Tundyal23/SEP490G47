@@ -14,6 +14,7 @@ public interface IVerificationRepository
     Task<(List<VerificationRequest> Items, int TotalCount)> GetModeratorListAsync(int? status, int? requestType, string? search, int page, int pageSize);
     Task<(List<VerificationRequest> Items, int TotalCount)> GetCaregiverPageAsync(Guid profileId, int? status, int page, int pageSize);
     void AddRequest(VerificationRequest request);
+    void AddCertificate(CaregiverCertificate certificate);
     void AddDocument(VerificationDocument document);
     void UpdateDocument(VerificationDocument document);
     Task SaveChangesAsync();

@@ -91,7 +91,7 @@ BEGIN TRY
         VALUES
         (
             '92000000-0000-0000-0000-000000000001', @ContractId, @ElderProfileId,
-            N'Nhac uong thuoc buoi sang', N'Ho tro nhac dung thuoc huyet ap sau bua sang.', 1,
+            N'Nhac uong thuoc buoi sang', N'Ho tro nhac dung thuoc huyet ap sau bua sang.', 2,
             DATEADD(day, -7, CAST(@Now AS date)), DATEADD(month, 3, CAST(@Now AS date)),
             '08:00', '08:15', NULL, N'SE Asia Standard Time', 30, 1, @Now, @FamilyUserId, 0
         );
@@ -106,7 +106,7 @@ BEGIN TRY
         VALUES
         (
             '92000000-0000-0000-0000-000000000002', @ContractId, @ElderProfileId,
-            N'Di bo nhe va theo doi suc khoe', N'Di bo nhe trong khuon vien va ghi nhan tinh trang suc khoe.', 2,
+            N'Di bo nhe va theo doi suc khoe', N'Di bo nhe trong khuon vien va ghi nhan tinh trang suc khoe.', 3,
             DATEADD(day, -7, CAST(@Now AS date)), DATEADD(month, 3, CAST(@Now AS date)),
             '16:30', '17:00', 42, N'SE Asia Standard Time', 45, 1, @Now, @FamilyUserId, 0
         );

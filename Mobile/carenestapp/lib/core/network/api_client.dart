@@ -80,6 +80,25 @@ class ApiClient {
     }
   }
 
+  /// Renews the persisted session before a route is chosen at app startup.
+  ///
+  /// Normal API calls already refresh after a 401 response. The app entry
+  /// point, however, needs this method so it cannot render a role-specific
+  /// shell with an expired access token from local storage.
+  Future<bool> refreshSession() async {
+    final session = await SessionStore.read();
+    if (session == null) return false;
+
+    try {
+      await (_refreshing ??= _refresh(session)
+          .whenComplete(() => _refreshing = null));
+      return await SessionStore.read() != null;
+    } on ApiException catch (error) {
+      if (error.unauthorized) return false;
+      rethrow;
+    }
+  }
+
   Future<dynamic> request(
     String method,
     String path, {
@@ -125,7 +144,7 @@ class ApiClient {
     }
   }
 
-  Future<ApiDownload> download(String path) async {
+  Future<ApiDownload> download(String path, {String? fallbackFilename}) async {
     try {
       var session = await SessionStore.read();
       if (session == null) {
@@ -156,7 +175,10 @@ class ApiClient {
       final match = RegExp(r'filename="?([^";]+)"?').firstMatch(disposition);
       return ApiDownload(
         bytes: response.bodyBytes,
-        filename: match?.group(1) ?? 'CareNest_Finance_Report.xlsx',
+        filename:
+            match?.group(1) ??
+            fallbackFilename ??
+            'CareNest_Finance_Report.xlsx',
         mimeType:
             response.headers['content-type'] ?? 'application/octet-stream',
       );

@@ -34,23 +34,39 @@ public sealed class BookingService(
 
     public async Task<BookingResponse> CreateAsync(Guid familyUserId, CreateBookingRequest request)
     {
-        await RequireFamilyAsync(familyUserId);
-        var application = await repository.GetApprovedApplicationForFamilyAsync(request.CareApplicationId, familyUserId)
-            ?? throw new KeyNotFoundException("Không tìm thấy đơn ứng tuyển đã được duyệt của Family hiện tại.");
+        var booking = await repository.WithFamilyBookingLockAsync(familyUserId, async () =>
+        {
+            await RequireFamilyAsync(familyUserId);
+            var application = await repository.GetApprovedApplicationForFamilyAsync(request.CareApplicationId, familyUserId)
+                ?? throw new KeyNotFoundException("Không tìm thấy đơn ứng tuyển đã được duyệt của Family hiện tại.");
 
-        if (await repository.HasActiveBookingForCareRequestAsync(application.CareRequestId))
-            throw new InvalidOperationException("Yêu cầu chăm sóc này đã có booking đang chờ hoặc đã được xác nhận.");
+            if (await repository.HasActiveBookingForCareRequestAsync(application.CareRequestId))
+                throw new InvalidOperationException("Yêu cầu chăm sóc này đã có booking đang chờ hoặc đã được xác nhận.");
 
-        return await CreateForApprovedApplicationAsync(
-            familyUserId,
-            application,
-            request.StartDate,
-            request.EndDate,
-            request.AgreedRate,
-            request.ScheduleSlots);
+            return await CreateForApprovedApplicationAsync(
+                familyUserId,
+                application,
+                request.StartDate,
+                request.EndDate,
+                request.AgreedRate,
+                request.ScheduleSlots);
+        });
+        await NotifyBookingCreatedAsync(booking, familyUserId);
+        return MapBooking(booking, familyUserId);
     }
 
     public async Task<BookingResponse> CreateDirectHireAsync(
+        Guid familyUserId,
+        Guid contactRequestId,
+        CreateDirectHireBookingRequest request)
+    {
+        var booking = await repository.WithFamilyBookingLockAsync(familyUserId,
+            () => CreateDirectHireCoreAsync(familyUserId, contactRequestId, request));
+        await NotifyBookingCreatedAsync(booking, familyUserId);
+        return MapBooking(booking, familyUserId);
+    }
+
+    private async Task<BookingRecord> CreateDirectHireCoreAsync(
         Guid familyUserId,
         Guid contactRequestId,
         CreateDirectHireBookingRequest request)
@@ -129,7 +145,7 @@ public sealed class BookingService(
             request.ScheduleSlots);
     }
 
-    private async Task<BookingResponse> CreateForApprovedApplicationAsync(
+    private async Task<BookingRecord> CreateForApprovedApplicationAsync(
         Guid familyUserId,
         CareApplication application,
         DateOnly startDate,
@@ -185,6 +201,14 @@ public sealed class BookingService(
         repository.AddBooking(booking);
         await repository.SaveChangesAsync();
 
+        return booking;
+    }
+
+    private async Task NotifyBookingCreatedAsync(BookingRecord booking, Guid familyUserId)
+    {
+        var application = booking.CareApplication;
+        var contract = GetCurrentContract(booking)
+            ?? throw new InvalidOperationException("Không tìm thấy Care Agreement vừa tạo.");
         await notificationService.createNotification(
             application.CaregiverProfile.UserId,
             "Bạn có booking cần xác nhận",
@@ -197,8 +221,6 @@ public sealed class BookingService(
             familyUserId,
             application.CaregiverProfile.UserId,
             contract);
-
-        return MapBooking(booking, familyUserId);
     }
 
     public async Task<BookingResponse> UpdateAsync(Guid familyUserId, Guid bookingId, UpdateBookingRequest request)

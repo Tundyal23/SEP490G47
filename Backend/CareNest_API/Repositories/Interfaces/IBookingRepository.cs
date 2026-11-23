@@ -4,6 +4,7 @@ namespace CareNest_API.Repositories.Interfaces;
 
 public interface IBookingRepository
 {
+    Task<T> WithFamilyBookingLockAsync<T>(Guid familyUserId, Func<Task<T>> operation);
     Task<FamilyProfile?> GetFamilyProfileAsync(Guid familyUserId);
     Task<CaregiverProfile?> GetCaregiverProfileAsync(Guid caregiverUserId);
     Task<CareApplication?> GetApprovedApplicationForFamilyAsync(Guid applicationId, Guid familyUserId);

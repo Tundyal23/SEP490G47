@@ -247,6 +247,9 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('verification-tab-2')));
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('certificate-name')), findsOneWidget);
+      await tester.tap(find.text('Chứng chỉ đã khai trong hồ sơ'));
+      await tester.pumpAndSettle();
       expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
       expect(
         find.byKey(const ValueKey('verification-upload-4')),

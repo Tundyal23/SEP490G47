@@ -33,9 +33,8 @@ void main() {
       await tester.pumpWidget(const CareNestApp());
       await tester.pumpAndSettle();
       final context = tester.element(find.byType(HomePage));
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-      );
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const LoginScreen()));
       await tester.pumpAndSettle();
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
@@ -69,4 +68,24 @@ void main() {
     expect(find.text('/blog destination'), findsOneWidget);
     expect(find.byType(LoginScreen), findsNothing);
   });
+
+  testWidgets(
+    'login password input preserves typed text when visibility changes',
+    (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+
+      final passwordField = find.byType(TextFormField).at(1);
+      await tester.enterText(passwordField, 'Secret123!');
+      await tester.tap(find.byTooltip('Hiện mật khẩu'));
+      await tester.pump();
+
+      final textField = tester.widget<TextFormField>(passwordField);
+      final editableText = tester.widget<EditableText>(
+        find.descendant(of: passwordField, matching: find.byType(EditableText)),
+      );
+      expect(textField.controller!.text, 'Secret123!');
+      expect(editableText.obscureText, isFalse);
+      expect(editableText.keyboardType, TextInputType.visiblePassword);
+    },
+  );
 }

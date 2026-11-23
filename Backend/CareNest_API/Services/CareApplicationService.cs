@@ -2,6 +2,7 @@ using CareNest_API.DTOs.CareApplication;
 using CareNest_API.DTOs.Communication;
 using CareNest_API.DTOs.Subcription;
 using CareNest_API.Enums;
+using CareNest_API.Exceptions;
 using CareNest_API.Helpers;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
@@ -33,9 +34,50 @@ public class CareApplicationService : ICareApplicationService
 
     public async Task<ApplyCareRequestResult> ApplyAsync(Guid userId, Guid careRequestId)
     {
+        (ApplyCareRequestResult Result, string? CaregiverName, string? CareRequestTitle) outcome;
+        try
+        {
+            outcome = await _repository.WithCaregiverApplicationLockAsync(userId,
+                () => ApplyCoreAsync(userId, careRequestId));
+        }
+        catch (CaregiverApplicationBusyException exception)
+        {
+            return FailApply("APPLICATION_BUSY", exception.Message);
+        }
+        if (!outcome.Result.IsSuccess)
+            return outcome.Result;
+
+        var familyUserId = outcome.Result.FamilyUserId;
+        if (familyUserId != Guid.Empty)
+        {
+            await _notificationService.createNotification(
+                familyUserId,
+                "Có người chăm sóc vừa ứng tuyển yêu cầu của bạn",
+                $"{outcome.CaregiverName} vừa gửi đơn ứng tuyển cho yêu cầu chăm sóc \"{outcome.CareRequestTitle}\".",
+                NotificationTypes.CareApplicationReceived,
+                careRequestId,
+                "CareRequest",
+                userId);
+        }
+
+        await _notificationService.createNotification(
+            userId,
+            "Bạn đã gửi đơn ứng tuyển",
+            $"Đơn ứng tuyển của bạn cho yêu cầu chăm sóc \"{outcome.CareRequestTitle}\" đã được gửi. Vui lòng chờ Family phản hồi.",
+            NotificationTypes.CareApplicationSubmitted,
+            outcome.Result.ApplicationId,
+            "CareApplication",
+            userId);
+
+        return outcome.Result;
+    }
+
+    private async Task<(ApplyCareRequestResult Result, string? CaregiverName, string? CareRequestTitle)> ApplyCoreAsync(
+        Guid userId, Guid careRequestId)
+    {
         var caregiver = await _repository.GetCaregiverProfileWithUserAsync(userId);
         if (caregiver == null)
-            return FailApply("NOT_CAREGIVER", "Tài khoản không phải người chăm sóc.");
+            return (FailApply("NOT_CAREGIVER", "Tài khoản không phải người chăm sóc."), null, null);
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var hasApprovedCertificate = await _repository.HasApprovedCertificateAsync(caregiver.Id, today);
@@ -43,25 +85,25 @@ public class CareApplicationService : ICareApplicationService
         if (caregiver.VerificationStatus != (int)VerificationStatus.Approved ||
             !hasApprovedCertificate || !hasApprovedHealthCertificate)
         {
-            return FailApply(
+            return (FailApply(
                 "MISSING_REQUIRED_VERIFICATIONS",
-                "Bạn cần xác minh CCCD, giấy khám sức khỏe còn hiệu lực và ít nhất một chứng chỉ đã được duyệt trước khi ứng tuyển.");
+                "Bạn cần xác minh CCCD, giấy khám sức khỏe còn hiệu lực và ít nhất một chứng chỉ đã được duyệt trước khi ứng tuyển."), null, null);
         }
 
         var careRequest = await _repository.GetCareRequestForApplyAsync(careRequestId);
         if (careRequest == null)
-            return FailApply("CARE_REQUEST_NOT_FOUND", "Không tìm thấy yêu cầu chăm sóc.");
+            return (FailApply("CARE_REQUEST_NOT_FOUND", "Không tìm thấy yêu cầu chăm sóc."), null, null);
 
         var now = DateTime.UtcNow;
         if (careRequest.Status != (int)CareRequestStatus.Public ||
             careRequest.ModerationStatus != (int)CareRequestModerationStatus.Approved ||
             (careRequest.ExpiresAt.HasValue && careRequest.ExpiresAt.Value < now))
         {
-            return FailApply("CARE_REQUEST_NOT_OPEN", "Yêu cầu chăm sóc hiện không sẵn sàng để ứng tuyển.");
+            return (FailApply("CARE_REQUEST_NOT_OPEN", "Yêu cầu chăm sóc hiện không sẵn sàng để ứng tuyển."), null, null);
         }
 
         if (careRequest.FamilyProfile?.UserId == userId)
-            return FailApply("OWN_CARE_REQUEST", "Bạn không thể ứng tuyển yêu cầu chăm sóc của chính mình.");
+            return (FailApply("OWN_CARE_REQUEST", "Bạn không thể ứng tuyển yêu cầu chăm sóc của chính mình."), null, null);
 
         var existingApplication = await _repository.GetExistingApplicationAsync(careRequestId, caregiver.Id);
         var benefits = await _subscriptionService.getBenefitsForCaregiverProfile(caregiver.Id);
@@ -72,9 +114,9 @@ public class CareApplicationService : ICareApplicationService
             var appliedThisMonth = await _repository.CountMonthlyApplicationsAsync(caregiver.Id, startOfMonth);
             if (appliedThisMonth >= benefits.MonthlyApplicationLimit)
             {
-                return FailApply(
+                return (FailApply(
                     "MONTHLY_LIMIT_REACHED",
-                    $"Bạn đã đạt giới hạn {benefits.MonthlyApplicationLimit} lượt ứng tuyển trong tháng này. Vui lòng nâng cấp gói để ứng tuyển thêm.");
+                    $"Bạn đã đạt giới hạn {benefits.MonthlyApplicationLimit} lượt ứng tuyển trong tháng này. Vui lòng nâng cấp gói để ứng tuyển thêm."), null, null);
             }
         }
 
@@ -83,7 +125,7 @@ public class CareApplicationService : ICareApplicationService
         if (existingApplication != null)
         {
             if (existingApplication.Status != (int)CareApplicationStatus.Withdrawn)
-                return FailApply("ALREADY_APPLIED", "Bạn đã gửi đơn ứng tuyển cho yêu cầu chăm sóc này.");
+                return (FailApply("ALREADY_APPLIED", "Bạn đã gửi đơn ứng tuyển cho yêu cầu chăm sóc này."), null, null);
 
             existingApplication.Status = (int)CareApplicationStatus.Pending;
             existingApplication.WithdrawnAt = null;
@@ -115,28 +157,8 @@ public class CareApplicationService : ICareApplicationService
 
         var caregiverName = GetDisplayName(caregiver.User, "Một người chăm sóc");
         var familyUserId = careRequest.FamilyProfile?.UserId ?? Guid.Empty;
-        if (familyUserId != Guid.Empty)
-        {
-            await _notificationService.createNotification(
-                familyUserId,
-                "Có người chăm sóc vừa ứng tuyển yêu cầu của bạn",
-                $"{caregiverName} vừa gửi đơn ứng tuyển cho yêu cầu chăm sóc \"{careRequest.Title}\".",
-                NotificationTypes.CareApplicationReceived,
-                careRequest.Id,
-                "CareRequest",
-                userId);
-        }
 
-        await _notificationService.createNotification(
-            userId,
-            "Bạn đã gửi đơn ứng tuyển",
-            $"Đơn ứng tuyển của bạn cho yêu cầu chăm sóc \"{careRequest.Title}\" đã được gửi. Vui lòng chờ Family phản hồi.",
-            NotificationTypes.CareApplicationSubmitted,
-            application.Id,
-            "CareApplication",
-            userId);
-
-        return new ApplyCareRequestResult
+        return (new ApplyCareRequestResult
         {
             IsSuccess = true,
             Message = isReapplied
@@ -146,7 +168,7 @@ public class CareApplicationService : ICareApplicationService
             CareRequestId = careRequestId,
             FamilyUserId = familyUserId,
             IsReapplied = isReapplied
-        };
+        }, caregiverName, careRequest.Title);
     }
 
     public async Task<CaregiverApplicationListResponse?> GetMyApplicationsAsync(Guid userId, int page, int pageSize)

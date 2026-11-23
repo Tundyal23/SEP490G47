@@ -1999,7 +1999,7 @@ ALTER TABLE [dbo].[CareTaskTemplates]  WITH CHECK ADD  CONSTRAINT [CK_CareTaskTe
 GO
 ALTER TABLE [dbo].[CareTaskTemplates] CHECK CONSTRAINT [CK_CareTaskTemplates_ReminderOffset]
 GO
-ALTER TABLE [dbo].[CareTaskTemplates]  WITH CHECK ADD  CONSTRAINT [CK_CareTaskTemplates_RepeatPattern] CHECK  (([RepeatPattern]=(2) OR [RepeatPattern]=(1) OR [RepeatPattern]=(0)))
+ALTER TABLE [dbo].[CareTaskTemplates]  WITH CHECK ADD  CONSTRAINT [CK_CareTaskTemplates_RepeatPattern] CHECK  (([RepeatPattern]=(3) OR [RepeatPattern]=(2) OR [RepeatPattern]=(1)))
 GO
 ALTER TABLE [dbo].[CareTaskTemplates] CHECK CONSTRAINT [CK_CareTaskTemplates_RepeatPattern]
 GO

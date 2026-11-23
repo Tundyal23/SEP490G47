@@ -152,13 +152,13 @@ class _JobsPageState extends State<JobsPage> {
       }
     });
     try {
+      final citySearch = _searchController.text.trim();
       final ownedItems = _isFamily
           ? await _service.myRequests()
           : const <CareRequestItem>[];
       final page = _isCaregiver
           ? await _service.discover(
-              search: _searchController.text.trim(),
-              city: _city,
+              city: citySearch.isEmpty ? _city : citySearch,
               district: _district,
               careType: _careType,
               minRate: MoneyInput.parse(_minRateController.text),
@@ -167,8 +167,7 @@ class _JobsPageState extends State<JobsPage> {
               page: reset ? 1 : _jobsPage + 1,
             )
           : await _service.discoverPublic(
-              search: _searchController.text.trim(),
-              city: _city,
+              city: citySearch.isEmpty ? _city : citySearch,
               district: _district,
               careType: _careType,
               minRate: MoneyInput.parse(_minRateController.text),
@@ -1028,7 +1027,19 @@ class _JobsPageState extends State<JobsPage> {
                       .pushNamed('/applications', arguments: widget.user);
                   return;
                 }
-                setState(() => _viewMode = value);
+                setState(() {
+                  _viewMode = value == 'saved' && _viewMode == 'saved'
+                      ? 'all'
+                      : value;
+                  _mapAreaFilter = false;
+                  final visible = _modeItems;
+                  _selectedId = visible.any((item) => item.id == _selectedId)
+                      ? _selectedId
+                      : visible.isEmpty
+                      ? null
+                      : visible.first.id;
+                });
+                _fitMapSoon();
               },
               onSearch: _load,
               onCreate: _openCreateRequest,

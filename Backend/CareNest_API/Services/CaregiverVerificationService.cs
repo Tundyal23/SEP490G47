@@ -113,13 +113,45 @@ public sealed class CaregiverVerificationService : ICaregiverVerificationService
     public async Task<VerificationRequestResponse> CreateCertificateDraftAsync(Guid caregiverUserId, CreateCertificateVerificationRequest request)
     {
         var profile = await GetCaregiverProfileAsync(caregiverUserId);
-        var certificate = await _verificationRepository.GetCertificateForCaregiverAsync(request.CaregiverCertificateId, profile.Id)
-            ?? throw new KeyNotFoundException("Không tìm thấy chứng chỉ của bạn.");
+        var now = DateTime.UtcNow;
+        CaregiverCertificate certificate;
+        if (request.CaregiverCertificateId is Guid certificateId)
+        {
+            certificate = await _verificationRepository.GetCertificateForCaregiverAsync(certificateId, profile.Id)
+                ?? throw new KeyNotFoundException("Không tìm thấy chứng chỉ của bạn.");
+        }
+        else
+        {
+            var name = request.Name?.Trim();
+            var organization = request.IssuingOrganization?.Trim();
+            if (string.IsNullOrWhiteSpace(name) || name.Length > 200)
+                throw new InvalidOperationException("Tên chứng chỉ phải có từ 1 đến 200 ký tự.");
+            if (organization?.Length > 200)
+                throw new InvalidOperationException("Tên đơn vị cấp không được quá 200 ký tự.");
+            if (request.IssueDate > DateOnly.FromDateTime(now) ||
+                (request.IssueDate.HasValue && request.ExpiryDate < request.IssueDate) ||
+                request.ExpiryDate < DateOnly.FromDateTime(now))
+                throw new InvalidOperationException("Ngày cấp hoặc ngày hết hạn chứng chỉ không hợp lệ.");
+
+            certificate = new CaregiverCertificate
+            {
+                Id = Guid.NewGuid(),
+                CaregiverProfileId = profile.Id,
+                Name = name,
+                IssuingOrganization = string.IsNullOrWhiteSpace(organization) ? null : organization,
+                IssueDate = request.IssueDate,
+                ExpiryDate = request.ExpiryDate,
+                VerificationStatus = (int)VerificationStatus.NotSubmitted,
+                CreatedAt = now,
+                CreatedBy = caregiverUserId,
+                IsDeleted = false
+            };
+            _verificationRepository.AddCertificate(certificate);
+        }
 
         if (await _verificationRepository.HasOpenRequestAsync(profile.Id, (int)VerificationRequestType.Certificate, certificate.Id))
             throw new InvalidOperationException("Chứng chỉ này đã có yêu cầu xác minh đang soạn hoặc chờ duyệt.");
 
-        var now = DateTime.UtcNow;
         var verificationRequest = new VerificationRequest
         {
             Id = Guid.NewGuid(),
@@ -154,6 +186,14 @@ public sealed class CaregiverVerificationService : ICaregiverVerificationService
 
         EnsureDocumentTypeMatchesRequest(verificationRequest.RequestType, request.DocumentType);
         DateTime? expiryDate = request.ExpiryDate;
+        if (request.DocumentType == VerificationDocumentType.Certificate)
+        {
+            var certificate = verificationRequest.CaregiverCertificate
+                ?? throw new InvalidOperationException("Yêu cầu xác minh chưa liên kết với chứng chỉ.");
+            expiryDate = certificate.ExpiryDate?.ToDateTime(TimeOnly.MinValue);
+            if (expiryDate < DateTime.UtcNow.Date)
+                throw new InvalidOperationException("Chứng chỉ đã hết hạn. Vui lòng tạo chứng chỉ mới.");
+        }
         if (request.DocumentType == VerificationDocumentType.HealthCertificate)
         {
             if (!request.IssueDate.HasValue)
@@ -226,15 +266,21 @@ public sealed class CaregiverVerificationService : ICaregiverVerificationService
 
         if (verificationRequest.RequestType == (int)VerificationRequestType.Identity)
         {
-            profile.VerificationStatus = (int)VerificationStatus.Pending;
-            profile.UpdatedAt = now;
-            profile.UpdatedBy = caregiverUserId;
+            if (profile.VerificationStatus != (int)VerificationStatus.Approved)
+            {
+                profile.VerificationStatus = (int)VerificationStatus.Pending;
+                profile.UpdatedAt = now;
+                profile.UpdatedBy = caregiverUserId;
+            }
         }
         else if (verificationRequest.CaregiverCertificate != null)
         {
-            verificationRequest.CaregiverCertificate.VerificationStatus = (int)VerificationStatus.Pending;
-            verificationRequest.CaregiverCertificate.UpdatedAt = now;
-            verificationRequest.CaregiverCertificate.UpdatedBy = caregiverUserId;
+            if (verificationRequest.CaregiverCertificate.VerificationStatus != (int)VerificationStatus.Approved)
+            {
+                verificationRequest.CaregiverCertificate.VerificationStatus = (int)VerificationStatus.Pending;
+                verificationRequest.CaregiverCertificate.UpdatedAt = now;
+                verificationRequest.CaregiverCertificate.UpdatedBy = caregiverUserId;
+            }
         }
 
         await _verificationRepository.SaveChangesAsync();

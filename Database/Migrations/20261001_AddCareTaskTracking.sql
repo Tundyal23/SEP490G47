@@ -6,9 +6,9 @@
     This database only stores their metadata and storage key.
 
     Status values:
-      CareTaskTemplate.RepeatPattern: 0 = Once, 1 = Daily, 2 = Weekly
-      CareTaskOccurrence.Status:     0 = Pending, 1 = Completed, 2 = Missed,
-                                     3 = Overdue, 4 = Skipped
+      CareTaskTemplate.RepeatPattern: 1 = Once, 2 = Daily, 3 = Weekly
+      CareTaskOccurrence.Status:     0 = Pending, 1 = Completed, 2 = Overdue,
+                                     3 = Missed (4 is reserved in older schemas)
       CareTaskEvidence.MediaType:    1 = Image, 2 = Video
 */
 
@@ -46,7 +46,7 @@ BEGIN
 
         CONSTRAINT PK_CareTaskTemplates PRIMARY KEY CLUSTERED (Id),
         CONSTRAINT CK_CareTaskTemplates_RepeatPattern
-            CHECK (RepeatPattern IN (0, 1, 2)),
+            CHECK (RepeatPattern IN (1, 2, 3)),
         CONSTRAINT CK_CareTaskTemplates_DateRange
             CHECK (EndDate IS NULL OR EndDate >= StartDate),
         CONSTRAINT CK_CareTaskTemplates_TimeRange

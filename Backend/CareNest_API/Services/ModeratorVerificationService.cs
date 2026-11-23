@@ -65,6 +65,15 @@ public sealed class ModeratorVerificationService : IModeratorVerificationService
                 document.DocumentType == (int)VerificationDocumentType.HealthCertificate &&
                 document.ExpiryDate >= DateTime.UtcNow.Date))
             throw new InvalidOperationException("Giấy khám sức khỏe đã hết hiệu lực. Vui lòng từ chối và yêu cầu Caregiver gửi giấy mới.");
+        var certificateDocument = request.RequestType == (int)VerificationRequestType.Certificate
+            ? request.VerificationDocuments.FirstOrDefault(document => !document.IsDeleted &&
+                document.DocumentType == (int)VerificationDocumentType.Certificate)
+            : null;
+        if (approved && request.RequestType == (int)VerificationRequestType.Certificate &&
+            (request.CaregiverCertificate == null || certificateDocument == null ||
+             !certificateDocument.DocumentUrl.StartsWith("blob://verification-documents/", StringComparison.Ordinal) ||
+             certificateDocument.ExpiryDate < DateTime.UtcNow.Date))
+            throw new InvalidOperationException("Chứng chỉ thiếu tài liệu hợp lệ hoặc đã hết hạn.");
 
         var oldSnapshot = new
         {
@@ -85,19 +94,39 @@ public sealed class ModeratorVerificationService : IModeratorVerificationService
 
         if (request.RequestType == (int)VerificationRequestType.Identity)
         {
-            request.CaregiverProfile.VerificationStatus = approved
-                ? (int)VerificationStatus.Approved
-                : (int)VerificationStatus.Rejected;
-            request.CaregiverProfile.VerifiedAt = approved ? now : null;
-            request.CaregiverProfile.VerifiedBy = approved ? moderatorUserId : null;
-            request.CaregiverProfile.UpdatedAt = now;
-            request.CaregiverProfile.UpdatedBy = moderatorUserId;
+            var profile = request.CaregiverProfile;
+            var hadApprovedIdentity = profile.VerificationStatus == (int)VerificationStatus.Approved ||
+                (profile.VerifiedAt.HasValue && profile.VerifiedBy.HasValue);
+            if (approved || !hadApprovedIdentity)
+            {
+                profile.VerificationStatus = approved
+                    ? (int)VerificationStatus.Approved
+                    : (int)VerificationStatus.Rejected;
+                profile.VerifiedAt = approved ? now : null;
+                profile.VerifiedBy = approved ? moderatorUserId : null;
+                profile.UpdatedAt = now;
+                profile.UpdatedBy = moderatorUserId;
+            }
+            else if (profile.VerificationStatus != (int)VerificationStatus.Approved)
+            {
+                // Restore approval for requests submitted before re-verification
+                // stopped downgrading an already verified profile to Pending.
+                profile.VerificationStatus = (int)VerificationStatus.Approved;
+                profile.UpdatedAt = now;
+                profile.UpdatedBy = moderatorUserId;
+            }
         }
         else if (request.CaregiverCertificate != null)
         {
-            request.CaregiverCertificate.VerificationStatus = approved
-                ? (int)VerificationStatus.Approved
-                : (int)VerificationStatus.Rejected;
+            if (approved)
+            {
+                request.CaregiverCertificate.VerificationStatus = (int)VerificationStatus.Approved;
+                request.CaregiverCertificate.CertificateUrl = certificateDocument!.DocumentUrl;
+                request.CaregiverCertificate.ExpiryDate = certificateDocument.ExpiryDate.HasValue
+                    ? DateOnly.FromDateTime(certificateDocument.ExpiryDate.Value) : null;
+            }
+            else if (request.CaregiverCertificate.VerificationStatus != (int)VerificationStatus.Approved)
+                request.CaregiverCertificate.VerificationStatus = (int)VerificationStatus.Rejected;
             request.CaregiverCertificate.UpdatedAt = now;
             request.CaregiverCertificate.UpdatedBy = moderatorUserId;
         }
@@ -121,7 +150,11 @@ public sealed class ModeratorVerificationService : IModeratorVerificationService
             approved ? "Yêu cầu xác minh đã được duyệt" : "Yêu cầu xác minh bị từ chối",
             approved
                 ? $"Yêu cầu xác minh {GetRequestTypeLabel(request.RequestType)} của bạn đã được Moderator duyệt."
-                : $"Yêu cầu xác minh {GetRequestTypeLabel(request.RequestType)} của bạn bị từ chối. Lý do: {rejectionReason}",
+                : $"Yêu cầu xác minh {GetRequestTypeLabel(request.RequestType)} của bạn bị từ chối. Lý do: {rejectionReason}" +
+                    (request.RequestType == (int)VerificationRequestType.Identity &&
+                     request.CaregiverProfile.VerificationStatus == (int)VerificationStatus.Approved
+                        ? " Lần xác minh danh tính đã duyệt trước đó vẫn còn hiệu lực."
+                        : string.Empty),
             approved ? NotificationTypes.VerificationRequestApproved : NotificationTypes.VerificationRequestRejected,
             request.Id,
             "VerificationRequest",

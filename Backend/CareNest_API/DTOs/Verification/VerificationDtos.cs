@@ -5,7 +5,11 @@ namespace CareNest_API.DTOs.Verification;
 
 public sealed class CreateCertificateVerificationRequest
 {
-    public Guid CaregiverCertificateId { get; set; }
+    public Guid? CaregiverCertificateId { get; set; }
+    public string? Name { get; set; }
+    public string? IssuingOrganization { get; set; }
+    public DateOnly? IssueDate { get; set; }
+    public DateOnly? ExpiryDate { get; set; }
 }
 
 public sealed class UploadVerificationDocumentRequest
