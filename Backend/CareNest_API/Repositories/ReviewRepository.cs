@@ -20,20 +20,20 @@ public sealed class ReviewRepository(CareNestDbContext db) : IReviewRepository
             !booking.IsDeleted);
 
     public async Task<(List<BookingRecord> Items, int Total)> GetEligibleBookingsForFamilyAsync(
-        Guid familyUserId, DateOnly completedBefore, int skip, int take)
+        Guid familyUserId, DateOnly startedBy, int skip, int take)
     {
         var query = BookingDetailQuery()
             .Where(booking =>
                 !booking.IsDeleted &&
                 booking.FamilyProfile.UserId == familyUserId &&
-                booking.EndDate.HasValue && booking.EndDate.Value < completedBefore &&
+                booking.StartDate <= startedBy &&
                 booking.FamilyConfirmedAt.HasValue && booking.CaregiverConfirmedAt.HasValue &&
                 booking.Contracts.Any(contract =>
                     !contract.IsDeleted && contract.SignedByFamily && contract.SignedByCaregiver));
 
         var total = await query.CountAsync();
         var items = await query
-            .OrderByDescending(booking => booking.EndDate)
+            .OrderByDescending(booking => booking.StartDate)
             .ThenByDescending(booking => booking.Id)
             .Skip(skip)
             .Take(take)

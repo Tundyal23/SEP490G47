@@ -9,6 +9,7 @@ import 'package:carenestapp/core/network/api_client.dart';
 import 'package:carenestapp/core/network/session_store.dart';
 import 'package:carenestapp/core/theme/app_theme.dart';
 import 'package:carenestapp/features/subscription/data/subscription_service.dart';
+import 'package:carenestapp/features/subscription/data/subscription_platform.dart';
 import 'package:carenestapp/features/subscription/models/subscription_models.dart';
 import 'package:carenestapp/features/subscription/presentation/subscription_screen.dart';
 import 'package:carenestapp/features/subscription/presentation/payment_result_screen.dart';
@@ -221,8 +222,59 @@ void main() {
     }
   });
   setUp(() async {
+    subscriptionConsumptionOnlyOverride = false;
     SharedPreferences.setMockInitialValues({});
     await SessionStore.save({'accessToken': 'test', 'refreshToken': 'refresh'});
+  });
+  tearDown(() => subscriptionConsumptionOnlyOverride = null);
+  testWidgets('Android shows entitlements without paid checkout', (t) async {
+    subscriptionConsumptionOnlyOverride = true;
+    final backend = Backend();
+    await show(t, backend, size: const Size(390, 1100));
+    expect(find.text('Quyền lợi miễn phí'), findsOneWidget);
+    expect(find.text('Đăng ký Gói linh hoạt'), findsNothing);
+    expect(find.text('Thanh toán qua PayOS'), findsNothing);
+    expect(find.text('Xem trạng thái thanh toán'), findsNothing);
+    await expectLater(
+      backend.service.purchase('plan-id'),
+      throwsA(isA<ApiException>()),
+    );
+    expect(backend.writes, isEmpty);
+  });
+  testWidgets(
+    'Android displays a subscription previously activated elsewhere',
+    (t) async {
+      subscriptionConsumptionOnlyOverride = true;
+      final backend = Backend()..active = true;
+      await show(t, backend, size: const Size(390, 1100));
+      expect(find.text('Gói linh hoạt'), findsWidgets);
+      expect(find.text('Đăng ký Gói linh hoạt'), findsNothing);
+      expect(find.textContaining('Hiệu lực đến'), findsOneWidget);
+      expect(backend.writes, isEmpty);
+    },
+  );
+  testWidgets('Android payment screen cannot reveal checkout details', (
+    t,
+  ) async {
+    subscriptionConsumptionOnlyOverride = true;
+    final backend = Backend();
+    await t.pumpWidget(
+      app(
+        PaymentResultScreen(
+          transactionId: 'transaction-id',
+          session: PaymentSession.fromJson(session()),
+          service: backend.service,
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Mở trang thanh toán PayOS'), findsNothing);
+    expect(find.textContaining('pay.payos.vn'), findsNothing);
+    expect(
+      find.text('Thông tin gói dịch vụ có trong mục Gói của bạn.'),
+      findsOneWidget,
+    );
+    expect(backend.reads, isEmpty);
   });
   test('benefits never expose unknown JSON and use role-specific limits', () {
     final family = BenefitDisplay.from(

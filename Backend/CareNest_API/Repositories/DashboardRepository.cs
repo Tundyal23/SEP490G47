@@ -267,11 +267,6 @@ namespace CareNest_API.Repositories;
         };
     }
 
-    public Task<int> GetEscalatedReportsCountAsync() =>
-        _db.Reports
-            .AsNoTracking()
-            .CountAsync(report => !report.IsDeleted && report.Status == ReportWorkflowStatus.Escalated);
-
     public async Task<DashboardManagerActivityOverviewQueryDto> GetManagerActivityOverviewAsync(DateTime nowUtc)
     {
         var activities = await _db.AuditLogs

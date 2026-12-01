@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:202363387007:android:ba3914ee0d570d29c8934a",
+        "android_client_info": {
+          "package_name": "com.carenest.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTvdMFJ3WpY_JIFdqx6M7mOaiySuShwcI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:202363387007:android:38a2dc434bd5d94fc8934a",
         "android_client_info": {
           "package_name": "com.example.carenestapp"

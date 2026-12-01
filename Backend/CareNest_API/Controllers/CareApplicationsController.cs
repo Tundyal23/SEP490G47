@@ -29,6 +29,7 @@ public class CareApplicationsController : ControllerBase
             {
                 "CARE_REQUEST_NOT_FOUND" => NotFound(Fail(result.Message!)),
                 "ALREADY_APPLIED" => Conflict(Fail(result.Message!)),
+                "APPLICATION_BUSY" => StatusCode(StatusCodes.Status503ServiceUnavailable, Fail(result.Message!)),
                 "NOT_CAREGIVER" or "MISSING_REQUIRED_VERIFICATIONS" or "CARE_REQUEST_NOT_OPEN" or
                     "OWN_CARE_REQUEST" or "MONTHLY_LIMIT_REACHED" => BadRequest(Fail(result.Message!)),
                 _ => BadRequest(Fail(result.Message ?? "Không thể ứng tuyển yêu cầu chăm sóc."))

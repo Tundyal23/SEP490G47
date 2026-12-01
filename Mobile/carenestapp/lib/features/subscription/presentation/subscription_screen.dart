@@ -6,6 +6,7 @@ import '../../../shared/widgets/carenest_account_trigger.dart';
 import '../../../shared/widgets/site_chrome.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../data/subscription_service.dart';
+import '../data/subscription_platform.dart';
 import '../models/subscription_models.dart';
 import '../widgets/subscription_components.dart';
 import 'payment_result_screen.dart';
@@ -96,13 +97,22 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> purchase(SubscriptionPlan plan) async {
-    if (busy || data == null || !data!.canPurchase) return;
+    if (busy ||
+        data == null ||
+        !data!.canPurchase ||
+        (isPlayConsumptionOnly && plan.price > 0)) {
+      return;
+    }
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Đăng ký ${plan.name}'),
+        title: Text(
+          '${plan.price == 0 ? 'Kích hoạt' : 'Đăng ký'} ${plan.name}',
+        ),
         content: Text(
-          '${money(plan.price)} / ${plan.duration} ngày. Gói chỉ được kích hoạt khi máy chủ xác nhận thanh toán. Không tự động gia hạn.',
+          plan.price == 0
+              ? 'Gói miễn phí sẽ được kích hoạt sau khi máy chủ xác nhận. Không tự động gia hạn.'
+              : '${money(plan.price)} / ${plan.duration} ngày. Gói chỉ được kích hoạt khi máy chủ xác nhận thanh toán. Không tự động gia hạn.',
         ),
         actions: [
           TextButton(
@@ -226,7 +236,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              data!.role == 'Family'
+              isPlayConsumptionOnly
+                  ? 'Theo dõi gói hiện tại và các quyền lợi của tài khoản.'
+                  : data!.role == 'Family'
                   ? 'Lựa chọn gói phù hợp để tìm kiếm, kết nối và quản lý nhu cầu chăm sóc người cao tuổi thuận tiện hơn.'
                   : 'Nâng cấp tài khoản để tiếp cận thêm cơ hội chăm sóc và mở rộng khả năng ứng tuyển theo quyền lợi từng gói.',
               style: const TextStyle(color: CareNestColors.muted, height: 1.7),
@@ -236,8 +248,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               spacing: 8,
               runSpacing: 10,
               children: [
-                SubscriptionBadge('${data!.plans.length} gói đang bán'),
-                if (data!.paymentAvailable)
+                if (!isPlayConsumptionOnly)
+                  SubscriptionBadge('${data!.plans.length} gói đang bán'),
+                if (!isPlayConsumptionOnly && data!.paymentAvailable)
                   const SubscriptionBadge('Thanh toán qua PayOS'),
                 const SubscriptionBadge('Quyền lợi đồng bộ từ hệ thống'),
               ],
@@ -352,6 +365,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         plan != null &&
         !current &&
         data!.canPurchase &&
+        (!isPlayConsumptionOnly || plan.price == 0) &&
         (plan.price == 0 || data!.paymentAvailable);
     return SubscriptionPanel(
       dark: premium,
@@ -427,7 +441,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               ),
             ),
           ),
-          if (plan != null && !current && !canBuy)
+          if (plan != null && !current && !canBuy && !isPlayConsumptionOnly)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
@@ -454,7 +468,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           'Lựa chọn phù hợp với bạn',
           'Giá và quyền lợi được cập nhật theo cấu hình hệ thống. Không tự động gia hạn.',
         ),
-        if (data!.hasUnmappedPlans)
+        if (!isPlayConsumptionOnly && data!.hasUnmappedPlans)
           const Padding(
             padding: EdgeInsets.only(bottom: 18),
             child: Text(
@@ -462,7 +476,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               style: TextStyle(color: CareNestColors.muted),
             ),
           ),
-        if (data!.plans.isEmpty)
+        if (!isPlayConsumptionOnly && data!.plans.isEmpty)
           const Padding(
             padding: EdgeInsets.only(bottom: 18),
             child: Text(
@@ -476,7 +490,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 : s.maxWidth >= 640
                 ? 2
                 : 1;
-            final cards = <SubscriptionPlan?>[null, ...data!.plans];
+            final cards = <SubscriptionPlan?>[
+              null,
+              ...data!.plans.where(
+                (plan) => !isPlayConsumptionOnly || plan.price == 0,
+              ),
+            ];
             if (count == 1) {
               return Column(
                 children: [
@@ -520,7 +539,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     ),
   );
   Future<void> openTransaction(String id) async {
-    if (busy) return;
+    if (busy || isPlayConsumptionOnly) return;
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -575,10 +594,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         if (item.start != null)
           Text('Thời hạn: ${dateLabel(item.start)} – ${dateLabel(item.end)}'),
         const SizedBox(height: 8),
-        TextButton(
-          onPressed: busy ? null : () => openTransaction(item.id),
-          child: const Text('Xem trạng thái thanh toán'),
-        ),
+        if (!isPlayConsumptionOnly)
+          TextButton(
+            onPressed: busy ? null : () => openTransaction(item.id),
+            child: const Text('Xem trạng thái thanh toán'),
+          ),
       ],
     ),
   );
@@ -740,8 +760,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   ),
                 overview(),
                 const SizedBox(height: 24),
-                plans(),
-                const SizedBox(height: 24),
+                if (!isPlayConsumptionOnly ||
+                    data!.plans.any((plan) => plan.price == 0)) ...[
+                  plans(),
+                  const SizedBox(height: 24),
+                ],
                 historySection(),
               ],
             ),

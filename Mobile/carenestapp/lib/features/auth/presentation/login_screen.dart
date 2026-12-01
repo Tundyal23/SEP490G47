@@ -25,6 +25,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  late final Key _passwordFieldKey;
   final _authService = AuthService();
   final _googleAuthService = GoogleAuthService();
 
@@ -35,6 +36,9 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
+    // Flutter Web can retain Chrome's password input and selection across a
+    // hot restart. A per-screen key ensures a fresh native input is created.
+    _passwordFieldKey = UniqueKey();
     if (widget.successMessage != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -108,112 +112,110 @@ class _LoginScreenState extends State<LoginScreen> {
           Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => const RegisterScreen())),
       child: AuthCard(
-        child: AutofillGroup(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Text(
-                    'Đăng nhập',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Text(
+                  'Đăng nhập',
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 8),
-                Center(
-                  child: Text(
-                    'Chào mừng bạn quay lại CareNest',
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: Text(
+                  'Chào mừng bạn quay lại CareNest',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+              if (_errorMessage != null) ...[
+                const SizedBox(height: 20),
+                _ErrorBanner(message: _errorMessage!),
+              ],
+              const SizedBox(height: 26),
+              AppTextField(
+                controller: _emailController,
+                label: 'Email',
+                hint: 'email@example.com',
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                validator: _validateEmail,
+              ),
+              const SizedBox(height: 16),
+              AppTextField(
+                key: _passwordFieldKey,
+                controller: _passwordController,
+                label: 'Mật khẩu',
+                hint: 'Nhập mật khẩu',
+                obscureText: _obscurePassword,
+                keyboardType: TextInputType.visiblePassword,
+                textInputAction: TextInputAction.done,
+                autocorrect: false,
+                enableSuggestions: false,
+                onToggleObscure: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
+                onFieldSubmitted: (_) => _submit(),
+                validator: (value) => value == null || value.isEmpty
+                    ? 'Vui lòng nhập mật khẩu.'
+                    : null,
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const ForgotPasswordScreen(),
+                    ),
+                  ),
+                  child: const Text('Quên mật khẩu?'),
+                ),
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _submit,
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.4,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Đăng nhập'),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const AuthDivider(),
+              const SizedBox(height: 20),
+              GoogleLoginControl(
+                service: _googleAuthService,
+                label: 'Tiếp tục với Google',
+                disabled: _isLoading,
+                onResult: _handleGoogleResult,
+              ),
+              const SizedBox(height: 20),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'Chưa có tài khoản?',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
-                ),
-                if (_errorMessage != null) ...[
-                  const SizedBox(height: 20),
-                  _ErrorBanner(message: _errorMessage!),
-                ],
-                const SizedBox(height: 26),
-                AppTextField(
-                  controller: _emailController,
-                  label: 'Email',
-                  hint: 'email@example.com',
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.email],
-                  validator: _validateEmail,
-                ),
-                const SizedBox(height: 16),
-                AppTextField(
-                  controller: _passwordController,
-                  label: 'Mật khẩu',
-                  hint: 'Nhập mật khẩu',
-                  obscureText: _obscurePassword,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.password],
-                  onToggleObscure: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
-                  onFieldSubmitted: (_) => _submit(),
-                  validator: (value) => value == null || value.isEmpty
-                      ? 'Vui lòng nhập mật khẩu.'
-                      : null,
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
+                  TextButton(
                     onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const ForgotPasswordScreen(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const RegisterScreen()),
                     ),
-                    child: const Text('Quên mật khẩu?'),
+                    child: const Text('Đăng ký ngay'),
                   ),
-                ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _isLoading ? null : _submit,
-                    child: _isLoading
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.4,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text('Đăng nhập'),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const AuthDivider(),
-                const SizedBox(height: 20),
-                GoogleLoginControl(
-                  service: _googleAuthService,
-                  label: 'Tiếp tục với Google',
-                  disabled: _isLoading,
-                  onResult: _handleGoogleResult,
-                ),
-                const SizedBox(height: 20),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      'Chưa có tài khoản?',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const RegisterScreen(),
-                        ),
-                      ),
-                      child: const Text('Đăng ký ngay'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

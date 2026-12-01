@@ -315,7 +315,7 @@ BEGIN TRY
 
     IF NOT EXISTS (SELECT 1 FROM dbo.CaregiverCertificates WHERE CaregiverProfileId = @CaregiverProfile1Id AND Name = N'Chung chi so cap cuu co ban' AND IsDeleted = 0)
         INSERT INTO dbo.CaregiverCertificates (Id, CaregiverProfileId, Name, IssuingOrganization, IssueDate, ExpiryDate, CertificateUrl, VerificationStatus, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, IsDeleted)
-        VALUES (NEWID(), @CaregiverProfile1Id, N'Chung chi so cap cuu co ban', N'Vietnam Red Cross', '2024-06-01', '2027-06-01', N'https://example.com/certificates/mai-first-aid.pdf', 2, @Now, @CaregiverUser1Id, NULL, NULL, 0);
+        VALUES (NEWID(), @CaregiverProfile1Id, N'Chung chi so cap cuu co ban', N'Vietnam Red Cross', '2024-06-01', '2027-06-01', NULL, 0, @Now, @CaregiverUser1Id, NULL, NULL, 0);
 
     DECLARE @VerificationRequest1Id uniqueidentifier = '84000000-0000-0000-0000-000000000001';
     IF NOT EXISTS (SELECT 1 FROM dbo.VerificationRequests WHERE Id = @VerificationRequest1Id)

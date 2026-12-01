@@ -3,12 +3,45 @@ using CareNest_API.Enums;
 using CareNest_API.Helpers;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace CareNest_API.Repositories;
 
 public sealed class BookingRepository(CareNestDbContext db) : IBookingRepository
 {
+    public async Task<T> WithFamilyBookingLockAsync<T>(Guid familyUserId, Func<Task<T>> operation)
+    {
+        if (db.Database.CurrentTransaction != null)
+        {
+            await AcquireFamilyBookingLockAsync(familyUserId);
+            return await operation();
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await AcquireFamilyBookingLockAsync(familyUserId);
+        var result = await operation();
+        await transaction.CommitAsync();
+        return result;
+    }
+
+    private async Task AcquireFamilyBookingLockAsync(Guid familyUserId)
+    {
+        var resource = $"CareNest:booking:family:{familyUserId:N}";
+        try
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($@"
+                DECLARE @result int;
+                EXEC @result = sys.sp_getapplock @Resource={resource}, @LockMode='Exclusive',
+                    @LockOwner='Transaction', @LockTimeout=15000;
+                IF @result < 0 THROW 51001, 'Booking is busy. Please retry.', 1;");
+        }
+        catch (SqlException exception) when (exception.Number == 51001)
+        {
+            throw new InvalidOperationException("Đang có yêu cầu tạo booking khác được xử lý. Vui lòng thử lại.", exception);
+        }
+    }
+
     public Task<FamilyProfile?> GetFamilyProfileAsync(Guid familyUserId) =>
         db.FamilyProfiles.Include(profile => profile.User)
             .FirstOrDefaultAsync(profile => profile.UserId == familyUserId && !profile.IsDeleted && !profile.User.IsDeleted);
@@ -53,6 +86,17 @@ public sealed class BookingRepository(CareNestDbContext db) : IBookingRepository
     public Task<bool> HasActiveBookingForPairAsync(Guid familyProfileId, Guid caregiverProfileId) =>
         db.BookingRecords.AnyAsync(booking =>
             !booking.IsDeleted &&
+            booking.FamilyProfileId == familyProfileId &&
+            booking.CaregiverProfileId == caregiverProfileId &&
+            booking.Status != (int)BookingStatus.Declined);
+
+    public Task<BookingRecord?> GetActiveBookingForCareRequestAsync(Guid careRequestId) =>
+        BookingDetailQuery().FirstOrDefaultAsync(booking =>
+            booking.CareApplication.CareRequestId == careRequestId &&
+            booking.Status != (int)BookingStatus.Declined);
+
+    public Task<BookingRecord?> GetActiveBookingForPairAsync(Guid familyProfileId, Guid caregiverProfileId) =>
+        BookingDetailQuery().FirstOrDefaultAsync(booking =>
             booking.FamilyProfileId == familyProfileId &&
             booking.CaregiverProfileId == caregiverProfileId &&
             booking.Status != (int)BookingStatus.Declined);
@@ -126,6 +170,8 @@ public sealed class BookingRepository(CareNestDbContext db) : IBookingRepository
         int take)
     {
         var query = ContractListQuery()
+            .Include(contract => contract.BookingRecord.Reviews.Where(review => !review.IsDeleted))
+            .AsSplitQuery()
             .Where(contract => contract.BookingRecord.FamilyProfile.UserId == familyUserId);
 
         if (contractStatus.HasValue)
@@ -257,6 +303,7 @@ public sealed class BookingRepository(CareNestDbContext db) : IBookingRepository
             .Include(contract => contract.BookingRecord)
                 .ThenInclude(booking => booking.CareApplication)
                     .ThenInclude(application => application.CareRequest)
+            .Include(contract => contract.BookingRecord.Reviews.Where(review => !review.IsDeleted))
             .AsSplitQuery();
 
     // The list screens only render a compact contract summary. Loading the

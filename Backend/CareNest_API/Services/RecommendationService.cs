@@ -9,6 +9,7 @@ namespace CareNest_API.Services;
 
 public sealed class RecommendationService(
     IRecommendationRepository repository,
+    ICareApplicationRepository applicationRepository,
     ISubscriptionService subscriptionService,
     IEmbeddingService embeddingService,
     IAvatarUrlResolver avatarUrlResolver) : IRecommendationService
@@ -85,11 +86,9 @@ public sealed class RecommendationService(
     {
         var caregiver = await repository.GetCaregiverProfileAsync(caregiverUserId)
             ?? throw new UnauthorizedAccessException("Tài khoản không có hồ sơ Caregiver hợp lệ.");
-        if (caregiver.VerificationStatus != (int)VerificationStatus.Approved)
-            throw new InvalidOperationException("Chỉ Caregiver đã được xác minh mới có thể sử dụng gợi ý công việc.");
-
         var benefits = await subscriptionService.getBenefitsForCaregiverProfile(caregiver.Id);
         EnsureRecommendationAccess(benefits.CanUseRecommendation);
+        var eligibility = await CaregiverApplicationEligibility.CheckAsync(caregiver, applicationRepository);
 
         var candidates = (await repository.GetEligibleCareRequestsAsync(caregiverUserId))
             .Where(request => IsCompatible(request, caregiver))
@@ -140,6 +139,8 @@ public sealed class RecommendationService(
         return new CareRequestRecommendationListResponse
         {
             Items = recommendations.OrderByDescending(item => item.Score.Overall).Take(NormalizeTopK(topK)).ToList(),
+            CanApply = eligibility.CanApply,
+            ApplyBlockReason = eligibility.BlockReason,
             UsesAiSemanticRanking = usesAi,
             GeneratedAt = DateTime.UtcNow
         };

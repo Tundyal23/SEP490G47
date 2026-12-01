@@ -4,7 +4,6 @@ import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../jobs/data/care_request_service.dart';
 import '../../jobs/models/care_request_models.dart';
-import '../../subscription/presentation/subscription_screen.dart';
 import '../data/recommendation_service.dart';
 
 /// Returns the selected profile or care request ID to the caller, which opens
@@ -111,11 +110,9 @@ class _SmartRecommendationsPageState extends State<SmartRecommendationsPage> {
         error.contains('không hỗ trợ gợi ý ai');
   }
 
-  Future<void> _openPlans() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const SubscriptionScreen()));
-    if (mounted) _loadRecommendations();
+  Future<void> _openVerification() async {
+    await Navigator.of(context).pushNamed('/verifications');
+    if (mounted) await _loadRecommendations();
   }
 
   @override
@@ -160,15 +157,15 @@ class _SmartRecommendationsPageState extends State<SmartRecommendationsPage> {
                         padding: EdgeInsets.all(44),
                         child: Center(child: CircularProgressIndicator()),
                       )
+                    else if (_needsPlan)
+                      _planUnavailableAlert()
                     else if (_error != null)
                       _messageCard(
                         icon: Icons.error_outline,
                         title: 'Chưa thể hiển thị gợi ý',
                         message: _error!,
-                        action: _needsPlan ? 'Xem gói đăng ký' : 'Thử lại',
-                        onAction: _needsPlan
-                            ? _openPlans
-                            : family && _myRequests.isEmpty
+                        action: 'Thử lại',
+                        onAction: family && _myRequests.isEmpty
                             ? _loadOwnedRequests
                             : _loadRecommendations,
                       )
@@ -182,10 +179,36 @@ class _SmartRecommendationsPageState extends State<SmartRecommendationsPage> {
                       _messageCard(
                         icon: Icons.search_off_outlined,
                         title: 'Chưa tìm thấy kết quả phù hợp',
-                        message:
-                            'Hãy thử cập nhật hồ sơ hoặc yêu cầu chăm sóc.',
+                        message: !family && _result!.applyBlockReason != null
+                            ? _result!.applyBlockReason!
+                            : 'Hãy thử cập nhật hồ sơ hoặc yêu cầu chăm sóc.',
+                        action: !family && _result!.applyBlockReason != null
+                            ? 'Hoàn tất xác minh'
+                            : null,
+                        onAction: !family && _result!.applyBlockReason != null
+                            ? _openVerification
+                            : null,
                       )
                     else if (_result != null) ...[
+                      if (!family &&
+                          !_result!.canApply &&
+                          _result!.applyBlockReason != null) ...[
+                        _surface(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(_result!.applyBlockReason!),
+                              const SizedBox(height: 8),
+                              TextButton.icon(
+                                onPressed: _openVerification,
+                                icon: const Icon(Icons.verified_user_outlined),
+                                label: const Text('Hoàn tất xác minh'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       _rankingNote(_result!),
                       const SizedBox(height: 14),
                       for (final item in _result!.items) ...[
@@ -370,6 +393,31 @@ class _SmartRecommendationsPageState extends State<SmartRecommendationsPage> {
           const SizedBox(height: 14),
           FilledButton(onPressed: onAction, child: Text(action)),
         ],
+      ],
+    ),
+  );
+
+  Widget _planUnavailableAlert() => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF1F2),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: const Color(0xFFF4B7BE)),
+    ),
+    child: const Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.error_outline_rounded, color: CareNestColors.danger),
+        SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Gói hiện tại không hỗ trợ gợi ý AI.',
+            style: TextStyle(
+              color: CareNestColors.danger,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
       ],
     ),
   );

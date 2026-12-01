@@ -80,6 +80,25 @@ class ApiClient {
     }
   }
 
+  /// Renews the persisted session before a route is chosen at app startup.
+  ///
+  /// Normal API calls already refresh after a 401 response. The app entry
+  /// point, however, needs this method so it cannot render a role-specific
+  /// shell with an expired access token from local storage.
+  Future<bool> refreshSession() async {
+    final session = await SessionStore.read();
+    if (session == null) return false;
+
+    try {
+      await (_refreshing ??= _refresh(session)
+          .whenComplete(() => _refreshing = null));
+      return await SessionStore.read() != null;
+    } on ApiException catch (error) {
+      if (error.unauthorized) return false;
+      rethrow;
+    }
+  }
+
   Future<dynamic> request(
     String method,
     String path, {
@@ -125,7 +144,7 @@ class ApiClient {
     }
   }
 
-  Future<ApiDownload> download(String path) async {
+  Future<ApiDownload> download(String path, {String? fallbackFilename}) async {
     try {
       var session = await SessionStore.read();
       if (session == null) {
@@ -156,7 +175,10 @@ class ApiClient {
       final match = RegExp(r'filename="?([^";]+)"?').firstMatch(disposition);
       return ApiDownload(
         bytes: response.bodyBytes,
-        filename: match?.group(1) ?? 'CareNest_Finance_Report.xlsx',
+        filename:
+            match?.group(1) ??
+            fallbackFilename ??
+            'CareNest_Finance_Report.xlsx',
         mimeType:
             response.headers['content-type'] ?? 'application/octet-stream',
       );
@@ -226,24 +248,38 @@ class ApiClient {
   }
 
   Future<void> _refresh(Map<String, dynamic> session) async {
-    final response = await _client
-        .post(
-          Uri.parse('${ApiConfig.baseUrl}/Auth/refresh'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'accessToken': session['accessToken'],
-            'refreshToken': session['refreshToken'],
-          }),
-        )
-        .timeout(const Duration(seconds: 15));
-    if (response.statusCode == 401) {
-      await SessionStore.clear();
-      throw const ApiException(
-        'Phiên đăng nhập đã hết hạn.',
-        unauthorized: true,
-      );
+    try {
+      final response = await _client
+          .post(
+            Uri.parse('${ApiConfig.baseUrl}/Auth/refresh'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'accessToken': session['accessToken'],
+              'refreshToken': session['refreshToken'],
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode == 401) {
+        await SessionStore.clear();
+        throw const ApiException(
+          'Phiên đăng nhập đã hết hạn.',
+          unauthorized: true,
+        );
+      }
+      final data = _data(response);
+      if (data is! Map<String, dynamic> ||
+          data['accessToken'] is! String ||
+          data['refreshToken'] is! String) {
+        throw const ApiException('Dữ liệu phản hồi từ máy chủ không hợp lệ.');
+      }
+      await SessionStore.save(data);
+    } on TimeoutException {
+      throw const ApiException('Máy chủ phản hồi quá lâu. Vui lòng thử lại.');
+    } on http.ClientException {
+      throw const ApiException('Không thể kết nối tới máy chủ CareNest.');
+    } on FormatException {
+      throw const ApiException('Dữ liệu phản hồi từ máy chủ không hợp lệ.');
     }
-    await SessionStore.save(Map<String, dynamic>.from(_data(response) as Map));
   }
 
   dynamic _data(http.Response response) {

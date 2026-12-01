@@ -1091,13 +1091,6 @@ class _CareApplicationDetailDialogState
                           SizedBox(
                             width: cardWidth,
                             child: _ApplicationTextCard(
-                              label: 'SỐ ĐIỆN THOẠI',
-                              value: _displayValue(caregiver['phoneNumber']),
-                            ),
-                          ),
-                          SizedBox(
-                            width: cardWidth,
-                            child: _ApplicationTextCard(
                               label: 'KINH NGHIỆM',
                               value:
                                   '${caregiver['yearsOfExperience'] ?? 0} năm',
@@ -1342,11 +1335,6 @@ String _applicationDate(dynamic value) {
       '${parsed.minute.toString().padLeft(2, '0')} '
       '${parsed.day.toString().padLeft(2, '0')}/'
       '${parsed.month.toString().padLeft(2, '0')}/${parsed.year}';
-}
-
-String _displayValue(dynamic value) {
-  final text = value?.toString().trim() ?? '';
-  return text.isEmpty ? 'Chưa cập nhật' : text;
 }
 
 String _locationText(Map<String, dynamic> caregiver) {

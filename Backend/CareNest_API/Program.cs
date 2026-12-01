@@ -320,7 +320,11 @@ var frontendOrigins = builder.Configuration.GetSection("FrontendOrigins").Get<st
     ?? ["http://localhost:3000", "http://localhost:5173", "http://localhost:5200"];
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("RestApi", policy => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
+    options.AddPolicy("RestApi", policy => policy
+        .AllowAnyOrigin()
+        .AllowAnyMethod()
+        .AllowAnyHeader()
+        .WithExposedHeaders("Content-Disposition"));
     options.AddPolicy("SignalR", policy => policy
         .SetIsOriginAllowed(origin =>
         {

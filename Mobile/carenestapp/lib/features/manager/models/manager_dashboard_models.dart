@@ -2,13 +2,11 @@ class ManagerDashboardStats {
   const ManagerDashboardStats({
     required this.careOperations,
     required this.contracts,
-    required this.seriousReports,
     required this.activities,
   });
 
   final ManagerCareOperations careOperations;
   final ManagerContractOverview contracts;
-  final ManagerSeriousReportOverview seriousReports;
   final ManagerActivityOverview activities;
 
   factory ManagerDashboardStats.fromJson(Map<String, dynamic> json) =>
@@ -18,9 +16,6 @@ class ManagerDashboardStats {
         ),
         contracts: ManagerContractOverview.fromJson(
           _map(json['contractOverview']),
-        ),
-        seriousReports: ManagerSeriousReportOverview.fromJson(
-          _map(json['seriousReportOverview']),
         ),
         activities: ManagerActivityOverview.fromJson(
           _map(json['activityOverview']),
@@ -107,17 +102,6 @@ class ManagerContractOverview {
         pendingSignatureContracts: _int(json['pendingSignatureContracts']),
         activeContracts: _int(json['activeContracts']),
         completedContracts: _int(json['completedContracts']),
-      );
-}
-
-class ManagerSeriousReportOverview {
-  const ManagerSeriousReportOverview({required this.pendingManagerDecisions});
-
-  final int pendingManagerDecisions;
-
-  factory ManagerSeriousReportOverview.fromJson(Map<String, dynamic> json) =>
-      ManagerSeriousReportOverview(
-        pendingManagerDecisions: _int(json['pendingManagerDecisions']),
       );
 }
 

@@ -13,6 +13,18 @@ public partial class Contract
 
     public string ContractContent { get; set; } = null!;
 
+    public string? FamilyNameSnapshot { get; set; }
+
+    public string? CaregiverNameSnapshot { get; set; }
+
+    public DateOnly? StartDateSnapshot { get; set; }
+
+    public DateOnly? EndDateSnapshot { get; set; }
+
+    public decimal? AgreedRateSnapshot { get; set; }
+
+    public int? RateTypeSnapshot { get; set; }
+
     public bool SignedByFamily { get; set; }
 
     public bool SignedByCaregiver { get; set; }

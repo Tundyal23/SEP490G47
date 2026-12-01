@@ -59,6 +59,8 @@ class CareAgreementSummary {
     required this.signedByFamily,
     required this.signedByCaregiver,
     required this.canCurrentUserSign,
+    required this.canReviewCaregiver,
+    required this.reviewId,
     required this.createdAt,
   });
 
@@ -86,6 +88,8 @@ class CareAgreementSummary {
     signedByFamily: json['signedByFamily'] == true,
     signedByCaregiver: json['signedByCaregiver'] == true,
     canCurrentUserSign: json['canCurrentUserSign'] == true,
+    canReviewCaregiver: json['canReviewCaregiver'] == true,
+    reviewId: _optionalText(json['reviewId']),
     createdAt: _dateTime(json['createdAt']),
   );
 
@@ -104,6 +108,8 @@ class CareAgreementSummary {
   final bool signedByFamily;
   final bool signedByCaregiver;
   final bool canCurrentUserSign;
+  final bool canReviewCaregiver;
+  final String? reviewId;
   final DateTime? createdAt;
 
   String get rateUnit => switch (rateType) {
@@ -174,6 +180,8 @@ class CareAgreementDetail {
     required this.caregiverSignedAt,
     required this.signedAt,
     required this.canCurrentUserSign,
+    required this.canReviewCaregiver,
+    required this.reviewId,
     required this.canDownloadPdf,
     required this.scheduleSlots,
     required this.createdAt,
@@ -206,6 +214,8 @@ class CareAgreementDetail {
         caregiverSignedAt: _dateTime(json['caregiverSignedAt']),
         signedAt: _dateTime(json['signedAt']),
         canCurrentUserSign: json['canCurrentUserSign'] == true,
+        canReviewCaregiver: json['canReviewCaregiver'] == true,
+        reviewId: _optionalText(json['reviewId']),
         canDownloadPdf: json['canDownloadPdf'] == true,
         scheduleSlots: _list(json['scheduleSlots'])
             .map(CareAgreementScheduleSlot.fromJson)
@@ -235,6 +245,8 @@ class CareAgreementDetail {
   final DateTime? caregiverSignedAt;
   final DateTime? signedAt;
   final bool canCurrentUserSign;
+  final bool canReviewCaregiver;
+  final String? reviewId;
   final bool canDownloadPdf;
   final List<CareAgreementScheduleSlot> scheduleSlots;
   final DateTime? createdAt;

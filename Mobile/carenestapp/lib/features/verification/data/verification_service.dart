@@ -1,5 +1,8 @@
 import '../../../core/network/api_client.dart';
 
+String _dateOnly(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
 const facePortraitDocumentType = 6;
 
 const verificationStatuses = {
@@ -59,12 +62,24 @@ class VerificationService {
       );
   Future<Map<String, dynamic>> draft(
     int type,
-    String? certificateId,
-  ) async => Map<String, dynamic>.from(
+    String? certificateId, {
+    String? name,
+    String? issuingOrganization,
+    DateTime? issueDate,
+    DateTime? expiryDate,
+  }) async => Map<String, dynamic>.from(
     await client.request(
       'POST',
       '$path/${{1: 'identity', 2: 'certificate', 3: 'health-certificate'}[type]}/draft',
-      body: type == 2 ? {'caregiverCertificateId': certificateId} : null,
+      body: type == 2
+          ? (<String, dynamic>{
+              'caregiverCertificateId': certificateId,
+              'name': name,
+              'issuingOrganization': issuingOrganization,
+              'issueDate': issueDate == null ? null : _dateOnly(issueDate),
+              'expiryDate': expiryDate == null ? null : _dateOnly(expiryDate),
+            }..removeWhere((_, value) => value == null))
+          : null,
     ) as Map,
   );
   Future<void> upload(

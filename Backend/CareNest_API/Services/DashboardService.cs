@@ -119,10 +119,6 @@ namespace CareNest_API.Services;
                 ActiveContracts = contractOverview.ActiveContracts,
                 CompletedContracts = contractOverview.CompletedContracts
             },
-            SeriousReportOverview = new ManagerSeriousReportOverviewDto
-            {
-                PendingManagerDecisions = await _dashboardRepo.GetEscalatedReportsCountAsync()
-            },
             ActivityOverview = new ManagerActivityOverviewDto
             {
                 ActivitiesLast24Hours = activityOverview.ActivitiesLast24Hours,

@@ -31,4 +31,26 @@ void main() {
     expect(requestedUri?.queryParameters['pageSize'], '12');
     service.dispose();
   });
+
+  test('forwards an explicit city filter for caregiver discovery', () async {
+    SharedPreferences.setMockInitialValues({});
+    Uri? requestedUri;
+    final service = CaregiverDiscoveryService(
+      client: MockClient((request) async {
+        requestedUri = request.url;
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {'items': [], 'page': 1, 'pageSize': 12, 'totalCount': 0},
+          }),
+          200,
+        );
+      }),
+    );
+
+    await service.search(city: 'Hồ Chí Minh');
+
+    expect(requestedUri?.queryParameters['city'], 'Hồ Chí Minh');
+    service.dispose();
+  });
 }

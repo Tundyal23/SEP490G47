@@ -98,13 +98,6 @@ class _ManagerDashboardPageState extends State<ManagerDashboardPage> {
               color: CareNestColors.forest,
               onTap: widget.onOpenPage == null ? null : () => widget.onOpenPage!(10),
             ),
-            _MetricCard(
-              icon: Icons.flag_outlined,
-              label: 'Báo cáo cần quyết định',
-              value: stats.seriousReports.pendingManagerDecisions,
-              color: CareNestColors.danger,
-              onTap: widget.onOpenPage == null ? null : () => widget.onOpenPage!(12),
-            ),
           ],
         ),
         const SizedBox(height: 24),

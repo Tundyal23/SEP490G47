@@ -44,6 +44,8 @@ namespace CareNest_API.Repositories;
             query = query.Where(n =>
                 (n.User.FirstName + " " + n.User.LastName).ToLower().Contains(keyword) ||
                 (n.Bio != null && n.Bio.ToLower().Contains(keyword)) ||
+                (n.User.City != null && n.User.City.ToLower().Contains(keyword)) ||
+                (n.User.District != null && n.User.District.ToLower().Contains(keyword)) ||
                 n.CaregiverSkills.Any(cs => !cs.IsDeleted && cs.Skill.Name.ToLower().Contains(keyword)));
         }
 

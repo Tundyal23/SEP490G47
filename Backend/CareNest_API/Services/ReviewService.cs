@@ -73,7 +73,7 @@ public sealed class ReviewService(
     {
         await RequireFamilyAsync(familyUserId);
         var (page, pageSize) = NormalizePage(query);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = CareNestCareDate.Today();
         var (items, total) = await repository.GetEligibleBookingsForFamilyAsync(
             familyUserId, today, (page - 1) * pageSize, pageSize);
 
@@ -89,7 +89,7 @@ public sealed class ReviewService(
                     CaregiverUserId = booking.CaregiverProfile.UserId,
                     CaregiverName = GetFullName(booking.CaregiverProfile.User),
                     StartDate = booking.StartDate,
-                    EndDate = booking.EndDate!.Value,
+                    EndDate = booking.EndDate,
                     HasReview = review != null,
                     ReviewId = review?.Id
                 };
@@ -212,9 +212,9 @@ public sealed class ReviewService(
 
     private static void EnsureBookingCanBeReviewed(BookingRecord booking)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        if (!booking.EndDate.HasValue || booking.EndDate.Value >= today)
-            throw new InvalidOperationException("Chỉ có thể đánh giá sau khi dịch vụ chăm sóc đã kết thúc.");
+        var today = CareNestCareDate.Today();
+        if (booking.StartDate > today)
+            throw new InvalidOperationException("Chỉ có thể đánh giá từ ngày bắt đầu chăm sóc.");
         if (!booking.FamilyConfirmedAt.HasValue || !booking.CaregiverConfirmedAt.HasValue)
             throw new InvalidOperationException("Booking chưa được cả Family và Caregiver xác nhận.");
         if (!booking.Contracts.Any(contract => !contract.IsDeleted && contract.SignedByFamily && contract.SignedByCaregiver))

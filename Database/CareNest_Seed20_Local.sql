@@ -199,7 +199,7 @@ BEGIN TRY
 
     SELECT @Need=CASE WHEN COUNT(*)<20 THEN 20-COUNT(*) ELSE 0 END FROM dbo.CareTaskTemplates;
     INSERT dbo.CareTaskTemplates (Id,ContractId,ElderProfileId,Title,Description,RepeatPattern,StartDate,EndDate,ScheduledStartTime,ScheduledEndTime,DaysOfWeekMask,TimeZoneId,ReminderOffsetMinutes,IsActive,CreatedAt,CreatedBy,IsDeleted)
-    SELECT TOP (@Need) NEWID(),k.Id,e.Id,CONCAT(N'Nhắc uống thuốc mẫu ',k.n),N'Nhiệm vụ chăm sóc trong dữ liệu mẫu',1,CONVERT(date,@Now),DATEADD(DAY,30,CONVERT(date,@Now)),CONVERT(time,'09:00:00'),CONVERT(time,'09:30:00'),NULL,N'SE Asia Standard Time',15,1,@Now,f.UserId,0
+    SELECT TOP (@Need) NEWID(),k.Id,e.Id,CONCAT(N'Nhắc uống thuốc mẫu ',k.n),N'Nhiệm vụ chăm sóc trong dữ liệu mẫu',2,CONVERT(date,@Now),DATEADD(DAY,30,CONVERT(date,@Now)),CONVERT(time,'09:00:00'),CONVERT(time,'09:30:00'),NULL,N'SE Asia Standard Time',15,1,@Now,f.UserId,0
     FROM #K k JOIN dbo.BookingRecords b ON b.Id=k.BookingRecordId JOIN dbo.FamilyProfiles f ON f.Id=b.FamilyProfileId
     CROSS APPLY (SELECT TOP (1) Id FROM dbo.ElderProfiles e WHERE e.FamilyProfileId=b.FamilyProfileId AND e.IsDeleted=0 ORDER BY e.Id) e
     ORDER BY k.n;

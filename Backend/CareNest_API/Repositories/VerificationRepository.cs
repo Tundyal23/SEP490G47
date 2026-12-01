@@ -99,6 +99,7 @@ public sealed class VerificationRepository : IVerificationRepository
     }
 
     public void AddRequest(VerificationRequest request) => _db.VerificationRequests.Add(request);
+    public void AddCertificate(CaregiverCertificate certificate) => _db.CaregiverCertificates.Add(certificate);
     public void AddDocument(VerificationDocument document) => _db.VerificationDocuments.Add(document);
     public void UpdateDocument(VerificationDocument document) => _db.VerificationDocuments.Update(document);
     public Task SaveChangesAsync() => _db.SaveChangesAsync();

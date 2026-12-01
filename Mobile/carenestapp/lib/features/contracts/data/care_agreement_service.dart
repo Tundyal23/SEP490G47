@@ -44,6 +44,8 @@ class CareAgreementService {
     await _client.request('POST', '/contracts/$contractId/sign');
   }
 
-  Future<ApiDownload> download(String contractId) =>
-      _client.download('/contracts/$contractId/download');
+  Future<ApiDownload> download(String contractId) => _client.download(
+    '/contracts/$contractId/download',
+    fallbackFilename: 'CareNest_Care_Agreement_$contractId.pdf',
+  );
 }

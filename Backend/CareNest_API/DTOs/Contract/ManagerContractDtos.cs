@@ -73,6 +73,8 @@ public class ManagerContractListItemResponse
     public bool HasPdfFile { get; set; }
     public DateOnly StartDate { get; set; }
     public DateOnly? EndDate { get; set; }
+    public decimal? AgreedRate { get; set; }
+    public int? RateType { get; set; }
     public int? ContractDuration { get; set; }
     public DateTime? FamilyConfirmedAt { get; set; }
     public DateTime? CaregiverConfirmedAt { get; set; }

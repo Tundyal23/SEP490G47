@@ -120,7 +120,7 @@ public sealed class EligibleCaregiverReviewBookingResponse
     public Guid CaregiverUserId { get; init; }
     public string CaregiverName { get; init; } = string.Empty;
     public DateOnly StartDate { get; init; }
-    public DateOnly EndDate { get; init; }
+    public DateOnly? EndDate { get; init; }
     public bool HasReview { get; init; }
     public Guid? ReviewId { get; init; }
 }

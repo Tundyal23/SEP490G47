@@ -4,6 +4,7 @@ namespace CareNest_API.Repositories.Interfaces;
 
 public interface IBookingRepository
 {
+    Task<T> WithFamilyBookingLockAsync<T>(Guid familyUserId, Func<Task<T>> operation);
     Task<FamilyProfile?> GetFamilyProfileAsync(Guid familyUserId);
     Task<CaregiverProfile?> GetCaregiverProfileAsync(Guid caregiverUserId);
     Task<CareApplication?> GetApprovedApplicationForFamilyAsync(Guid applicationId, Guid familyUserId);
@@ -11,6 +12,8 @@ public interface IBookingRepository
     Task<ElderProfile?> GetElderProfileForFamilyAsync(Guid elderProfileId, Guid familyProfileId);
     Task<bool> HasActiveBookingForCareRequestAsync(Guid careRequestId);
     Task<bool> HasActiveBookingForPairAsync(Guid familyProfileId, Guid caregiverProfileId);
+    Task<BookingRecord?> GetActiveBookingForCareRequestAsync(Guid careRequestId);
+    Task<BookingRecord?> GetActiveBookingForPairAsync(Guid familyProfileId, Guid caregiverProfileId);
     Task<ContractTemplate?> GetDefaultActiveContractTemplateAsync();
     Task<BookingRecord?> GetBookingForFamilyAsync(Guid bookingId, Guid familyUserId);
     Task<BookingRecord?> GetBookingForCaregiverAsync(Guid bookingId, Guid caregiverUserId);

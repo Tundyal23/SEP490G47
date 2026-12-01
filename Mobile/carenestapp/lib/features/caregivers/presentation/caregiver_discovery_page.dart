@@ -610,11 +610,33 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
                   Navigator.of(context)
                       .pushReplacementNamed('/faq', arguments: widget.user),
             ),
-            _buildToolbar(),
+            if (MediaQuery.sizeOf(context).width >= 900) _buildToolbar(),
             Expanded(
               child: LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
-                  child: Column(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < 900) {
+                    return NestedScrollView(
+                      headerSliverBuilder: (context, _) => [
+                        SliverToBoxAdapter(
+                          child: Column(
+                            children: [
+                              _buildToolbar(),
+                              _buildMobileViewSwitch(),
+                            ],
+                          ),
+                        ),
+                      ],
+                      body: _loading
+                          ? const Center(child: CircularProgressIndicator())
+                          : _error != null
+                          ? _ErrorPanel(message: _error!, onRetry: _load)
+                          : _mobileMapMode
+                          ? _buildMap()
+                          : _buildList(showFooter: true),
+                    );
+                  }
+                  return SingleChildScrollView(
+                    child: Column(
                     children: [
                       SizedBox(
                         height: constraints.maxHeight,
@@ -623,8 +645,9 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
                       const SizedBox(height: 48),
                       const CareNestSiteFooter(),
                     ],
-                  ),
-                ),
+                    ),
+                  );
+                },
               ),
             ),
           ],
@@ -754,29 +777,7 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
         final desktop = constraints.maxWidth >= 900;
         return Column(
           children: [
-            if (!desktop)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                child: SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(
-                      value: false,
-                      icon: Icon(Icons.view_list_rounded),
-                      label: Text('Danh sách'),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      icon: Icon(Icons.map_rounded),
-                      label: Text('Bản đồ'),
-                    ),
-                  ],
-                  selected: {_mobileMapMode},
-                  onSelectionChanged: (value) => setState(() {
-                    _mobileMapMode = value.first;
-                    if (!_mobileMapMode) _mapReady = false;
-                  }),
-                ),
-              ),
+            if (!desktop) _buildMobileViewSwitch(),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
@@ -805,8 +806,43 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
     );
   }
 
-  Widget _buildList() {
+  Widget _buildMobileViewSwitch() => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+    child: SegmentedButton<bool>(
+      segments: const [
+        ButtonSegment(
+          value: false,
+          icon: Icon(Icons.view_list_rounded),
+          label: Text('Danh sách'),
+        ),
+        ButtonSegment(
+          value: true,
+          icon: Icon(Icons.map_rounded),
+          label: Text('Bản đồ'),
+        ),
+      ],
+      selected: {_mobileMapMode},
+      onSelectionChanged: (value) => setState(() {
+        _mobileMapMode = value.first;
+        if (!_mobileMapMode) _mapReady = false;
+      }),
+    ),
+  );
+
+  Widget _buildList({bool showFooter = false}) {
     final items = _visibleItems;
+    final emptyPanel = _EmptyCaregiverPanel(
+      favoritesMode: _favoritesMode,
+      mapFiltered: _mapAreaFilter,
+      onReset: () {
+        setState(() {
+          _favoritesMode = false;
+          _mapAreaFilter = false;
+        });
+        _searchController.clear();
+        _load();
+      },
+    );
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -823,26 +859,34 @@ class _CaregiverDiscoveryPageState extends State<CaregiverDiscoveryPage> {
             ),
           Expanded(
             child: items.isEmpty
-                ? _EmptyCaregiverPanel(
-                    favoritesMode: _favoritesMode,
-                    mapFiltered: _mapAreaFilter,
-                    onReset: () {
-                      setState(() {
-                        _favoritesMode = false;
-                        _mapAreaFilter = false;
-                      });
-                      _searchController.clear();
-                      _load();
-                    },
-                  )
+                ? showFooter
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: [
+                            emptyPanel,
+                            const SizedBox(height: 48),
+                            const CareNestSiteFooter(),
+                          ],
+                        )
+                      : emptyPanel
                 : RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(15, 14, 15, 28),
-                      itemCount: items.length + (_hasMore ? 1 : 0),
+                      itemCount:
+                          items.length +
+                          (_hasMore ? 1 : 0) +
+                          (showFooter ? 1 : 0),
                       separatorBuilder: (_, _) => const SizedBox(height: 13),
                       itemBuilder: (_, index) {
+                        if (showFooter &&
+                            index == items.length + (_hasMore ? 1 : 0)) {
+                          return const Padding(
+                            padding: EdgeInsets.only(top: 35),
+                            child: CareNestSiteFooter(),
+                          );
+                        }
                         if (index == items.length) {
                           return Center(
                             child: OutlinedButton.icon(

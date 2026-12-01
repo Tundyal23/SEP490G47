@@ -7,7 +7,7 @@ public interface IReviewRepository
     Task<FamilyProfile?> GetFamilyProfileAsync(Guid familyUserId);
     Task<BookingRecord?> GetBookingForFamilyAsync(Guid bookingRecordId, Guid familyUserId);
     Task<(List<BookingRecord> Items, int Total)> GetEligibleBookingsForFamilyAsync(
-        Guid familyUserId, DateOnly completedBefore, int skip, int take);
+        Guid familyUserId, DateOnly startedBy, int skip, int take);
     Task<Review?> GetReviewForFamilyAsync(Guid reviewId, Guid familyUserId);
     Task<(List<Review> Items, int Total)> GetReviewsForFamilyAsync(Guid familyUserId, int skip, int take);
     Task<CaregiverProfile?> GetCaregiverProfileAsync(Guid caregiverProfileId);

@@ -1,8 +1,10 @@
 using CareNest_API.Data;
 using CareNest_API.Enums;
+using CareNest_API.Exceptions;
 using CareNest_API.Helpers;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace CareNest_API.Repositories;
@@ -12,6 +14,38 @@ public class CareApplicationRepository : ICareApplicationRepository
     private readonly CareNestDbContext _db;
 
     public CareApplicationRepository(CareNestDbContext db) => _db = db;
+
+    public async Task<T> WithCaregiverApplicationLockAsync<T>(Guid caregiverUserId, Func<Task<T>> operation)
+    {
+        if (_db.Database.CurrentTransaction != null)
+        {
+            await AcquireCaregiverApplicationLockAsync(caregiverUserId);
+            return await operation();
+        }
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        await AcquireCaregiverApplicationLockAsync(caregiverUserId);
+        var result = await operation();
+        await transaction.CommitAsync();
+        return result;
+    }
+
+    private async Task AcquireCaregiverApplicationLockAsync(Guid caregiverUserId)
+    {
+        var resource = $"CareNest:application:caregiver:{caregiverUserId:N}";
+        try
+        {
+            await _db.Database.ExecuteSqlInterpolatedAsync($@"
+                DECLARE @result int;
+                EXEC @result = sys.sp_getapplock @Resource={resource}, @LockMode='Exclusive',
+                    @LockOwner='Transaction', @LockTimeout=15000;
+                IF @result < 0 THROW 51002, 'Application is busy. Please retry.', 1;");
+        }
+        catch (SqlException exception) when (exception.Number == 51002)
+        {
+            throw new CaregiverApplicationBusyException("Đang xử lý một đơn ứng tuyển khác. Vui lòng thử lại.", exception);
+        }
+    }
 
     public Task<CaregiverProfile?> GetCaregiverProfileWithUserAsync(Guid userId) =>
         _db.CaregiverProfiles
@@ -30,12 +64,22 @@ public class CareApplicationRepository : ICareApplicationRepository
             .Select(profile => (Guid?)profile.Id)
             .FirstOrDefaultAsync();
 
-    public Task<bool> HasApprovedCertificateAsync(Guid caregiverProfileId, DateOnly today) =>
-        _db.CaregiverCertificates.AnyAsync(certificate =>
+    public Task<bool> HasApprovedCertificateAsync(Guid caregiverProfileId, DateOnly today)
+    {
+        var todayUtc = today.ToDateTime(TimeOnly.MinValue);
+        return _db.CaregiverCertificates.AnyAsync(certificate =>
             certificate.CaregiverProfileId == caregiverProfileId &&
             !certificate.IsDeleted &&
-            certificate.VerificationStatus == 2 &&
-            (!certificate.ExpiryDate.HasValue || certificate.ExpiryDate.Value >= today));
+            certificate.VerificationStatus == (int)VerificationStatus.Approved &&
+            (!certificate.ExpiryDate.HasValue || certificate.ExpiryDate.Value >= today) &&
+            certificate.VerificationRequests.Any(request => !request.IsDeleted &&
+                request.RequestType == (int)VerificationRequestType.Certificate &&
+                request.Status == (int)CaregiverVerificationRequestStatus.Approved &&
+                request.VerificationDocuments.Any(document => !document.IsDeleted &&
+                    document.DocumentType == (int)VerificationDocumentType.Certificate &&
+                    document.DocumentUrl.StartsWith("blob://verification-documents/") &&
+                    (!document.ExpiryDate.HasValue || document.ExpiryDate.Value >= todayUtc))));
+    }
 
     public Task<bool> HasApprovedHealthCertificateAsync(Guid caregiverProfileId, DateTime todayUtc) =>
         _db.VerificationRequests.AnyAsync(request =>

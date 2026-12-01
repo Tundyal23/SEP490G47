@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../shared/widgets/carenest_account_trigger.dart';
 import '../../../../shared/widgets/site_chrome.dart';
 import '../../data/profile_service.dart';
+import '../../../subscription/data/subscription_platform.dart';
 
 class MyPackagesScreen extends StatefulWidget {
   final ProfileService? profileService;
@@ -159,8 +160,10 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
                     const SizedBox(height: 24),
 
                     // Section "BẢNG GÓI"
-                    _buildPlansSection(),
-                    const SizedBox(height: 24),
+                    if (!isPlayConsumptionOnly) ...[
+                      _buildPlansSection(),
+                      const SizedBox(height: 24),
+                    ],
 
                     // Section "LỊCH SỬ THANH TOÁN"
                     _buildTransactionHistorySection(),
@@ -198,7 +201,7 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
+        children: [
           Text(
             'Các gói dành cho gia đình',
             style: TextStyle(
@@ -208,9 +211,11 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
               letterSpacing: -0.5,
             ),
           ),
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
           Text(
-            'Nâng cấp khi cần nhiều bài đăng hơn, thời gian hiển thị dài hơn và ưu tiên xuất hiện trước hộ lý. Giá và quyền lợi cập nhật theo từng thời điểm trên hệ thống.',
+            isPlayConsumptionOnly
+                ? 'Theo dõi gói hiện tại và các quyền lợi của tài khoản.'
+                : 'Nâng cấp khi cần nhiều bài đăng hơn, thời gian hiển thị dài hơn và ưu tiên xuất hiện trước hộ lý. Giá và quyền lợi cập nhật theo từng thời điểm trên hệ thống.',
             style: TextStyle(
               fontSize: 13.5,
               height: 1.45,
@@ -519,9 +524,11 @@ class _MyPackagesScreenState extends State<MyPackagesScreen> {
       }
       final contactLimit = benefits['monthlyContactRequestLimit'];
       if (contactLimit is num) {
-        features.add(contactLimit == 0
-            ? 'Không giới hạn lượt yêu cầu liên hệ'
-            : 'Gửi tối đa $contactLimit yêu cầu liên hệ/tháng');
+        features.add(
+          contactLimit == 0
+              ? 'Không giới hạn lượt yêu cầu liên hệ'
+              : 'Gửi tối đa $contactLimit yêu cầu liên hệ/tháng',
+        );
       }
       final durationDays = benefits['listingDurationDays'];
       if (durationDays is num && durationDays > 0) {

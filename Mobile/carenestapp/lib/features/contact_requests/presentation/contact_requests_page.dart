@@ -237,7 +237,7 @@ class _ContactRequestsPageState extends State<ContactRequestsPage> {
               ),
             ),
           ),
-          const SliverToBoxAdapter(child: CareNestSiteFooter()),
+          const CareNestSiteFooterSliver(),
         ],
       ),
     ),

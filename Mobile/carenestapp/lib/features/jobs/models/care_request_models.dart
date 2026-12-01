@@ -24,6 +24,7 @@ class CareRequestItem {
     this.applicationId,
     this.applicationStatusLabel,
     this.canApply = false,
+    this.applyBlockReason,
     this.isFavorite = false,
     this.isOwner = false,
     this.status,
@@ -83,6 +84,7 @@ class CareRequestItem {
       applicationId: _optionalText(json['applicationId']),
       applicationStatusLabel: _optionalText(json['applicationStatusLabel']),
       canApply: json['canApply'] == true,
+      applyBlockReason: _optionalText(json['applyBlockReason']),
       isFavorite: json['isFavorite'] == true,
       isOwner: json['isOwner'] == true,
       status: _nullableInteger(json['status']),
@@ -121,6 +123,7 @@ class CareRequestItem {
   final String? applicationId;
   final String? applicationStatusLabel;
   final bool canApply;
+  final String? applyBlockReason;
   final bool isFavorite;
   final bool isOwner;
   final int? status;
@@ -167,6 +170,7 @@ class CareRequestItem {
       applicationStatusLabel:
           applicationStatusLabel ?? this.applicationStatusLabel,
       canApply: canApply ?? this.canApply,
+      applyBlockReason: applyBlockReason,
       isFavorite: isFavorite ?? this.isFavorite,
       isOwner: isOwner ?? this.isOwner,
       status: status,

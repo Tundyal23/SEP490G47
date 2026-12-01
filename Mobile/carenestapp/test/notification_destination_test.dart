@@ -48,12 +48,9 @@ void main() {
     );
   });
 
-  test('manager opens the escalated report while other roles cannot', () {
+  test('legacy manager report links no longer open a decision page', () {
     final item = notification('/manager/reports/report-1');
-    expect(
-      notificationDestination(item, user('manager')),
-      '/manager?section=reports&entityId=report-1',
-    );
+    expect(notificationDestination(item, user('manager')), isNull);
     expect(notificationDestination(item, user('caregiver')), isNull);
   });
 

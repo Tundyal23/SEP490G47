@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/site_chrome.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../data/subscription_service.dart';
+import '../data/subscription_platform.dart';
 import '../models/subscription_models.dart';
 import '../widgets/subscription_components.dart';
 
@@ -44,6 +45,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
   @override
   void initState() {
     super.initState();
+    if (isPlayConsumptionOnly) return;
     WidgetsBinding.instance.addObserver(this);
     check();
   }
@@ -51,7 +53,7 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
   @override
   void dispose() {
     timer?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
+    if (!isPlayConsumptionOnly) WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -292,6 +294,14 @@ class _PaymentResultScreenState extends State<PaymentResultScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (isPlayConsumptionOnly) {
+      return CareNestSiteFrame(
+        onBack: back,
+        body: const Center(
+          child: Text('Thông tin gói dịch vụ có trong mục Gói của bạn.'),
+        ),
+      );
+    }
     final pending = result?.pending == true;
     final success = result?.success == true;
     final title = result == null

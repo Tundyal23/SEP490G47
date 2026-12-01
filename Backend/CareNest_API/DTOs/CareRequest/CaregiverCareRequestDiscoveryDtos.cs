@@ -78,6 +78,7 @@ public class CaregiverCareRequestDiscoveryItemResponse
     public int? ApplicationStatus { get; set; }
     public string? ApplicationStatusLabel { get; set; }
     public bool CanApply { get; set; }
+    public string? ApplyBlockReason { get; set; }
     public bool IsFavorite { get; set; }
 }
 

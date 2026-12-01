@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../core/network/api_client.dart';
 import '../../../core/network/session_store.dart';
 import '../../../core/notifications/push_notification_service.dart';
 
@@ -12,17 +13,40 @@ import '../models/authenticated_user.dart';
 import '../models/auth_result.dart';
 
 class AuthService {
-  AuthService({http.Client? client}) : _client = client ?? http.Client();
+  AuthService({http.Client? client, ApiClient? apiClient})
+    : _client = client ?? http.Client(),
+      _apiClient = apiClient ?? ApiClient.shared;
 
   final http.Client _client;
+  final ApiClient _apiClient;
 
   Future<void> logout() => _clearSession();
 
   Future<AuthenticatedUser?> restoreUser() async {
-    final session = await SessionStore.read();
-    final accessToken = session?['accessToken'] as String?;
-    final rawUser = session?['user'];
+    var session = await SessionStore.read();
+    var accessToken = session?['accessToken'] as String?;
+    var rawUser = session?['user'];
     if (accessToken == null || accessToken.isEmpty || rawUser == null) {
+      return null;
+    }
+
+    if (_needsAccessTokenRefresh(session!)) {
+      try {
+        if (!await _apiClient.refreshSession()) return null;
+      } on ApiException {
+        // Do not open a role-specific area when the current session cannot be
+        // confirmed. The persisted session remains available for a later retry.
+        return null;
+      }
+
+      session = await SessionStore.read();
+      accessToken = session?['accessToken'] as String?;
+      if (accessToken == null || accessToken.isEmpty) return null;
+      rawUser = session?['user'];
+    }
+
+    if (rawUser == null) {
+      await _clearSession();
       return null;
     }
 
@@ -36,6 +60,40 @@ class AuthService {
       return null;
     } on FormatException {
       await _clearSession();
+      return null;
+    }
+  }
+
+  bool _needsAccessTokenRefresh(Map<String, dynamic> session) {
+    final expiresAt = DateTime.tryParse(session['expiresAt']?.toString() ?? '');
+    final expiry = expiresAt ?? _jwtExpiry(session['accessToken']?.toString());
+    if (expiry == null) return true;
+
+    // Refresh slightly early so a token cannot expire while the first page is
+    // loading and leave the user inside an unusable authenticated shell.
+    return !expiry.toUtc().isAfter(
+      DateTime.now().toUtc().add(const Duration(seconds: 30)),
+    );
+  }
+
+  DateTime? _jwtExpiry(String? token) {
+    if (token == null) return null;
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return null;
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      if (payload is! Map) return null;
+      final seconds = switch (payload['exp']) {
+        num value => value.toInt(),
+        String value => int.tryParse(value),
+        _ => null,
+      };
+      return seconds == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);
+    } on FormatException {
       return null;
     }
   }

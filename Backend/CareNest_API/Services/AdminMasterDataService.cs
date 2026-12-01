@@ -169,7 +169,7 @@ public sealed class AdminMasterDataService(
         repository.AddContractTemplate(template);
         auditLogService.Record(adminUserId, ManagerAuditActions.ContractTemplateCreated, "ContractTemplate", template.Id,
             newValue: ContractTemplateSnapshot(template));
-        await repository.SaveChangesAsync();
+        await repository.ActivateContractTemplateAsync(template);
 
         return (true, StatusCodes.Status201Created, "Đã tạo mẫu hợp đồng.", await MapContractTemplateAsync(template));
     }
@@ -217,6 +217,12 @@ public sealed class AdminMasterDataService(
             return (false, StatusCodes.Status404NotFound, "Không tìm thấy mẫu hợp đồng.", null);
         if (template.IsActive == request!.IsActive)
             return (false, StatusCodes.Status400BadRequest, "Mẫu hợp đồng đang ở trạng thái được yêu cầu.", null);
+        if (request.IsActive && ContractTemplateContentValidator.Validate(template.Content) is { } contentError)
+            return (false, StatusCodes.Status400BadRequest, contentError, null);
+
+        if (!request.IsActive)
+            return (false, StatusCodes.Status409Conflict,
+                "Không thể vô hiệu hóa mẫu hợp đồng đang hoạt động. Hãy kích hoạt mẫu khác để thay thế.", null);
 
         var oldValue = ContractTemplateSnapshot(template);
         template.IsActive = request.IsActive;
@@ -224,12 +230,11 @@ public sealed class AdminMasterDataService(
         template.UpdatedBy = adminUserId;
         auditLogService.Record(adminUserId, ManagerAuditActions.ContractTemplateStatusChanged, "ContractTemplate", template.Id,
             oldValue, new { isActive = template.IsActive, reason = request.Reason.Trim() });
-        await repository.SaveChangesAsync();
+        await repository.ActivateContractTemplateAsync(template);
 
-        var message = template.IsActive
-            ? "Đã kích hoạt mẫu hợp đồng."
-            : "Đã vô hiệu hóa mẫu hợp đồng cho dữ liệu mới.";
-        return (true, StatusCodes.Status200OK, message, await MapContractTemplateAsync(template));
+        return (true, StatusCodes.Status200OK,
+            "Đã kích hoạt mẫu hợp đồng và vô hiệu hóa mẫu hoạt động trước đó.",
+            await MapContractTemplateAsync(template));
     }
 
     private async Task<SkillMasterDataResponse> MapSkillAsync(Skill skill)
@@ -315,7 +320,9 @@ public sealed class AdminMasterDataService(
             return "Phiên bản là bắt buộc và không được vượt quá 50 ký tự.";
         if (content == null)
             return "Nội dung mẫu hợp đồng là bắt buộc.";
-        return content.Length > 100_000 ? "Nội dung mẫu hợp đồng không được vượt quá 100.000 ký tự." : null;
+        if (content.Length > 100_000)
+            return "Nội dung mẫu hợp đồng không được vượt quá 100.000 ký tự.";
+        return ContractTemplateContentValidator.Validate(content);
     }
 
     private static string? ValidateStatusRequest(UpdateMasterDataStatusRequest? request)

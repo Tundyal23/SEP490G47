@@ -204,7 +204,7 @@ class _FamilyReviewsPageState extends State<FamilyReviewsPage> {
                                         ? Icons.handshake_outlined
                                         : Icons.star_border_rounded,
                                     _tab == 0
-                                        ? 'Chưa có hợp đồng hoàn tất'
+                                        ? 'Chưa có hợp đồng đủ điều kiện đánh giá'
                                         : 'Bạn chưa gửi đánh giá nào',
                                     _tab == 0
                                         ? 'Các hợp đồng đủ điều kiện đánh giá sẽ xuất hiện ở đây.'
@@ -238,7 +238,7 @@ class _FamilyReviewsPageState extends State<FamilyReviewsPage> {
                         ),
                       ),
                     ),
-                    const SliverToBoxAdapter(child: CareNestSiteFooter()),
+                    const CareNestSiteFooterSliver(),
                   ],
                 ),
               ),
@@ -278,7 +278,7 @@ class _FamilyReviewsPageState extends State<FamilyReviewsPage> {
       ),
       const SizedBox(height: 7),
       const Text(
-        'Chia sẻ trải nghiệm chăm sóc sau khi hợp đồng hoàn tất.',
+        'Chia sẻ trải nghiệm chăm sóc từ ngày bắt đầu làm việc.',
         style: TextStyle(color: CareNestColors.muted, fontSize: 15),
       ),
     ],
@@ -291,7 +291,7 @@ class _FamilyReviewsPageState extends State<FamilyReviewsPage> {
       spacing: 6,
       runSpacing: 6,
       children: [
-        _tabButton(0, 'Hợp đồng hoàn tất', Icons.handshake_outlined),
+        _tabButton(0, 'Hợp đồng có thể đánh giá', Icons.handshake_outlined),
         _tabButton(1, 'Đã đánh giá', Icons.star_outline_rounded),
       ],
     ),

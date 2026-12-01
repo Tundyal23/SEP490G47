@@ -4,6 +4,7 @@ namespace CareNest_API.Repositories.Interfaces;
 
 public interface ICareApplicationRepository
 {
+    Task<T> WithCaregiverApplicationLockAsync<T>(Guid caregiverUserId, Func<Task<T>> operation);
     Task<CaregiverProfile?> GetCaregiverProfileWithUserAsync(Guid userId);
     Task<Guid?> GetCaregiverProfileIdByUserIdAsync(Guid userId);
     Task<Guid?> GetFamilyProfileIdByUserIdAsync(Guid userId);

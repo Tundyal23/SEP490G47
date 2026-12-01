@@ -155,7 +155,7 @@ class _BlogPageState extends State<BlogPage> {
                       ),
                     ),
                     SliverToBoxAdapter(child: _buildContent()),
-                    const SliverToBoxAdapter(child: CareNestSiteFooter()),
+                    const CareNestSiteFooterSliver(),
                   ],
                 ),
               ),

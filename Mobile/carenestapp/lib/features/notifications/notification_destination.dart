@@ -33,9 +33,6 @@ String? notificationDestination(AppNotification item, AuthenticatedUser user) {
     return parts.length == 1 ? '/moderator' : null;
   }
   if (parts.first == 'manager' && user.hasRole('manager')) {
-    if (parts.length >= 3 && parts[1] == 'reports') {
-      return '/manager?section=reports&entityId=${Uri.encodeQueryComponent(id!)}';
-    }
     return parts.length == 1 ? '/manager' : null;
   }
   if (parts.first == 'admin' && user.hasRole('admin')) {

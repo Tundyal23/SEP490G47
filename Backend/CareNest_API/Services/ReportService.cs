@@ -1,6 +1,5 @@
-﻿using CareNest_API.Helpers;
+using CareNest_API.Helpers;
 using CareNest_API.DTOs.Report;
-using CareNest_API.DTOs.Manager;
 using CareNest_API.Exceptions;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
@@ -20,22 +19,19 @@ namespace CareNest_API.Services;
     private readonly INotificationService _notificationService;
     private readonly IAuditLogService _auditLogService;
     private readonly IReportMediaStorageService _reportMediaStorage;
-    private readonly IManagerAccountService _managerAccounts;
 
     public ReportService(
         IReportRepository reportRepo,
         IUserRepository userRepo,
         INotificationService notificationService,
         IAuditLogService auditLogService,
-        IReportMediaStorageService reportMediaStorage,
-        IManagerAccountService managerAccounts)
+        IReportMediaStorageService reportMediaStorage)
     {
         _reportRepo = reportRepo;
         _userRepo = userRepo;
         _notificationService = notificationService;
         _auditLogService = auditLogService;
         _reportMediaStorage = reportMediaStorage;
-        _managerAccounts = managerAccounts;
     }
 
     public async Task<Guid> ReportCareRequestAsync(Guid careRequestId, Guid reporterUserId, CreateReportRequest request)
@@ -196,7 +192,8 @@ namespace CareNest_API.Services;
 
         if (report.IsDeleted)
             return (false, 400, "Không thể xử lý một báo cáo đã bị vô hiệu hóa.");
-        if (report.Status != ReportWorkflowStatus.Pending)
+        // Reports escalated before this workflow changed remain actionable by Moderator.
+        if (report.Status is not (ReportWorkflowStatus.Pending or ReportWorkflowStatus.Escalated))
             return (false, 409, "Chỉ có thể xử lý báo cáo đang chờ Moderator.");
 
         var resolution = request.Resolution?.Trim();
@@ -318,115 +315,6 @@ namespace CareNest_API.Services;
         return (true, 200, isActive
             ? "Kích hoạt báo cáo thành công."
             : "Vô hiệu hóa báo cáo thành công.");
-    }
-
-    public async Task<(bool Success, int StatusCode, string Message)> EscalateReportAsync(
-        Guid id, Guid moderatorUserId, EscalateReportRequest request)
-    {
-        if (request == null || request.Severity is < 1 or > 2 ||
-            string.IsNullOrWhiteSpace(request.EscalationReason) ||
-            request.EscalationReason.Trim().Length is < 5 or > 1000 ||
-            request.ModeratorRecommendation?.Trim().Length > 1000)
-            return (false, 400, "Thông tin chuyển Manager không hợp lệ.");
-
-        var report = await _reportRepo.GetReportByIdAsync(id, includeDeleted: true);
-        if (report == null) return (false, 404, "Không tìm thấy báo cáo.");
-        if (report.IsDeleted || report.Status != ReportWorkflowStatus.Pending)
-            return (false, 409, "Chỉ có thể chuyển báo cáo đang chờ xử lý và còn hiệu lực.");
-
-        var old = new { report.Status, report.Severity, report.EscalatedBy, report.EscalatedAt };
-        var now = DateTime.UtcNow;
-        report.Status = ReportWorkflowStatus.Escalated;
-        report.Severity = request.Severity;
-        report.EscalatedBy = moderatorUserId;
-        report.EscalatedAt = now;
-        report.EscalationReason = request.EscalationReason.Trim();
-        report.ModeratorRecommendation = request.ModeratorRecommendation?.Trim();
-        report.UpdatedAt = now;
-        report.UpdatedBy = moderatorUserId;
-        _auditLogService.Record(moderatorUserId, ModerationAuditActions.ReportEscalated,
-            "Report", report.Id, old,
-            new { report.Status, report.Severity, report.EscalationReason, report.ModeratorRecommendation });
-        await _reportRepo.SaveChangesAsync();
-
-        var managers = await _userRepo.GetActiveUserIdsByRoleAsync("Manager");
-        await _notificationService.createNotificationForUsers(managers,
-            "Báo cáo cần Manager xem xét", report.EscalationReason,
-            NotificationTypes.ReportEscalated, report.Id, "Report", moderatorUserId);
-        return (true, 200, "Đã chuyển báo cáo cho Manager.");
-    }
-
-    public async Task<(bool Success, int StatusCode, string Message, ManagerReportDecisionResponse? Data)> DecideReportAsync(
-        Guid id, Guid managerUserId, ManagerReportDecisionRequest request)
-    {
-        var decision = request?.Decision?.Trim();
-        var note = request?.Note?.Trim();
-        if (decision is not ("Dismiss" or "Warn" or "Suspend") || string.IsNullOrWhiteSpace(note) || note.Length > 1000)
-            return (false, 400, "Quyết định không hợp lệ hoặc ghi chú phải từ 1 đến 1000 ký tự.", null);
-
-        var report = await _reportRepo.GetReportByIdAsync(id, includeDeleted: true);
-        if (report == null) return (false, 404, "Không tìm thấy báo cáo.", null);
-        if (report.IsDeleted || report.Status != ReportWorkflowStatus.Escalated)
-            return (false, 409, "Chỉ có thể quyết định báo cáo đang chờ Manager.", null);
-
-        Guid? suspendedUserId = null;
-        if (decision == "Suspend")
-        {
-            var offenderUserId = await ResolveOffenderUserIdAsync(report);
-            if (!offenderUserId.HasValue || offenderUserId.Value == report.ReporterUserId ||
-                !await _userRepo.HasRolesAsync(offenderUserId.Value, ["Family", "Caregiver"]))
-                return (false, 400, "Báo cáo này không xác định được tài khoản Family/Caregiver để tạm ngừng.", null);
-            try
-            {
-                await _managerAccounts.ChangeStatusAsync(managerUserId, offenderUserId.Value,
-                    new ManagerUpdateAccountStatusRequest { Status = (int)UserStatus.Inactive, Reason = note });
-                suspendedUserId = offenderUserId.Value;
-            }
-            catch (Exception error) when (error is ArgumentException or InvalidOperationException or KeyNotFoundException)
-            {
-                return (false, 409, error.Message, null);
-            }
-        }
-
-        var old = new { report.Status, report.ManagerDecision, report.ManagerDecisionNote };
-        var now = DateTime.UtcNow;
-        report.Status = ReportWorkflowStatus.ClosedByManager;
-        report.ManagerDecision = decision;
-        report.ManagerDecisionNote = note;
-        report.ManagerDecidedBy = managerUserId;
-        report.ManagerDecidedAt = now;
-        report.HandledBy = managerUserId;
-        report.HandledAt = now;
-        report.Resolution = note;
-        report.ActionTaken = decision switch
-        {
-            "Warn" => "Đã cảnh báo người bị báo cáo",
-            "Suspend" => "Đã tạm ngừng tài khoản người bị báo cáo",
-            _ => "Đóng báo cáo, không áp dụng biện pháp"
-        };
-        report.UpdatedAt = now;
-        report.UpdatedBy = managerUserId;
-        _auditLogService.Record(managerUserId, "Manager.Report.Decided", "Report", report.Id,
-            old, new { report.Status, report.ManagerDecision, report.ManagerDecisionNote });
-        await _reportRepo.SaveChangesAsync();
-
-        await _notificationService.createNotification(report.ReporterUserId,
-            "Kết quả xử lý báo cáo", note, NotificationTypes.ReportManagerDecision,
-            report.Id, "Report", managerUserId);
-        if (decision is "Warn" or "Suspend")
-        {
-            var offenderUserId = await ResolveOffenderUserIdAsync(report);
-            if (offenderUserId.HasValue && offenderUserId.Value != report.ReporterUserId)
-                await _notificationService.createNotification(offenderUserId.Value,
-                    "Cảnh báo từ CareNest", note, NotificationTypes.ReportManagerDecision,
-                    report.Id, "Report", managerUserId);
-        }
-
-        return (true, 200, "Đã lưu quyết định xử lý báo cáo.", new ManagerReportDecisionResponse
-        {
-            ReportId = report.Id, Status = report.Status, Decision = decision, Note = note,
-            DecidedAt = now, AccountLocked = suspendedUserId.HasValue, LockedUserId = suspendedUserId
-        });
     }
 
     private async Task<Report> createReportAsync(

@@ -27,6 +27,7 @@ import 'features/moderator/presentation/moderator_shell.dart';
 import 'features/notifications/presentation/notifications_page.dart';
 import 'features/subscription/presentation/payment_result_screen.dart';
 import 'features/subscription/presentation/subscription_screen.dart';
+import 'features/subscription/data/subscription_platform.dart';
 import 'features/jobs/presentation/caregiver_application_history_page.dart';
 import 'features/manager/presentation/manager_shell.dart';
 import 'features/home/presentation/screen/saved_posts_screen.dart';
@@ -95,6 +96,12 @@ class CareNestApp extends StatelessWidget {
       return _pageRoute(settings, _SessionEntry(initialUser: user));
     }
     if (uri.path == '/payment-result') {
+      if (isPlayConsumptionOnly) {
+        return _pageRoute(
+          settings,
+          const SessionGate(authenticatedDestination: SubscriptionScreen()),
+        );
+      }
       final id =
           uri.queryParameters['transactionId'] ??
           Uri.base.queryParameters['transactionId'];
@@ -357,10 +364,6 @@ class CareNestApp extends StatelessWidget {
           builder: (sessionUser) => sessionUser!.hasRole('manager')
               ? ManagerShell(
                   user: sessionUser,
-                  initialPageIndex: uri.queryParameters['section'] == 'reports'
-                      ? 12
-                      : 0,
-                  initialReportId: uri.queryParameters['entityId'],
                 )
               : HomePage(user: sessionUser),
         ),

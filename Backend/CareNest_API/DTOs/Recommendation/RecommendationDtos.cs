@@ -66,6 +66,8 @@ public sealed class CaregiverRecommendationListResponse
 public sealed class CareRequestRecommendationListResponse
 {
     public List<RecommendedCareRequestResponse> Items { get; init; } = [];
+    public bool CanApply { get; init; }
+    public string? ApplyBlockReason { get; init; }
     public bool UsesAiSemanticRanking { get; init; }
     public DateTime GeneratedAt { get; init; }
 }

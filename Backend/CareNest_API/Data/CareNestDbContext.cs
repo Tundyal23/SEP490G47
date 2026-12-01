@@ -588,7 +588,12 @@ public partial class CareNestDbContext : DbContext
 
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
-            entity.Property(e => e.ContractContent).HasMaxLength(4000);
+            entity.Property(e => e.ContractContent).HasColumnType("nvarchar(max)");
+            entity.Property(e => e.FamilyNameSnapshot).HasMaxLength(201);
+            entity.Property(e => e.CaregiverNameSnapshot).HasMaxLength(201);
+            entity.Property(e => e.StartDateSnapshot).HasColumnType("date");
+            entity.Property(e => e.EndDateSnapshot).HasColumnType("date");
+            entity.Property(e => e.AgreedRateSnapshot).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.PdfUrl).HasMaxLength(500);
 
             entity.HasOne(d => d.BookingRecord).WithMany(p => p.Contracts)
@@ -627,6 +632,9 @@ public partial class CareNestDbContext : DbContext
 
         modelBuilder.Entity<ContractTemplate>(entity =>
         {
+            entity.HasIndex(e => e.IsActive, "UQ_ContractTemplates_OneActive")
+                .IsUnique()
+                .HasFilter("([IsActive]=(1) AND [IsDeleted]=(0))");
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
             entity.Property(e => e.IsActive).HasDefaultValue(true);

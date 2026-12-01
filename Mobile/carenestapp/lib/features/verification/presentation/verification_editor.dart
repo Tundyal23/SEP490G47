@@ -42,6 +42,11 @@ class _VerificationEditorState extends State<VerificationEditor> {
   final files = <int, ApiFile>{};
   int type = 1;
   String? certificateId;
+  bool createNewCertificate = true;
+  final certificateName = TextEditingController();
+  final certificateOrganization = TextEditingController();
+  DateTime? certificateIssueDate;
+  DateTime? certificateExpiryDate;
   DateTime? issueDate;
   bool busy = false;
   String? message;
@@ -51,7 +56,11 @@ class _VerificationEditorState extends State<VerificationEditor> {
     return requiredTypes.every(
           (t) => files.containsKey(t) || active.contains(t),
         ) &&
-        (type != 2 || certificateId != null) &&
+        (type != 2 ||
+            request != null ||
+            (createNewCertificate
+                ? certificateName.text.trim().isNotEmpty
+                : certificateId != null)) &&
         (!files.containsKey(5) || issueDate != null);
   }
 
@@ -62,6 +71,13 @@ class _VerificationEditorState extends State<VerificationEditor> {
   void initState() {
     super.initState();
     loading = load();
+  }
+
+  @override
+  void dispose() {
+    certificateName.dispose();
+    certificateOrganization.dispose();
+    super.dispose();
   }
 
   Future<void> load() async {
@@ -124,7 +140,24 @@ class _VerificationEditorState extends State<VerificationEditor> {
     if (requiredTypes.any(
           (t) => !files.containsKey(t) && !active.contains(t),
         ) ||
-        (type == 2 && certificateId == null) ||
+        (type == 2 &&
+            request == null &&
+            (createNewCertificate
+                ? certificateName.text.trim().isEmpty ||
+                      certificateName.text.trim().length > 200 ||
+                      certificateOrganization.text.trim().length > 200 ||
+                      (certificateIssueDate != null &&
+                          certificateIssueDate!.isAfter(DateTime.now())) ||
+                      (certificateExpiryDate != null &&
+                          certificateExpiryDate!.isBefore(
+                            DateUtils.dateOnly(DateTime.now()),
+                          )) ||
+                      (certificateIssueDate != null &&
+                          certificateExpiryDate != null &&
+                          certificateExpiryDate!.isBefore(
+                            certificateIssueDate!,
+                          ))
+                : certificateId == null)) ||
         (files.containsKey(5) && issueDate == null)) {
       setState(
         () => message =
@@ -145,7 +178,22 @@ class _VerificationEditorState extends State<VerificationEditor> {
           'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.',
         );
       }
-      request ??= await widget.service.draft(type, certificateId);
+      request ??= await widget.service.draft(
+        type,
+        type == 2 && !createNewCertificate ? certificateId : null,
+        name: type == 2 && createNewCertificate
+            ? certificateName.text.trim()
+            : null,
+        issuingOrganization: type == 2 && createNewCertificate
+            ? certificateOrganization.text.trim()
+            : null,
+        issueDate: type == 2 && createNewCertificate
+            ? certificateIssueDate
+            : null,
+        expiryDate: type == 2 && createNewCertificate
+            ? certificateExpiryDate
+            : null,
+      );
       final id = request!['id'] as String;
       for (final entry in files.entries.toList()) {
         await widget.service.upload(
@@ -614,41 +662,152 @@ class _VerificationEditorState extends State<VerificationEditor> {
 
   Widget _certificateSection() {
     final certificates = (profile['certificates'] as List? ?? [])
-        .cast<Map<String, dynamic>>();
+        .cast<Map<String, dynamic>>()
+        .where((certificate) => certificate['verificationStatus'] != 1)
+        .toList();
     return VerificationFormSection(
       title: 'Thông tin chứng chỉ',
       icon: Icons.workspace_premium_outlined,
       child: request != null
           ? Text('Chứng chỉ: ${request!['certificateName'] ?? '—'}')
-          : certificates.isEmpty
-          ? const Text(
-              'Chưa có chứng chỉ. Hãy bổ sung chứng chỉ trong hồ sơ cá nhân trước khi gửi xác minh.',
-              style: TextStyle(fontSize: 13, color: CareNestColors.muted),
-            )
-          : DropdownButtonFormField<String>(
-              initialValue: certificateId,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Chứng chỉ trong hồ sơ *',
-                fillColor: Colors.white,
-              ),
-              items: certificates
-                  .map(
-                    (c) => DropdownMenuItem(
-                      value: c['id'] as String,
-                      child: Text(
-                        c['name'] as String,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Tạo chứng chỉ mới'),
+                      selected: createNewCertificate,
+                      onSelected: busy
+                          ? null
+                          : (_) => setState(() => createNewCertificate = true),
                     ),
-                  )
-                  .toList(),
-              onChanged: busy
-                  ? null
-                  : (value) => setState(() => certificateId = value),
+                    if (certificates.isNotEmpty)
+                      ChoiceChip(
+                        label: const Text('Chứng chỉ đã khai trong hồ sơ'),
+                        selected: !createNewCertificate,
+                        onSelected: busy
+                            ? null
+                            : (_) =>
+                                  setState(() => createNewCertificate = false),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (createNewCertificate) ...[
+                  TextField(
+                    key: const ValueKey('certificate-name'),
+                    controller: certificateName,
+                    enabled: !busy,
+                    maxLength: 200,
+                    decoration: const InputDecoration(
+                      labelText: 'Tên chứng chỉ/bằng cấp *',
+                      fillColor: Colors.white,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const ValueKey('certificate-organization'),
+                    controller: certificateOrganization,
+                    enabled: !busy,
+                    maxLength: 200,
+                    decoration: const InputDecoration(
+                      labelText: 'Đơn vị cấp (nếu có)',
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () => _pickCertificateDate(true),
+                        icon: const Icon(Icons.event_outlined),
+                        label: Text(
+                          certificateIssueDate == null
+                              ? 'Chọn ngày cấp'
+                              : 'Ngày cấp: ${_certificateDateLabel(certificateIssueDate!)}',
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () => _pickCertificateDate(false),
+                        icon: const Icon(Icons.event_outlined),
+                        label: Text(
+                          certificateExpiryDate == null
+                              ? 'Chọn ngày hết hạn (nếu có)'
+                              : 'Hết hạn: ${_certificateDateLabel(certificateExpiryDate!)}',
+                        ),
+                      ),
+                      if (certificateExpiryDate != null)
+                        TextButton(
+                          onPressed: busy
+                              ? null
+                              : () => setState(
+                                  () => certificateExpiryDate = null,
+                                ),
+                          child: const Text('Bỏ ngày hết hạn'),
+                        ),
+                    ],
+                  ),
+                ] else
+                  DropdownButtonFormField<String>(
+                    key: const ValueKey('existing-certificate'),
+                    initialValue: certificateId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Chứng chỉ trong hồ sơ *',
+                      fillColor: Colors.white,
+                    ),
+                    items: certificates
+                        .map(
+                          (c) => DropdownMenuItem(
+                            value: c['id'] as String,
+                            child: Text(
+                              c['name'] as String,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: busy
+                        ? null
+                        : (value) => setState(() => certificateId = value),
+                  ),
+              ],
             ),
     );
   }
+
+  Future<void> _pickCertificateDate(bool isIssueDate) async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: isIssueDate
+          ? certificateIssueDate ?? today
+          : certificateExpiryDate ?? today,
+      firstDate: DateTime(1900),
+      lastDate: isIssueDate ? today : DateTime(today.year + 50),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      if (isIssueDate) {
+        certificateIssueDate = picked;
+      } else {
+        certificateExpiryDate = picked;
+      }
+    });
+  }
+
+  String _certificateDateLabel(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 
   Widget _uploadSection() => VerificationFormSection(
     title: 'Tải lên ${verificationTypes[type]!.toLowerCase()}',

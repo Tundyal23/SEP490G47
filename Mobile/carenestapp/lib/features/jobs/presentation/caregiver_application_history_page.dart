@@ -310,7 +310,7 @@ class _CaregiverApplicationHistoryPageState
                       ),
                     ),
                   ),
-                  const SliverToBoxAdapter(child: CareNestSiteFooter()),
+                  const CareNestSiteFooterSliver(),
                 ],
               ),
             ),
