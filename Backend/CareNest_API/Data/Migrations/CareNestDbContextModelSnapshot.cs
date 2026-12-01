@@ -17,7 +17,7 @@ namespace CareNest_API.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.23")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -1230,16 +1230,22 @@ namespace CareNest_API.Data.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("(newid())");
 
+                    b.Property<decimal?>("AgreedRateSnapshot")
+                        .HasColumnType("decimal(18, 2)");
+
                     b.Property<Guid>("BookingRecordId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CaregiverNameSnapshot")
+                        .HasMaxLength(201)
+                        .HasColumnType("nvarchar(201)");
 
                     b.Property<DateTime?>("CaregiverSignedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("ContractContent")
                         .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid?>("ContractTemplateId")
                         .HasColumnType("uniqueidentifier");
@@ -1252,6 +1258,13 @@ namespace CareNest_API.Data.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateOnly?>("EndDateSnapshot")
+                        .HasColumnType("date");
+
+                    b.Property<string>("FamilyNameSnapshot")
+                        .HasMaxLength(201)
+                        .HasColumnType("nvarchar(201)");
+
                     b.Property<DateTime?>("FamilySignedAt")
                         .HasColumnType("datetime2");
 
@@ -1262,6 +1275,9 @@ namespace CareNest_API.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int?>("RateTypeSnapshot")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("SignedAt")
                         .HasColumnType("datetime2");
 
@@ -1270,6 +1286,9 @@ namespace CareNest_API.Data.Migrations
 
                     b.Property<bool>("SignedByFamily")
                         .HasColumnType("bit");
+
+                    b.Property<DateOnly?>("StartDateSnapshot")
+                        .HasColumnType("date");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -1385,6 +1404,10 @@ namespace CareNest_API.Data.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "UQ_ContractTemplates_OneActive")
+                        .IsUnique()
+                        .HasFilter("([IsActive]=(1) AND [IsDeleted]=(0))");
 
                     b.ToTable("ContractTemplates");
                 });
@@ -2720,10 +2743,10 @@ namespace CareNest_API.Data.Migrations
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
-                        .IsFixedLength()
                         .HasMaxLength(64)
                         .IsUnicode(false)
-                        .HasColumnType("char(64)");
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");

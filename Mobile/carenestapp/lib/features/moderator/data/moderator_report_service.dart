@@ -83,18 +83,4 @@ class ModeratorReportService {
         body: {'isActive': isActive},
       );
 
-  Future<void> escalate({
-    required String id,
-    required int severity,
-    required String reason,
-    String? recommendation,
-  }) => ApiClient.shared.request(
-    'PATCH',
-    '/reports/moderator-escalate-report/$id',
-    body: {
-      'severity': severity,
-      'escalationReason': reason.trim(),
-      'moderatorRecommendation': recommendation?.trim(),
-    },
-  );
 }

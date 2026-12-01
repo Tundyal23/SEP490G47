@@ -198,7 +198,9 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
   Future<void> _apply(CareRequestItem item) async {
     if (!item.canApply) {
       _showMessage(
-        item.applicationStatusLabel ?? 'Bạn đã ứng tuyển bài đăng này.',
+        item.applyBlockReason ??
+            item.applicationStatusLabel ??
+            'Bạn đã ứng tuyển bài đăng này.',
       );
       return;
     }
@@ -354,6 +356,11 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
       onApply: () {
         Navigator.pop(context);
         _apply(detail);
+      },
+      onVerify: () async {
+        Navigator.pop(context);
+        await Navigator.of(context).pushNamed('/verifications');
+        if (mounted) _loadSavedPosts();
       },
       onFavorite: () {
         Navigator.pop(context);

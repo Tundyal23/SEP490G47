@@ -66,10 +66,17 @@ class RecommendedItem {
 }
 
 class RecommendationResult {
-  const RecommendationResult({required this.items, required this.usesAi});
+  const RecommendationResult({
+    required this.items,
+    required this.usesAi,
+    this.canApply = true,
+    this.applyBlockReason,
+  });
 
   final List<RecommendedItem> items;
   final bool usesAi;
+  final bool canApply;
+  final String? applyBlockReason;
 
   factory RecommendationResult.fromJson(dynamic data, {required bool family}) {
     final json = Map<String, dynamic>.from(data as Map);
@@ -81,6 +88,8 @@ class RecommendationResult {
           .where((item) => item.id.isNotEmpty)
           .toList(),
       usesAi: json['usesAiSemanticRanking'] == true,
+      canApply: family || json['canApply'] == true,
+      applyBlockReason: json['applyBlockReason']?.toString(),
     );
   }
 }

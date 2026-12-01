@@ -12,6 +12,8 @@ public interface IBookingRepository
     Task<ElderProfile?> GetElderProfileForFamilyAsync(Guid elderProfileId, Guid familyProfileId);
     Task<bool> HasActiveBookingForCareRequestAsync(Guid careRequestId);
     Task<bool> HasActiveBookingForPairAsync(Guid familyProfileId, Guid caregiverProfileId);
+    Task<BookingRecord?> GetActiveBookingForCareRequestAsync(Guid careRequestId);
+    Task<BookingRecord?> GetActiveBookingForPairAsync(Guid familyProfileId, Guid caregiverProfileId);
     Task<ContractTemplate?> GetDefaultActiveContractTemplateAsync();
     Task<BookingRecord?> GetBookingForFamilyAsync(Guid bookingId, Guid familyUserId);
     Task<BookingRecord?> GetBookingForCaregiverAsync(Guid bookingId, Guid caregiverUserId);

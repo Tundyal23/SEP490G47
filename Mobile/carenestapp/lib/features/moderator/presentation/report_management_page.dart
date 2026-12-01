@@ -196,7 +196,7 @@ class _ReportFilters extends StatelessWidget {
             DropdownMenuItem(value: null, child: Text('Tất cả trạng thái')),
             DropdownMenuItem(value: 0, child: Text('Chờ xử lý')),
             DropdownMenuItem(value: 1, child: Text('Đã xử lý')),
-            DropdownMenuItem(value: 2, child: Text('Chờ Manager')),
+            DropdownMenuItem(value: 2, child: Text('Chờ Moderator (báo cáo cũ)')),
             DropdownMenuItem(value: 3, child: Text('Đã đóng bởi Manager')),
           ],
           onChanged: onStatusChanged,
@@ -958,83 +958,6 @@ class _ReportDetailPageState extends State<_ReportDetailPage> {
     }
   }
 
-  Future<void> _escalate() async {
-    final detail = _detail;
-    if (detail == null) return;
-    final reason = TextEditingController();
-    final recommendation = TextEditingController();
-    var severity = 1;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Chuyển báo cáo cho Manager'),
-          content: SizedBox(
-            width: 460,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<int>(
-                  initialValue: severity,
-                  decoration: const InputDecoration(labelText: 'Mức độ'),
-                  items: const [
-                    DropdownMenuItem(value: 1, child: Text('Cao')),
-                    DropdownMenuItem(value: 2, child: Text('Nghiêm trọng')),
-                  ],
-                  onChanged: (value) =>
-                      setDialogState(() => severity = value ?? 1),
-                ),
-                TextField(
-                  controller: reason,
-                  maxLength: 1000,
-                  decoration: const InputDecoration(
-                    labelText: 'Lý do chuyển Manager *',
-                  ),
-                ),
-                TextField(
-                  controller: recommendation,
-                  maxLength: 1000,
-                  decoration: const InputDecoration(labelText: 'Đề xuất xử lý'),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Hủy'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Chuyển Manager'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (confirmed != true) {
-      reason.dispose();
-      recommendation.dispose();
-      return;
-    }
-    try {
-      await widget.service.escalate(
-        id: detail.id,
-        severity: severity,
-        reason: reason.text,
-        recommendation: recommendation.text,
-      );
-      await widget.onChanged();
-      await _load();
-      if (mounted) _message('Đã chuyển báo cáo cho Manager.');
-    } on ApiException catch (error) {
-      if (mounted) _message(error.message, error: true);
-    } finally {
-      reason.dispose();
-      recommendation.dispose();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_loading && _detail == null) {
@@ -1048,7 +971,7 @@ class _ReportDetailPageState extends State<_ReportDetailPage> {
     }
     final detail = _detail;
     if (detail == null) return const SizedBox.shrink();
-    final canResolve = !detail.isDeleted && detail.status == 0;
+    final canResolve = !detail.isDeleted && (detail.status == 0 || detail.status == 2);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1077,17 +1000,6 @@ class _ReportDetailPageState extends State<_ReportDetailPage> {
                   openingCareRequest: _openingCareRequest,
                   onViewCareRequest: _openReportedCareRequest,
                 ),
-                if (canResolve) ...[
-                  const SizedBox(height: 16),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      onPressed: _escalate,
-                      icon: const Icon(Icons.priority_high_rounded),
-                      label: const Text('Chuyển Manager xử lý'),
-                    ),
-                  ),
-                ],
                 if (detail.status == 1 || detail.status == 3) ...[
                   const SizedBox(height: 16),
                   _ResolutionPanel(detail: detail),
@@ -1912,7 +1824,7 @@ Color _severityColor(int severity) => switch (severity) {
 
 String _reportStatusLabel(int status) => switch (status) {
   1 => 'Đã xử lý',
-  2 => 'Chờ Manager',
+  2 => 'Chờ Moderator',
   3 => 'Đã đóng',
   _ => 'Chờ xử lý',
 };

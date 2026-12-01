@@ -19,7 +19,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(tester.takeException(), isNull);
 
-    for (final label in ['Quản lý tài khoản', 'Bảng điều hành', 'Báo cáo vi phạm', 'Bảng điều hành']) {
+    expect(find.text('Báo cáo vi phạm'), findsNothing);
+    for (final label in ['Quản lý tài khoản', 'Bảng điều hành']) {
       await tester.tap(find.text(label).first);
       await tester.pump();
       expect(tester.takeException(), isNull, reason: 'Chuyển sang $label');

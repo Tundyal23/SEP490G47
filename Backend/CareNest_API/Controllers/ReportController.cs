@@ -143,17 +143,6 @@ public class ReportController : ControllerBase
         return Ok(new { success = true, message = result.Message });
     }
 
-    [Authorize(Roles = "Moderator")]
-    [HttpPatch("moderator-escalate-report/{id:guid}")]
-    public async Task<IActionResult> ModeratorEscalateReport(Guid id, [FromBody] EscalateReportRequest request)
-    {
-        var moderatorId = getCurrentUserId();
-        if (!moderatorId.HasValue)
-            return Unauthorized(new { success = false, message = "Không xác định được điều hành viên." });
-        var result = await _reportService.EscalateReportAsync(id, moderatorId.Value, request);
-        return StatusCode(result.StatusCode, new { success = result.Success, message = result.Message });
-    }
-
     // PATCH /api/Moderator/reports/{id}/status
     [Authorize(Roles = "Moderator")]
     [HttpPatch("moderator-toggle-report-status/{id:guid}")]

@@ -19,6 +19,7 @@ public interface IAdminMasterDataRepository
     Task<bool> IsContractTemplateNameVersionInUseAsync(string name, string version, Guid? excludedTemplateId = null);
     Task<(int BookingRecordCount, int ContractCount)> GetContractTemplateUsageAsync(Guid templateId);
     void AddContractTemplate(ContractTemplate template);
+    Task ActivateContractTemplateAsync(ContractTemplate template);
 
     Task SaveChangesAsync();
 }

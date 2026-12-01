@@ -58,6 +58,7 @@ class _JobsPageState extends State<JobsPage> {
   bool _mapAreaFilter = false;
   bool _mapReady = false;
   CareRequestItem? _editingItem;
+  bool _creatingRequest = false;
   CareRequestPrefill? _editPrefill;
   List<LocationProvince> _editLocations = const [];
   String? _editError;
@@ -387,6 +388,14 @@ class _JobsPageState extends State<JobsPage> {
   }
 
   Future<void> _apply(CareRequestItem item) async {
+    if (!item.canApply) {
+      _notify(
+        item.applyBlockReason ??
+            item.applicationStatusLabel ??
+            'Không thể ứng tuyển công việc này.',
+      );
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -509,6 +518,11 @@ class _JobsPageState extends State<JobsPage> {
         Navigator.pop(context);
         _apply(detail);
       },
+      onVerify: () async {
+        Navigator.pop(context);
+        await Navigator.of(context).pushNamed('/verifications');
+        if (mounted) _load();
+      },
       onFavorite: () {
         Navigator.pop(context);
         _toggleFavorite(detail);
@@ -547,31 +561,31 @@ class _JobsPageState extends State<JobsPage> {
   }
 
   Future<void> _openCreateRequest() async {
+    setState(() {
+      _creatingRequest = true;
+      _editingItem = null;
+      _editPrefill = null;
+      _editLocations = const [];
+      _editError = null;
+    });
     try {
       final results = await Future.wait<dynamic>([
         _service.prefill(),
         _service.locationTree(),
       ]);
-      final prefill = results[0] as CareRequestPrefill;
-      final locations = results[1] as List<LocationProvince>;
       if (!mounted) return;
-      final created = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => _CreateRequestDialog(
-          prefill: prefill,
-          locations: locations,
-          service: _service,
-        ),
-      );
-      if (created == true) _load();
+      setState(() {
+        _editPrefill = results[0] as CareRequestPrefill;
+        _editLocations = results[1] as List<LocationProvince>;
+      });
     } on CareRequestApiException catch (error) {
-      if (mounted) _notify(error.message, error: true);
+      if (mounted) setState(() => _editError = error.message);
     }
   }
 
   Future<void> _openEditRequest(CareRequestItem item) async {
     setState(() {
+      _creatingRequest = false;
       _editingItem = item;
       _editPrefill = null;
       _editLocations = const [];
@@ -625,6 +639,7 @@ class _JobsPageState extends State<JobsPage> {
                 arguments: widget.user,
               ),
               onJobs: () => setState(() {
+                _creatingRequest = false;
                 _editingItem = null;
                 _editPrefill = null;
                 _editError = null;
@@ -641,8 +656,8 @@ class _JobsPageState extends State<JobsPage> {
                       .pushReplacementNamed('/faq', arguments: widget.user),
             ),
             Expanded(
-              child: _editingItem != null
-                  ? _buildEditPage(_editingItem!)
+              child: _creatingRequest || _editingItem != null
+                  ? _buildEditPage(_editingItem)
                   : _isFamily && !_isCaregiver && _viewMode == 'history'
                   ? _buildHistoryPage()
                   : _isFamily && !_isCaregiver
@@ -863,13 +878,16 @@ class _JobsPageState extends State<JobsPage> {
     );
   }
 
-  Widget _buildEditPage(CareRequestItem item) {
+  Widget _buildEditPage(CareRequestItem? item) {
+    final creating = item == null;
     return Container(
       color: const Color(0xFFFFFBF7),
       child: _editError != null
           ? _ErrorState(
               message: _editError!,
-              onRetry: () => _openEditRequest(item),
+              onRetry: creating
+                  ? _openCreateRequest
+                  : () => _openEditRequest(item),
             )
           : _editPrefill == null
           ? const Center(child: CircularProgressIndicator())
@@ -905,13 +923,15 @@ class _JobsPageState extends State<JobsPage> {
                               ),
                               child: Row(
                                 children: [
-                                  const Expanded(
+                                  Expanded(
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'CẬP NHẬT BÀI ĐĂNG',
+                                          creating
+                                              ? 'TẠO BÀI ĐĂNG'
+                                              : 'CẬP NHẬT BÀI ĐĂNG',
                                           style: TextStyle(
                                             color: CareNestColors.peach,
                                             fontSize: 11,
@@ -921,7 +941,9 @@ class _JobsPageState extends State<JobsPage> {
                                         ),
                                         SizedBox(height: 8),
                                         Text(
-                                          'Chỉnh sửa bài đăng',
+                                          creating
+                                              ? 'Đăng tin tìm người chăm sóc'
+                                              : 'Chỉnh sửa bài đăng',
                                           style: TextStyle(
                                             color: CareNestColors.ink,
                                             fontSize: 27,
@@ -930,7 +952,9 @@ class _JobsPageState extends State<JobsPage> {
                                         ),
                                         SizedBox(height: 5),
                                         Text(
-                                          'Khi lưu thay đổi, bài đăng sẽ quay về trạng thái chờ kiểm duyệt lại.',
+                                          creating
+                                              ? 'Điền thông tin nhu cầu chăm sóc để gửi bài đăng chờ kiểm duyệt.'
+                                              : 'Khi lưu thay đổi, bài đăng sẽ quay về trạng thái chờ kiểm duyệt lại.',
                                           style: TextStyle(
                                             color: CareNestColors.muted,
                                           ),
@@ -941,40 +965,51 @@ class _JobsPageState extends State<JobsPage> {
                                   const SizedBox(width: 16),
                                   OutlinedButton(
                                     onPressed: () => setState(() {
+                                      _creatingRequest = false;
                                       _editingItem = null;
                                       _editPrefill = null;
                                     }),
-                                    child: const Text('Quay lại lịch sử'),
+                                    child: Text(
+                                      creating
+                                          ? 'Quay lại tìm bài'
+                                          : 'Quay lại lịch sử',
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.fromLTRB(26, 18, 26, 0),
-                              color: Colors.white,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
+                            if (!creating)
+                              Container(
+                                padding: const EdgeInsets.fromLTRB(
+                                  26,
+                                  18,
+                                  26,
+                                  0,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: CareNestColors.cream,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: CareNestColors.peach.withValues(
-                                      alpha: .7,
+                                color: Colors.white,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: CareNestColors.cream,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: CareNestColors.peach.withValues(
+                                        alpha: .7,
+                                      ),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Nếu bạn chỉnh sửa bài đăng đang công khai và lưu lại, bài đăng sẽ quay về trạng thái chờ kiểm duyệt.',
+                                    style: TextStyle(
+                                      color: CareNestColors.ink,
+                                      fontSize: 13,
                                     ),
                                   ),
                                 ),
-                                child: const Text(
-                                  'Nếu bạn chỉnh sửa bài đăng đang công khai và lưu lại, bài đăng sẽ quay về trạng thái chờ kiểm duyệt.',
-                                  style: TextStyle(
-                                    color: CareNestColors.ink,
-                                    fontSize: 13,
-                                  ),
-                                ),
                               ),
-                            ),
                             _CreateRequestDialog(
                               prefill: _editPrefill!,
                               locations: _editLocations,
@@ -982,11 +1017,13 @@ class _JobsPageState extends State<JobsPage> {
                               initialItem: item,
                               embedded: true,
                               onCancel: () => setState(() {
+                                _creatingRequest = false;
                                 _editingItem = null;
                                 _editPrefill = null;
                               }),
                               onSaved: () async {
                                 setState(() {
+                                  _creatingRequest = false;
                                   _editingItem = null;
                                   _editPrefill = null;
                                   _viewMode = 'history';
@@ -1014,72 +1051,88 @@ class _JobsPageState extends State<JobsPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final desktop = constraints.maxWidth >= 900;
+        final toolbar = _NannyStyleToolbar(
+          isFamily: isFamily,
+          searchController: _searchController,
+          resultCount: _visibleItems.length,
+          viewMode: _viewMode,
+          onViewModeChanged: (value) {
+            if (value == 'applied' && _isCaregiver) {
+              Navigator.of(context)
+                  .pushNamed('/applications', arguments: widget.user);
+              return;
+            }
+            setState(() {
+              _viewMode = value == 'saved' && _viewMode == 'saved'
+                  ? 'all'
+                  : value;
+              _mapAreaFilter = false;
+              final visible = _modeItems;
+              _selectedId = visible.any((item) => item.id == _selectedId)
+                  ? _selectedId
+                  : visible.isEmpty
+                  ? null
+                  : visible.first.id;
+            });
+            _fitMapSoon();
+          },
+          onSearch: _load,
+          onCreate: _openCreateRequest,
+          onHistory: () {
+            setState(() {
+              _viewMode = _viewMode == 'history' ? 'all' : 'history';
+              _mapAreaFilter = false;
+              final visible = _modeItems;
+              if (!visible.any((item) => item.id == _selectedId)) {
+                _selectedId = visible.isEmpty ? null : visible.first.id;
+              }
+            });
+            _fitMapSoon();
+          },
+          onSubscription: _openSubscriptions,
+          onSmartSuggestion: _openSmartJobSuggestions,
+        );
+        final mobileViewSwitch = Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(
+                value: false,
+                icon: Icon(Icons.view_list_rounded),
+                label: Text('Danh sách'),
+              ),
+              ButtonSegment(
+                value: true,
+                icon: Icon(Icons.map_rounded),
+                label: Text('Bản đồ'),
+              ),
+            ],
+            selected: {_mapOnlyOnMobile},
+            onSelectionChanged: (value) => setState(() {
+              _mapOnlyOnMobile = value.first;
+              if (!_mapOnlyOnMobile) _mapReady = false;
+            }),
+          ),
+        );
+        if (!desktop) {
+          return NestedScrollView(
+            headerSliverBuilder: (context, _) => [
+              SliverToBoxAdapter(
+                child: Column(children: [toolbar, mobileViewSwitch]),
+              ),
+            ],
+            body: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                ? _ErrorState(message: _error!, onRetry: _load)
+                : _mapOnlyOnMobile
+                ? _buildMap()
+                : _buildList(showFooter: true),
+          );
+        }
         return Column(
           children: [
-            _NannyStyleToolbar(
-              isFamily: isFamily,
-              searchController: _searchController,
-              resultCount: _visibleItems.length,
-              viewMode: _viewMode,
-              onViewModeChanged: (value) {
-                if (value == 'applied' && _isCaregiver) {
-                  Navigator.of(context)
-                      .pushNamed('/applications', arguments: widget.user);
-                  return;
-                }
-                setState(() {
-                  _viewMode = value == 'saved' && _viewMode == 'saved'
-                      ? 'all'
-                      : value;
-                  _mapAreaFilter = false;
-                  final visible = _modeItems;
-                  _selectedId = visible.any((item) => item.id == _selectedId)
-                      ? _selectedId
-                      : visible.isEmpty
-                      ? null
-                      : visible.first.id;
-                });
-                _fitMapSoon();
-              },
-              onSearch: _load,
-              onCreate: _openCreateRequest,
-              onHistory: () {
-                setState(() {
-                  _viewMode = _viewMode == 'history' ? 'all' : 'history';
-                  _mapAreaFilter = false;
-                  final visible = _modeItems;
-                  if (!visible.any((item) => item.id == _selectedId)) {
-                    _selectedId = visible.isEmpty ? null : visible.first.id;
-                  }
-                });
-                _fitMapSoon();
-              },
-              onSubscription: _openSubscriptions,
-              onSmartSuggestion: _openSmartJobSuggestions,
-            ),
-            if (!desktop)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                child: SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(
-                      value: false,
-                      icon: Icon(Icons.view_list_rounded),
-                      label: Text('Danh sách'),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      icon: Icon(Icons.map_rounded),
-                      label: Text('Bản đồ'),
-                    ),
-                  ],
-                  selected: {_mapOnlyOnMobile},
-                  onSelectionChanged: (value) => setState(() {
-                    _mapOnlyOnMobile = value.first;
-                    if (!_mapOnlyOnMobile) _mapReady = false;
-                  }),
-                ),
-              ),
+            toolbar,
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
@@ -1108,25 +1161,35 @@ class _JobsPageState extends State<JobsPage> {
     );
   }
 
-  Widget _buildList() {
+  Widget _buildList({bool showFooter = false}) {
     final items = _visibleItems;
     if (items.isEmpty) {
       return LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: _EmptyState(
-              icon: Icons.travel_explore_rounded,
-              title: 'Chưa tìm thấy công việc phù hợp',
-              message: _mapAreaFilter
-                  ? 'Di chuyển bản đồ hoặc bỏ giới hạn khu vực để xem thêm.'
-                  : 'Hãy thử thay đổi từ khóa hoặc bộ lọc.',
-              actionLabel: _mapAreaFilter ? 'Xem tất cả kết quả' : 'Xóa bộ lọc',
-              onAction: _mapAreaFilter
-                  ? () => setState(() => _mapAreaFilter = false)
-                  : _clearFilters,
-            ),
+          child: Column(
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: _EmptyState(
+                  icon: Icons.travel_explore_rounded,
+                  title: 'Chưa tìm thấy công việc phù hợp',
+                  message: _mapAreaFilter
+                      ? 'Di chuyển bản đồ hoặc bỏ giới hạn khu vực để xem thêm.'
+                      : 'Hãy thử thay đổi từ khóa hoặc bộ lọc.',
+                  actionLabel: _mapAreaFilter
+                      ? 'Xem tất cả kết quả'
+                      : 'Xóa bộ lọc',
+                  onAction: _mapAreaFilter
+                      ? () => setState(() => _mapAreaFilter = false)
+                      : _clearFilters,
+                ),
+              ),
+              if (showFooter) ...[
+                const SizedBox(height: 48),
+                const CareNestSiteFooter(),
+              ],
+            ],
           ),
         ),
       );
@@ -1144,9 +1207,16 @@ class _JobsPageState extends State<JobsPage> {
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
-          itemCount: items.length + (_hasMoreJobs ? 1 : 0),
+          itemCount:
+              items.length + (_hasMoreJobs ? 1 : 0) + (showFooter ? 1 : 0),
           separatorBuilder: (_, _) => const SizedBox(height: 14),
           itemBuilder: (context, index) {
+            if (showFooter && index == items.length + (_hasMoreJobs ? 1 : 0)) {
+              return const Padding(
+                padding: EdgeInsets.only(top: 34),
+                child: CareNestSiteFooter(),
+              );
+            }
             if (index == items.length) {
               return Center(
                 child: OutlinedButton.icon(
@@ -1625,10 +1695,17 @@ class _NannyStyleToolbar extends StatelessWidget {
           final compact = constraints.maxWidth < 980;
           final controls = <Widget>[
             if (!isFamily)
-              _ToolbarTabs(
-                viewMode: viewMode,
-                onAll: () => onViewModeChanged('all'),
-                onSmart: onSmartSuggestion,
+              SizedBox(
+                width: compact ? constraints.maxWidth : null,
+                child: FittedBox(
+                  alignment: Alignment.centerLeft,
+                  fit: BoxFit.scaleDown,
+                  child: _ToolbarTabs(
+                    viewMode: viewMode,
+                    onAll: () => onViewModeChanged('all'),
+                    onSmart: onSmartSuggestion,
+                  ),
+                ),
               ),
             ConstrainedBox(
               constraints: BoxConstraints(
@@ -2209,6 +2286,7 @@ class CareRequestDetailSheet extends StatelessWidget {
     required this.isCaregiver,
     required this.centered,
     this.onApply,
+    this.onVerify,
     this.onFavorite,
     this.onReport,
     required this.onViewPoster,
@@ -2218,6 +2296,7 @@ class CareRequestDetailSheet extends StatelessWidget {
   final bool isCaregiver;
   final bool centered;
   final VoidCallback? onApply;
+  final VoidCallback? onVerify;
   final VoidCallback? onFavorite;
   final VoidCallback? onReport;
   final VoidCallback onViewPoster;
@@ -2502,6 +2581,17 @@ class CareRequestDetailSheet extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 10),
+                  if (item.applyBlockReason != null) ...[
+                    Text(
+                      item.applyBlockReason!,
+                      style: const TextStyle(color: CareNestColors.danger),
+                    ),
+                    TextButton.icon(
+                      onPressed: onVerify,
+                      icon: const Icon(Icons.verified_user_outlined),
+                      label: const Text('Hoàn tất xác minh'),
+                    ),
+                  ],
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final viewPoster = OutlinedButton.icon(
@@ -4260,15 +4350,6 @@ class _FamilyApplicationDetailDialog extends StatelessWidget {
                           SizedBox(
                             width: width,
                             child: _ApplicationValueCard(
-                              label: 'SỐ ĐIỆN THOẠI',
-                              value: _applicationValue(
-                                caregiver['phoneNumber'],
-                              ),
-                            ),
-                          ),
-                          SizedBox(
-                            width: width,
-                            child: _ApplicationValueCard(
                               label: 'KINH NGHIỆM',
                               value:
                                   '${caregiver['yearsOfExperience'] ?? 0} năm',
@@ -4467,11 +4548,6 @@ String _applicationDateTime(dynamic value) {
       '${parsed.minute.toString().padLeft(2, '0')} '
       '${parsed.day.toString().padLeft(2, '0')}/'
       '${parsed.month.toString().padLeft(2, '0')}/${parsed.year}';
-}
-
-String _applicationValue(dynamic value) {
-  final text = value?.toString().trim() ?? '';
-  return text.isEmpty ? 'Chưa cập nhật' : text;
 }
 
 String _applicationExpectedRate(Map<String, dynamic> caregiver) {
@@ -4806,12 +4882,391 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
+    final form = Form(
+      key: _formKey,
+      child: ListView(
+        shrinkWrap: widget.embedded,
+        physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
+        padding: const EdgeInsets.all(24),
+        children: [
+          _FormSection(
+            title: 'Thông tin cơ bản',
+            children: [
+              TextFormField(
+                controller: _title,
+                decoration: const InputDecoration(
+                  labelText: 'Tiêu đề tin *',
+                  hintText: 'Ví dụ: Cần người chăm sóc ban ngày tại Quận 7',
+                ),
+                validator: (value) => (value?.trim().length ?? 0) < 5
+                    ? 'Tiêu đề cần ít nhất 5 ký tự.'
+                    : null,
+              ),
+              TextFormField(
+                controller: _description,
+                minLines: 4,
+                maxLines: 7,
+                decoration: const InputDecoration(
+                  labelText: 'Mô tả nhu cầu *',
+                  alignLabelWithHint: true,
+                ),
+                validator: (value) => (value?.trim().length ?? 0) < 10
+                    ? 'Mô tả cần ít nhất 10 ký tự.'
+                    : null,
+              ),
+              DropdownButtonFormField<int>(
+                initialValue: _careType,
+                decoration: const InputDecoration(labelText: 'Loại chăm sóc'),
+                items: List.generate(
+                  10,
+                  (index) => DropdownMenuItem(
+                    value: index + 1,
+                    child: Text(careTypeLabel(index + 1)),
+                  ),
+                ),
+                onChanged: (value) => setState(() => _careType = value ?? 1),
+              ),
+            ],
+          ),
+          _FormSection(
+            title: 'Khu vực chăm sóc',
+            children: [
+              TextFormField(
+                controller: _location,
+                decoration: const InputDecoration(
+                  labelText: 'Địa chỉ',
+                  prefixIcon: Icon(Icons.home_work_outlined),
+                ),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _selectedCity,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Tỉnh / thành phố *',
+                        prefixIcon: Icon(Icons.location_city_rounded),
+                      ),
+                      hint: const Text('Chọn tỉnh / thành phố'),
+                      items: widget.locations
+                          .map(
+                            (province) => DropdownMenuItem(
+                              value: province.name,
+                              child: Text(
+                                province.name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) => setState(() {
+                        _selectedCity = value;
+                        _selectedDistrict = null;
+                      }),
+                      validator: (value) => value == null
+                          ? 'Vui lòng chọn tỉnh / thành phố.'
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _selectedDistrict,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Phường / xã *',
+                        prefixIcon: Icon(Icons.place_outlined),
+                      ),
+                      hint: Text(
+                        _selectedCity == null
+                            ? 'Chọn tỉnh / thành phố trước'
+                            : 'Chọn phường / xã',
+                      ),
+                      items: (_selectedProvince?.districts ?? const [])
+                          .map(
+                            (district) => DropdownMenuItem(
+                              value: district.name,
+                              child: Text(
+                                district.name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: _selectedCity == null
+                          ? null
+                          : (value) =>
+                                setState(() => _selectedDistrict = value),
+                      validator: (value) =>
+                          value == null ? 'Vui lòng chọn phường / xã.' : null,
+                    ),
+                  ),
+                ],
+              ),
+              const Text(
+                'Người chăm sóc chỉ thấy khu vực gần đúng trên bản đồ.',
+                style: TextStyle(color: CareNestColors.muted, fontSize: 12),
+              ),
+            ],
+          ),
+          _FormSection(
+            title: 'Chi phí và yêu cầu',
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _rateMin,
+                      focusNode: _rateMinFocus,
+                      enabled: !_negotiable,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [MoneyInput.digitsOnly],
+                      onTapOutside: (_) =>
+                          MoneyInput.formatController(_rateMin),
+                      decoration: const InputDecoration(
+                        labelText: 'Mức giá từ',
+                        suffixText: 'đ',
+                      ),
+                      validator: _negotiable
+                          ? null
+                          : (_) => _validateRateRange(),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _rateMax,
+                      focusNode: _rateMaxFocus,
+                      enabled: !_negotiable,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [MoneyInput.digitsOnly],
+                      onTapOutside: (_) =>
+                          MoneyInput.formatController(_rateMax),
+                      decoration: const InputDecoration(
+                        labelText: 'Mức giá đến',
+                        suffixText: 'đ',
+                      ),
+                      validator: _negotiable
+                          ? null
+                          : (_) => _validateRateRange(),
+                    ),
+                  ),
+                ],
+              ),
+              DropdownButtonFormField<int>(
+                initialValue: _rateType,
+                decoration: const InputDecoration(labelText: 'Đơn vị mức giá'),
+                items: List.generate(
+                  6,
+                  (index) => DropdownMenuItem(
+                    value: index,
+                    child: Text(rateTypeLabel(index)),
+                  ),
+                ),
+                onChanged: (value) => setState(() {
+                  _rateType = value ?? 1;
+                  if (_rateType == 5) _negotiable = true;
+                }),
+              ),
+              Text(
+                _rateLimitHint(),
+                style: const TextStyle(
+                  color: CareNestColors.muted,
+                  fontSize: 12,
+                ),
+              ),
+              const Text(
+                'Tùy chọn lương',
+                style: TextStyle(
+                  color: CareNestColors.ink,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Container(
+                decoration: BoxDecoration(
+                  color: CareNestColors.cream,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: CareNestColors.border),
+                ),
+                child: CheckboxListTile(
+                  value: _negotiable,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  checkboxShape: const CircleBorder(),
+                  activeColor: CareNestColors.forest,
+                  title: const Text(
+                    'Lương thỏa thuận',
+                    style: TextStyle(
+                      color: CareNestColors.ink,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Bật nếu bạn muốn trao đổi mức lương trực tiếp với người chăm sóc.',
+                    style: TextStyle(color: CareNestColors.muted, fontSize: 12),
+                  ),
+                  onChanged: (value) => setState(() {
+                    _negotiable = value ?? false;
+                    if (!_negotiable && _rateType == 5) {
+                      _rateType = 1;
+                    }
+                  }),
+                ),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _minAge,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [MoneyInput.digitsOnly],
+                      decoration: const InputDecoration(
+                        labelText: 'Tuổi tối thiểu',
+                      ),
+                      validator: _validateAgeRange,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _maxAge,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [MoneyInput.digitsOnly],
+                      decoration: const InputDecoration(
+                        labelText: 'Tuổi tối đa',
+                      ),
+                      validator: _validateAgeRange,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          _FormSection(
+            title: 'Lịch ngày muốn tuyển',
+            children: [
+              const Text(
+                'Mẫu lịch nhanh',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              DropdownButtonFormField<String>(
+                initialValue: _schedulePreset,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  hintText: '-- Chọn mẫu lịch nhanh --',
+                ),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'morning-afternoon',
+                    child: Text('Từ sáng đến chiều'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'afternoon-evening',
+                    child: Text('Từ chiều đến tối'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'weekday-only',
+                    child: Text('Các ngày trong tuần trừ cuối tuần'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'all-week',
+                    child: Text('Làm cả tuần'),
+                  ),
+                ],
+                onChanged: _applySchedulePreset,
+              ),
+              const Text(
+                'Chọn mẫu để tự động tích lịch, sau đó bạn vẫn có thể chỉnh từng ô.',
+                style: TextStyle(color: CareNestColors.muted, fontSize: 12),
+              ),
+              _ScheduleMatrix(
+                selectedSlots: _scheduleSlots,
+                readOnly: false,
+                onToggle: _toggleSchedule,
+              ),
+            ],
+          ),
+          _FormSection(
+            title: 'Thông tin từ hồ sơ gia đình',
+            children: [
+              Text(
+                widget.prefill.familyName.isEmpty
+                    ? 'Gia đình CareNest'
+                    : widget.prefill.familyName,
+                style: const TextStyle(
+                  color: CareNestColors.forest,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              DropdownButtonFormField<String>(
+                initialValue: _elderId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Người cao tuổi cần chăm sóc *',
+                  prefixIcon: Icon(Icons.elderly_rounded),
+                ),
+                items: widget.prefill.elders
+                    .asMap()
+                    .entries
+                    .map(
+                      (entry) => DropdownMenuItem(
+                        value: entry.value.id,
+                        child: Text(
+                          'Người cao tuổi ${entry.key + 1}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) => setState(() => _elderId = value),
+              ),
+              if (_selectedElder != null)
+                _ElderProfileSummary(elder: _selectedElder!),
+            ],
+          ),
+          if (widget.prefill.skills.isNotEmpty)
+            _FormSection(
+              title: 'Kỹ năng yêu cầu',
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: widget.prefill.skills
+                      .map(
+                        (skill) => FilterChip(
+                          label: Text(skill.name),
+                          selected: _skills.contains(skill.id),
+                          selectedColor: CareNestColors.mist,
+                          checkmarkColor: CareNestColors.forest,
+                          onSelected: (selected) => setState(
+                            () => selected
+                                ? _skills.add(skill.id)
+                                : _skills.remove(skill.id),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+
     final content = ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: 860,
-        maxHeight: widget.embedded ? 1100 : 850,
+        maxHeight: widget.embedded ? double.infinity : 850,
       ),
       child: Column(
+        mainAxisSize: widget.embedded ? MainAxisSize.min : MainAxisSize.max,
         children: [
           if (!widget.embedded)
             Padding(
@@ -4861,400 +5316,7 @@ class _CreateRequestDialogState extends State<_CreateRequestDialog> {
               ),
             ),
           if (!widget.embedded) const Divider(height: 1),
-          Expanded(
-            child: Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  _FormSection(
-                    title: 'Thông tin cơ bản',
-                    children: [
-                      TextFormField(
-                        controller: _title,
-                        decoration: const InputDecoration(
-                          labelText: 'Tiêu đề tin *',
-                          hintText:
-                              'Ví dụ: Cần người chăm sóc ban ngày tại Quận 7',
-                        ),
-                        validator: (value) => (value?.trim().length ?? 0) < 5
-                            ? 'Tiêu đề cần ít nhất 5 ký tự.'
-                            : null,
-                      ),
-                      TextFormField(
-                        controller: _description,
-                        minLines: 4,
-                        maxLines: 7,
-                        decoration: const InputDecoration(
-                          labelText: 'Mô tả nhu cầu *',
-                          alignLabelWithHint: true,
-                        ),
-                        validator: (value) => (value?.trim().length ?? 0) < 10
-                            ? 'Mô tả cần ít nhất 10 ký tự.'
-                            : null,
-                      ),
-                      DropdownButtonFormField<int>(
-                        initialValue: _careType,
-                        decoration: const InputDecoration(
-                          labelText: 'Loại chăm sóc',
-                        ),
-                        items: List.generate(
-                          10,
-                          (index) => DropdownMenuItem(
-                            value: index + 1,
-                            child: Text(careTypeLabel(index + 1)),
-                          ),
-                        ),
-                        onChanged: (value) =>
-                            setState(() => _careType = value ?? 1),
-                      ),
-                    ],
-                  ),
-                  _FormSection(
-                    title: 'Khu vực chăm sóc',
-                    children: [
-                      TextFormField(
-                        controller: _location,
-                        decoration: const InputDecoration(
-                          labelText: 'Địa chỉ',
-                          prefixIcon: Icon(Icons.home_work_outlined),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _selectedCity,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Tỉnh / thành phố *',
-                                prefixIcon: Icon(Icons.location_city_rounded),
-                              ),
-                              hint: const Text('Chọn tỉnh / thành phố'),
-                              items: widget.locations
-                                  .map(
-                                    (province) => DropdownMenuItem(
-                                      value: province.name,
-                                      child: Text(
-                                        province.name,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (value) => setState(() {
-                                _selectedCity = value;
-                                _selectedDistrict = null;
-                              }),
-                              validator: (value) => value == null
-                                  ? 'Vui lòng chọn tỉnh / thành phố.'
-                                  : null,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _selectedDistrict,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Phường / xã *',
-                                prefixIcon: Icon(Icons.place_outlined),
-                              ),
-                              hint: Text(
-                                _selectedCity == null
-                                    ? 'Chọn tỉnh / thành phố trước'
-                                    : 'Chọn phường / xã',
-                              ),
-                              items: (_selectedProvince?.districts ?? const [])
-                                  .map(
-                                    (district) => DropdownMenuItem(
-                                      value: district.name,
-                                      child: Text(
-                                        district.name,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: _selectedCity == null
-                                  ? null
-                                  : (value) => setState(
-                                      () => _selectedDistrict = value,
-                                    ),
-                              validator: (value) => value == null
-                                  ? 'Vui lòng chọn phường / xã.'
-                                  : null,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Text(
-                        'Người chăm sóc chỉ thấy khu vực gần đúng trên bản đồ.',
-                        style: TextStyle(
-                          color: CareNestColors.muted,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                  _FormSection(
-                    title: 'Chi phí và yêu cầu',
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _rateMin,
-                              focusNode: _rateMinFocus,
-                              enabled: !_negotiable,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [MoneyInput.digitsOnly],
-                              onTapOutside: (_) =>
-                                  MoneyInput.formatController(_rateMin),
-                              decoration: const InputDecoration(
-                                labelText: 'Mức giá từ',
-                                suffixText: 'đ',
-                              ),
-                              validator: _negotiable
-                                  ? null
-                                  : (_) => _validateRateRange(),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _rateMax,
-                              focusNode: _rateMaxFocus,
-                              enabled: !_negotiable,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [MoneyInput.digitsOnly],
-                              onTapOutside: (_) =>
-                                  MoneyInput.formatController(_rateMax),
-                              decoration: const InputDecoration(
-                                labelText: 'Mức giá đến',
-                                suffixText: 'đ',
-                              ),
-                              validator: _negotiable
-                                  ? null
-                                  : (_) => _validateRateRange(),
-                            ),
-                          ),
-                        ],
-                      ),
-                      DropdownButtonFormField<int>(
-                        initialValue: _rateType,
-                        decoration: const InputDecoration(
-                          labelText: 'Đơn vị mức giá',
-                        ),
-                        items: List.generate(
-                          6,
-                          (index) => DropdownMenuItem(
-                            value: index,
-                            child: Text(rateTypeLabel(index)),
-                          ),
-                        ),
-                        onChanged: (value) => setState(() {
-                          _rateType = value ?? 1;
-                          if (_rateType == 5) _negotiable = true;
-                        }),
-                      ),
-                      Text(
-                        _rateLimitHint(),
-                        style: const TextStyle(
-                          color: CareNestColors.muted,
-                          fontSize: 12,
-                        ),
-                      ),
-                      const Text(
-                        'Tùy chọn lương',
-                        style: TextStyle(
-                          color: CareNestColors.ink,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: CareNestColors.cream,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: CareNestColors.border),
-                        ),
-                        child: CheckboxListTile(
-                          value: _negotiable,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          checkboxShape: const CircleBorder(),
-                          activeColor: CareNestColors.forest,
-                          title: const Text(
-                            'Lương thỏa thuận',
-                            style: TextStyle(
-                              color: CareNestColors.ink,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          subtitle: const Text(
-                            'Bật nếu bạn muốn trao đổi mức lương trực tiếp với người chăm sóc.',
-                            style: TextStyle(
-                              color: CareNestColors.muted,
-                              fontSize: 12,
-                            ),
-                          ),
-                          onChanged: (value) => setState(() {
-                            _negotiable = value ?? false;
-                            if (!_negotiable && _rateType == 5) {
-                              _rateType = 1;
-                            }
-                          }),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _minAge,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [MoneyInput.digitsOnly],
-                              decoration: const InputDecoration(
-                                labelText: 'Tuổi tối thiểu',
-                              ),
-                              validator: _validateAgeRange,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _maxAge,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [MoneyInput.digitsOnly],
-                              decoration: const InputDecoration(
-                                labelText: 'Tuổi tối đa',
-                              ),
-                              validator: _validateAgeRange,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  _FormSection(
-                    title: 'Lịch ngày muốn tuyển',
-                    children: [
-                      const Text(
-                        'Mẫu lịch nhanh',
-                        style: TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      DropdownButtonFormField<String>(
-                        initialValue: _schedulePreset,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          hintText: '-- Chọn mẫu lịch nhanh --',
-                        ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'morning-afternoon',
-                            child: Text('Từ sáng đến chiều'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'afternoon-evening',
-                            child: Text('Từ chiều đến tối'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'weekday-only',
-                            child: Text('Các ngày trong tuần trừ cuối tuần'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'all-week',
-                            child: Text('Làm cả tuần'),
-                          ),
-                        ],
-                        onChanged: _applySchedulePreset,
-                      ),
-                      const Text(
-                        'Chọn mẫu để tự động tích lịch, sau đó bạn vẫn có thể chỉnh từng ô.',
-                        style: TextStyle(
-                          color: CareNestColors.muted,
-                          fontSize: 12,
-                        ),
-                      ),
-                      _ScheduleMatrix(
-                        selectedSlots: _scheduleSlots,
-                        readOnly: false,
-                        onToggle: _toggleSchedule,
-                      ),
-                    ],
-                  ),
-                  _FormSection(
-                    title: 'Thông tin từ hồ sơ gia đình',
-                    children: [
-                      Text(
-                        widget.prefill.familyName.isEmpty
-                            ? 'Gia đình CareNest'
-                            : widget.prefill.familyName,
-                        style: const TextStyle(
-                          color: CareNestColors.forest,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      DropdownButtonFormField<String>(
-                        initialValue: _elderId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Người cao tuổi cần chăm sóc *',
-                          prefixIcon: Icon(Icons.elderly_rounded),
-                        ),
-                        items: widget.prefill.elders
-                            .asMap()
-                            .entries
-                            .map(
-                              (entry) => DropdownMenuItem(
-                                value: entry.value.id,
-                                child: Text(
-                                  'Người cao tuổi ${entry.key + 1}',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (value) => setState(() => _elderId = value),
-                      ),
-                      if (_selectedElder != null)
-                        _ElderProfileSummary(elder: _selectedElder!),
-                    ],
-                  ),
-                  if (widget.prefill.skills.isNotEmpty)
-                    _FormSection(
-                      title: 'Kỹ năng yêu cầu',
-                      children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: widget.prefill.skills
-                              .map(
-                                (skill) => FilterChip(
-                                  label: Text(skill.name),
-                                  selected: _skills.contains(skill.id),
-                                  selectedColor: CareNestColors.mist,
-                                  checkmarkColor: CareNestColors.forest,
-                                  onSelected: (selected) => setState(
-                                    () => selected
-                                        ? _skills.add(skill.id)
-                                        : _skills.remove(skill.id),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-          ),
+          if (widget.embedded) form else Expanded(child: form),
           const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.all(18),

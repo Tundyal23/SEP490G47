@@ -165,6 +165,8 @@ public sealed class FamilyCareAgreementListItemResponse
     public DateTime? CaregiverSignedAt { get; init; }
     public DateTime? SignedAt { get; init; }
     public bool CanCurrentUserSign { get; init; }
+    public bool CanReviewCaregiver { get; init; }
+    public Guid? ReviewId { get; init; }
     public DateTime CreatedAt { get; init; }
 }
 
@@ -198,6 +200,8 @@ public sealed class FamilyCareAgreementDetailResponse
     public DateTime? CaregiverSignedAt { get; init; }
     public DateTime? SignedAt { get; init; }
     public bool CanCurrentUserSign { get; init; }
+    public bool CanReviewCaregiver { get; init; }
+    public Guid? ReviewId { get; init; }
     public bool CanDownloadPdf { get; init; }
     public IReadOnlyList<ContractScheduleSlotResponse> ScheduleSlots { get; init; } = [];
     public DateTime CreatedAt { get; init; }

@@ -2,6 +2,7 @@ using CareNest_API.Data;
 using CareNest_API.Models;
 using CareNest_API.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 namespace CareNest_API.Repositories;
 
@@ -98,6 +99,28 @@ public sealed class AdminMasterDataRepository(CareNestDbContext db) : IAdminMast
          await db.Contracts.CountAsync(contract => contract.ContractTemplateId == templateId && !contract.IsDeleted));
 
     public void AddContractTemplate(ContractTemplate template) => db.ContractTemplates.Add(template);
+
+    public async Task ActivateContractTemplateAsync(ContractTemplate template)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        // Serialize switches across app instances, including when there is no active row yet.
+        await db.Database.ExecuteSqlRawAsync("""
+            DECLARE @result int;
+            EXEC @result = sp_getapplock
+                @Resource = 'CareNest.ActiveContractTemplate',
+                @LockMode = 'Exclusive',
+                @LockOwner = 'Transaction';
+            IF @result < 0 THROW 50001, 'Cannot lock active contract template.', 1;
+            """);
+
+        await db.ContractTemplates
+            .Where(current => current.IsActive && !current.IsDeleted && current.Id != template.Id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(current => current.IsActive, false));
+
+        template.IsActive = true;
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+    }
 
     public Task SaveChangesAsync() => db.SaveChangesAsync();
 }

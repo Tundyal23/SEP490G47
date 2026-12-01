@@ -475,14 +475,11 @@ class _AdminMasterDataManagementPageState
             value: 'edit',
             child: _ActionMenuItem(Icons.edit_outlined, 'Chỉnh sửa'),
           ),
-          PopupMenuItem(
-            value: 'status',
-            child: _ActionMenuItem(
-              item.isActive ? Icons.block_rounded : Icons.check_circle_outline,
-              item.isActive ? 'Vô hiệu hóa' : 'Kích hoạt',
-              danger: item.isActive,
+          if (!item.isActive)
+            const PopupMenuItem(
+              value: 'status',
+              child: _ActionMenuItem(Icons.check_circle_outline, 'Kích hoạt'),
             ),
-          ),
         ],
       );
 
@@ -673,6 +670,8 @@ class _AdminMasterDataManagementPageState
                       decoration: const InputDecoration(
                         labelText: 'Nội dung mẫu',
                         alignLabelWithHint: true,
+                        helperText: 'Nhập điều khoản chung (ít nhất 60 ký tự). Tên, ngày và mức lương được hệ thống tự điền.',
+                        helperMaxLines: 2,
                       ),
                       validator: _required('Nội dung mẫu'),
                     ),
@@ -750,12 +749,11 @@ class _AdminMasterDataManagementPageState
         isActive: item.isActive,
         usageCount: item.usageCount,
         label: '${item.name} ${item.version}',
+        note: 'Mẫu hợp đồng đang hoạt động sẽ được tự động vô hiệu hóa.',
         onSubmit: (isActive, reason) => _runAction(
           () async =>
               _service.updateContractTemplateStatus(item.id, isActive, reason),
-          isActive
-              ? 'Đã kích hoạt mẫu hợp đồng.'
-              : 'Đã vô hiệu hóa mẫu hợp đồng.',
+          'Đã kích hoạt mẫu hợp đồng và thay thế mẫu trước đó.',
         ),
       );
 
@@ -763,6 +761,7 @@ class _AdminMasterDataManagementPageState
     required bool isActive,
     required int usageCount,
     required String label,
+    String? note,
     required Future<void> Function(bool isActive, String reason) onSubmit,
   }) async {
     final reason = TextEditingController();
@@ -780,6 +779,10 @@ class _AdminMasterDataManagementPageState
               Text(
                 'Bạn sắp ${nextStatus ? 'kích hoạt' : 'vô hiệu hóa'} “$label”.',
               ),
+              if (nextStatus && note != null) ...[
+                const SizedBox(height: 12),
+                Text(note),
+              ],
               if (!nextStatus && usageCount > 0) ...[
                 const SizedBox(height: 12),
                 Container(

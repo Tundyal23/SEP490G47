@@ -110,6 +110,11 @@ class _SmartRecommendationsPageState extends State<SmartRecommendationsPage> {
         error.contains('không hỗ trợ gợi ý ai');
   }
 
+  Future<void> _openVerification() async {
+    await Navigator.of(context).pushNamed('/verifications');
+    if (mounted) await _loadRecommendations();
+  }
+
   @override
   Widget build(BuildContext context) {
     final family = widget.forFamily;
@@ -174,10 +179,36 @@ class _SmartRecommendationsPageState extends State<SmartRecommendationsPage> {
                       _messageCard(
                         icon: Icons.search_off_outlined,
                         title: 'Chưa tìm thấy kết quả phù hợp',
-                        message:
-                            'Hãy thử cập nhật hồ sơ hoặc yêu cầu chăm sóc.',
+                        message: !family && _result!.applyBlockReason != null
+                            ? _result!.applyBlockReason!
+                            : 'Hãy thử cập nhật hồ sơ hoặc yêu cầu chăm sóc.',
+                        action: !family && _result!.applyBlockReason != null
+                            ? 'Hoàn tất xác minh'
+                            : null,
+                        onAction: !family && _result!.applyBlockReason != null
+                            ? _openVerification
+                            : null,
                       )
                     else if (_result != null) ...[
+                      if (!family &&
+                          !_result!.canApply &&
+                          _result!.applyBlockReason != null) ...[
+                        _surface(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(_result!.applyBlockReason!),
+                              const SizedBox(height: 8),
+                              TextButton.icon(
+                                onPressed: _openVerification,
+                                icon: const Icon(Icons.verified_user_outlined),
+                                label: const Text('Hoàn tất xác minh'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       _rankingNote(_result!),
                       const SizedBox(height: 14),
                       for (final item in _result!.items) ...[

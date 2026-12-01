@@ -142,13 +142,15 @@ public sealed class ManagerContractService : IManagerContractService
             SignedAt = contract.SignedAt,
             CreatedAt = contract.CreatedAt,
             HasPdfFile = !string.IsNullOrWhiteSpace(contract.PdfUrl),
-            StartDate = booking.StartDate,
-            EndDate = booking.EndDate,
+            StartDate = contract.StartDateSnapshot ?? booking.StartDate,
+            EndDate = contract.EndDateSnapshot ?? booking.EndDate,
+            AgreedRate = contract.StartDateSnapshot.HasValue ? contract.AgreedRateSnapshot : booking.AgreedRate,
+            RateType = contract.RateTypeSnapshot ?? booking.CareApplication.CareRequest.RateType,
             ContractDuration = booking.ContractDuration,
             FamilyConfirmedAt = booking.FamilyConfirmedAt,
             CaregiverConfirmedAt = booking.CaregiverConfirmedAt,
-            Family = MapPerson(booking.FamilyProfile.User),
-            Caregiver = MapPerson(booking.CaregiverProfile.User),
+            Family = MapPerson(booking.FamilyProfile.User, contract.FamilyNameSnapshot),
+            Caregiver = MapPerson(booking.CaregiverProfile.User, contract.CaregiverNameSnapshot),
             CareRequest = new ManagerContractCareRequestResponse
             {
                 Id = booking.CareApplication.CareRequest.Id,
@@ -160,10 +162,10 @@ public sealed class ManagerContractService : IManagerContractService
         };
     }
 
-    private static ManagerContractPersonResponse MapPerson(User user) => new()
+    private static ManagerContractPersonResponse MapPerson(User user, string? nameSnapshot = null) => new()
     {
         UserId = user.Id,
-        FullName = $"{user.FirstName} {user.LastName}".Trim(),
+        FullName = nameSnapshot ?? $"{user.FirstName} {user.LastName}".Trim(),
         Email = user.Email,
         PhoneNumber = user.PhoneNumber
     };

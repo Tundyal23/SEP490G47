@@ -229,6 +229,18 @@ class _ManagerOperationsPageState extends State<ManagerOperationsPage> {
     _section('Thời gian chăm sóc'),
     _periodCard(item['startDate'], item['endDate']),
     if (widget.kind == ManagerOperationKind.contracts) ...[
+      _line(
+        'Mức lương',
+        item['agreedRate'] == null
+            ? 'Theo thỏa thuận'
+            : '${item['agreedRate']} ${switch (item['rateType']) {
+                0 => 'đ/giờ',
+                1 => 'đ/ngày',
+                2 => 'đ/tuần',
+                3 => 'đ/tháng',
+                _ => 'đ',
+              }}',
+      ),
       _section('Lịch làm việc trong tuần'),
       if ((item['scheduleSlots'] as List? ?? const []).isEmpty)
         _line('Lịch làm việc', 'Chưa cập nhật')

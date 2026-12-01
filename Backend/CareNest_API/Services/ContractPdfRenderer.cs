@@ -18,6 +18,12 @@ public sealed class ContractPdfRenderer : IContractPdfRenderer
             .ThenBy(slot => slot.TimeSlot)
             .Select(slot => $"{GetDayLabel(slot.DayOfWeek)} - {GetTimeSlotLabel(slot.TimeSlot)}")
             .ToList();
+        var familyName = contract.FamilyNameSnapshot ?? GetFullName(booking.FamilyProfile.User);
+        var caregiverName = contract.CaregiverNameSnapshot ?? GetFullName(booking.CaregiverProfile.User);
+        var startDate = contract.StartDateSnapshot ?? booking.StartDate;
+        var endDate = contract.EndDateSnapshot ?? booking.EndDate;
+        var agreedRate = contract.StartDateSnapshot.HasValue ? contract.AgreedRateSnapshot : booking.AgreedRate;
+        var rateType = contract.RateTypeSnapshot ?? request.RateType;
 
         var document = Document.Create(container => container.Page(page =>
         {
@@ -29,10 +35,10 @@ public sealed class ContractPdfRenderer : IContractPdfRenderer
             {
                 column.Spacing(8);
                 column.Item().Text($"Care request: {request.Title}").SemiBold();
-                column.Item().Text($"Family: {GetFullName(booking.FamilyProfile.User)}");
-                column.Item().Text($"Caregiver: {GetFullName(booking.CaregiverProfile.User)}");
-                column.Item().Text($"Period: {booking.StartDate:yyyy-MM-dd} to {booking.EndDate:yyyy-MM-dd}");
-                column.Item().Text($"Agreed rate: {booking.AgreedRate?.ToString("0.##") ?? "As agreed"}");
+                column.Item().Text($"Family: {familyName}");
+                column.Item().Text($"Caregiver: {caregiverName}");
+                column.Item().Text($"Period: {startDate:yyyy-MM-dd} to {endDate:yyyy-MM-dd}");
+                column.Item().Text($"Agreed rate: {agreedRate?.ToString("0.##") ?? "As agreed"}{GetRateUnit(rateType)}");
                 column.Item().LineHorizontal(1);
                 column.Item().Text("Working schedule").Bold();
                 if (schedule.Count == 0)
@@ -60,6 +66,10 @@ public sealed class ContractPdfRenderer : IContractPdfRenderer
     }
 
     private static string GetFullName(User user) => $"{user.FirstName} {user.LastName}".Trim();
+    private static string GetRateUnit(int rateType) => rateType switch
+    {
+        0 => "/hour", 1 => "/day", 2 => "/week", 3 => "/month", _ => string.Empty
+    };
     private static string FormatDate(DateTime? value) => value?.ToString("yyyy-MM-dd HH:mm 'UTC'") ?? "Not confirmed";
     private static string GetDayLabel(int value) => value switch
     {

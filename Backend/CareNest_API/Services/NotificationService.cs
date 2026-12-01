@@ -115,6 +115,20 @@ namespace CareNest_API.Services;
         string? relatedEntityType = null,
         Guid? createdBy = null)
     {
+        var notificationId = await SaveNotificationAsync(
+            userId, title, content, type, relatedEntityId, relatedEntityType, createdBy);
+        await PublishPersistedNotificationAsync(userId, notificationId);
+    }
+
+    public async Task<Guid> SaveNotificationAsync(
+        Guid userId,
+        string title,
+        string content,
+        int type,
+        Guid? relatedEntityId = null,
+        string? relatedEntityType = null,
+        Guid? createdBy = null)
+    {
         var notification = new Notification
         {
             Id = Guid.NewGuid(),
@@ -133,8 +147,11 @@ namespace CareNest_API.Services;
         _subscriptionRepo.addNotification(notification);
 
         await _subscriptionRepo.saveChanges();
-        await publishCreated(notification);
+        return notification.Id;
     }
+
+    public Task PublishPersistedNotificationAsync(Guid userId, Guid notificationId) =>
+        publishToUser(userId, "NotificationReceived", notificationId);
 
     public async Task createNotificationForUsers(
         IEnumerable<Guid> userIds,
@@ -654,8 +671,6 @@ namespace CareNest_API.Services;
             NotificationTypes.ReportSubmitted when notification.RelatedEntityId.HasValue =>
                 $"/moderator/reports/{notification.RelatedEntityId.Value}",
             NotificationTypes.ReportSubmitted => "/moderator/reports",
-            NotificationTypes.ReportEscalated when notification.RelatedEntityId.HasValue =>
-                $"/manager/reports/{notification.RelatedEntityId.Value}",
             NotificationTypes.VerificationRequestSubmitted when notification.RelatedEntityId.HasValue =>
                 $"/moderator/verification-requests/{notification.RelatedEntityId.Value}",
             NotificationTypes.VerificationRequestApproved or

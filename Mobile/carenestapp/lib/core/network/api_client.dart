@@ -248,24 +248,38 @@ class ApiClient {
   }
 
   Future<void> _refresh(Map<String, dynamic> session) async {
-    final response = await _client
-        .post(
-          Uri.parse('${ApiConfig.baseUrl}/Auth/refresh'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'accessToken': session['accessToken'],
-            'refreshToken': session['refreshToken'],
-          }),
-        )
-        .timeout(const Duration(seconds: 15));
-    if (response.statusCode == 401) {
-      await SessionStore.clear();
-      throw const ApiException(
-        'Phiên đăng nhập đã hết hạn.',
-        unauthorized: true,
-      );
+    try {
+      final response = await _client
+          .post(
+            Uri.parse('${ApiConfig.baseUrl}/Auth/refresh'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'accessToken': session['accessToken'],
+              'refreshToken': session['refreshToken'],
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode == 401) {
+        await SessionStore.clear();
+        throw const ApiException(
+          'Phiên đăng nhập đã hết hạn.',
+          unauthorized: true,
+        );
+      }
+      final data = _data(response);
+      if (data is! Map<String, dynamic> ||
+          data['accessToken'] is! String ||
+          data['refreshToken'] is! String) {
+        throw const ApiException('Dữ liệu phản hồi từ máy chủ không hợp lệ.');
+      }
+      await SessionStore.save(data);
+    } on TimeoutException {
+      throw const ApiException('Máy chủ phản hồi quá lâu. Vui lòng thử lại.');
+    } on http.ClientException {
+      throw const ApiException('Không thể kết nối tới máy chủ CareNest.');
+    } on FormatException {
+      throw const ApiException('Dữ liệu phản hồi từ máy chủ không hợp lệ.');
     }
-    await SessionStore.save(Map<String, dynamic>.from(_data(response) as Map));
   }
 
   dynamic _data(http.Response response) {

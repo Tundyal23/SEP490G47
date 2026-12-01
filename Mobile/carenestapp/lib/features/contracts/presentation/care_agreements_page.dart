@@ -8,17 +8,20 @@ import '../../auth/models/authenticated_user.dart';
 import '../data/care_agreement_document_exporter.dart';
 import '../data/care_agreement_service.dart';
 import '../models/care_agreement_models.dart';
+import '../../reviews/data/review_service.dart';
 
 class CareAgreementsPage extends StatefulWidget {
   const CareAgreementsPage({
     super.key,
     required this.user,
     this.service,
+    this.reviewService,
     this.initialBookingId,
   });
 
   final AuthenticatedUser user;
   final CareAgreementService? service;
+  final ReviewService? reviewService;
   final String? initialBookingId;
 
   @override
@@ -29,10 +32,13 @@ class _CareAgreementsPageState extends State<CareAgreementsPage> {
   late final CareAgreementService _service =
       widget.service ?? CareAgreementService();
   final _searchController = TextEditingController();
+  late final ReviewService _reviewService =
+      widget.reviewService ?? ReviewService();
   CareAgreementPageResult? _result;
   int? _status;
   String? _error;
   var _loading = true;
+  var _submittingReview = false;
   bool _initialBookingOpened = false;
 
   bool get _isFamily => widget.user.hasRole('family');
@@ -123,10 +129,38 @@ class _CareAgreementsPageState extends State<CareAgreementsPage> {
           user: widget.user,
           contractId: item.id,
           service: _service,
+          reviewService: _reviewService,
         ),
       ),
     );
     if (changed == true && mounted) await _load(page: _result?.page ?? 1);
+  }
+
+  Future<void> _sendReview(CareAgreementSummary item) async {
+    if (_submittingReview) return;
+    final draft = await showDialog<({int rating, String? comment})>(
+      context: context,
+      builder: (_) =>
+          _CareAgreementReviewDialog(caregiverName: item.counterparty.fullName),
+    );
+    if (draft == null || !mounted) return;
+    setState(() => _submittingReview = true);
+    try {
+      await _reviewService.create(
+        bookingRecordId: item.bookingId,
+        rating: draft.rating,
+        comment: draft.comment,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã gửi đánh giá người chăm sóc.')),
+      );
+      await _load(page: _result?.page ?? 1);
+    } on ApiException catch (error) {
+      if (mounted) _showLinkError(error.message);
+    } finally {
+      if (mounted) setState(() => _submittingReview = false);
+    }
   }
 
   @override
@@ -204,6 +238,9 @@ class _CareAgreementsPageState extends State<CareAgreementsPage> {
                   item: item,
                   isFamily: _isFamily,
                   onTap: () => _openDetail(item),
+                  onReview: item.canReviewCaregiver && !_submittingReview
+                      ? () => _sendReview(item)
+                      : null,
                 ),
               ),
             ),
@@ -232,11 +269,13 @@ class CareAgreementDetailPage extends StatefulWidget {
     required this.user,
     required this.contractId,
     this.service,
+    this.reviewService,
   });
 
   final AuthenticatedUser user;
   final String contractId;
   final CareAgreementService? service;
+  final ReviewService? reviewService;
 
   @override
   State<CareAgreementDetailPage> createState() =>
@@ -246,6 +285,8 @@ class CareAgreementDetailPage extends StatefulWidget {
 class _CareAgreementDetailPageState extends State<CareAgreementDetailPage> {
   late final CareAgreementService _service =
       widget.service ?? CareAgreementService();
+  late final ReviewService _reviewService =
+      widget.reviewService ?? ReviewService();
   CareAgreementDetail? _agreement;
   String? _error;
   var _loading = true;
@@ -336,6 +377,42 @@ class _CareAgreementDetailPageState extends State<CareAgreementDetailPage> {
       if (!mounted || !saved) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Đã tải hợp đồng PDF.')));
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.message),
+            backgroundColor: CareNestColors.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _sendReview(CareAgreementDetail agreement) async {
+    final draft = await showDialog<({int rating, String? comment})>(
+      context: context,
+      builder: (_) => _CareAgreementReviewDialog(
+        caregiverName: agreement.caregiver.fullName,
+      ),
+    );
+    if (draft == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await _reviewService.create(
+        bookingRecordId: agreement.bookingId,
+        rating: draft.rating,
+        comment: draft.comment,
+      );
+      if (!mounted) return;
+      setState(() => _changed = true);
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã gửi đánh giá người chăm sóc.')),
+      );
     } on ApiException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -471,6 +548,13 @@ class _CareAgreementDetailPageState extends State<CareAgreementDetailPage> {
                     label: const Text('Tải PDF'),
                   )
                 : const SizedBox.shrink();
+            final reviewButton = agreement.canReviewCaregiver && _isFamily
+                ? FilledButton.icon(
+                    onPressed: _busy ? null : () => _sendReview(agreement),
+                    icon: const Icon(Icons.star_outline_rounded),
+                    label: const Text('Gửi đánh giá người chăm sóc'),
+                  )
+                : const SizedBox.shrink();
             if (vertical) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -479,6 +563,12 @@ class _CareAgreementDetailPageState extends State<CareAgreementDetailPage> {
                   if (agreement.canCurrentUserSign && agreement.canDownloadPdf)
                     const SizedBox(height: 10),
                   if (agreement.canDownloadPdf) downloadButton,
+                  if (agreement.canReviewCaregiver && _isFamily) ...[
+                    const SizedBox(height: 10),
+                    reviewButton,
+                  ],
+                  if (agreement.reviewId != null && _isFamily)
+                    const Text('Đã đánh giá người chăm sóc.'),
                 ],
               );
             }
@@ -488,6 +578,12 @@ class _CareAgreementDetailPageState extends State<CareAgreementDetailPage> {
                 if (agreement.canCurrentUserSign && agreement.canDownloadPdf)
                   const SizedBox(width: 12),
                 downloadButton,
+                if (agreement.canReviewCaregiver && _isFamily) ...[
+                  const SizedBox(width: 12),
+                  reviewButton,
+                ],
+                if (agreement.reviewId != null && _isFamily)
+                  const Text('Đã đánh giá người chăm sóc.'),
               ],
             );
           },
@@ -495,6 +591,85 @@ class _CareAgreementDetailPageState extends State<CareAgreementDetailPage> {
       ],
     );
   }
+}
+
+class _CareAgreementReviewDialog extends StatefulWidget {
+  const _CareAgreementReviewDialog({required this.caregiverName});
+
+  final String caregiverName;
+
+  @override
+  State<_CareAgreementReviewDialog> createState() =>
+      _CareAgreementReviewDialogState();
+}
+
+class _CareAgreementReviewDialogState
+    extends State<_CareAgreementReviewDialog> {
+  final _comment = TextEditingController();
+  var _rating = 0;
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Đánh giá ${widget.caregiverName}'),
+    content: SizedBox(
+      width: 420,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Chọn từ 1 đến 5 sao cho trải nghiệm chăm sóc.'),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (var star = 1; star <= 5; star++)
+                Expanded(
+                  child: IconButton(
+                    tooltip: '$star sao',
+                    onPressed: () => setState(() => _rating = star),
+                    icon: Icon(
+                      Icons.star_rounded,
+                      color: star <= _rating ? Colors.amber : Colors.black26,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          TextField(
+            controller: _comment,
+            minLines: 3,
+            maxLines: 5,
+            maxLength: 2000,
+            decoration: const InputDecoration(
+              labelText: 'Nhận xét (không bắt buộc)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Hủy'),
+      ),
+      FilledButton(
+        onPressed: _rating == 0
+            ? null
+            : () => Navigator.pop(context, (
+                rating: _rating,
+                comment: _comment.text.trim().isEmpty
+                    ? null
+                    : _comment.text.trim(),
+              )),
+        child: const Text('Gửi đánh giá'),
+      ),
+    ],
+  );
 }
 
 class _Intro extends StatelessWidget {
@@ -644,10 +819,12 @@ class _AgreementCard extends StatelessWidget {
     required this.item,
     required this.isFamily,
     required this.onTap,
+    required this.onReview,
   });
   final CareAgreementSummary item;
   final bool isFamily;
   final VoidCallback onTap;
+  final VoidCallback? onReview;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -699,6 +876,21 @@ class _AgreementCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (isFamily &&
+                  (item.canReviewCaregiver || item.reviewId != null)) ...[
+                const SizedBox(height: 14),
+                if (item.reviewId != null)
+                  const _Meta(
+                    icon: Icons.star_rounded,
+                    text: 'Đã đánh giá người chăm sóc',
+                  )
+                else
+                  FilledButton.icon(
+                    onPressed: onReview,
+                    icon: const Icon(Icons.star_outline_rounded),
+                    label: const Text('Gửi đánh giá người chăm sóc'),
+                  ),
+              ],
             ],
           ),
         ),

@@ -9,6 +9,7 @@ namespace CareNest_API.Services;
 
 public sealed class CaregiverCareRequestDiscoveryService(
     ICareRepository repository,
+    ICareApplicationRepository applicationRepository,
     IFavoriteRepository favoriteRepository,
     IMemoryCache cache,
     ILogger<CaregiverCareRequestDiscoveryService> logger)
@@ -23,6 +24,7 @@ public sealed class CaregiverCareRequestDiscoveryService(
         var stopwatch = Stopwatch.StartNew();
         NormalizeAndValidate(query);
         var caregiver = await GetCaregiverAsync(userId);
+        var eligibility = await CaregiverApplicationEligibility.CheckAsync(caregiver, applicationRepository);
         var (items, totalCount) = await repository.GetDiscoverableCareRequestsAsync(query, caregiver.Id, userId);
         var favoriteIds = await favoriteRepository.getFavoriteCareRequestIds(caregiver.Id, items.Select(item => item.Id));
 
@@ -36,7 +38,8 @@ public sealed class CaregiverCareRequestDiscoveryService(
 
         return new CaregiverCareRequestDiscoveryListResponse
         {
-            Items = items.Select(item => CaregiverCareRequestDiscoveryMapper.MapItem(item, favoriteIds.Contains(item.Id))).ToList(),
+            Items = items.Select(item => CaregiverCareRequestDiscoveryMapper.MapItem(
+                item, favoriteIds.Contains(item.Id), eligibility)).ToList(),
             Page = query.Page,
             PageSize = query.PageSize,
             TotalCount = totalCount,
@@ -66,11 +69,12 @@ public sealed class CaregiverCareRequestDiscoveryService(
     public async Task<CaregiverCareRequestDiscoveryDetailResponse> GetDetailAsync(Guid userId, Guid careRequestId)
     {
         var caregiver = await GetCaregiverAsync(userId);
+        var eligibility = await CaregiverApplicationEligibility.CheckAsync(caregiver, applicationRepository);
         var request = await repository.GetDiscoverableCareRequestDetailAsync(careRequestId, caregiver.Id, userId)
             ?? throw new KeyNotFoundException("Không tìm thấy yêu cầu chăm sóc hoặc yêu cầu này không còn khả dụng.");
 
         var isFavorite = await favoriteRepository.isFavoriteCareRequest(caregiver.Id, request.Id);
-        return CaregiverCareRequestDiscoveryMapper.MapDetail(request, isFavorite);
+        return CaregiverCareRequestDiscoveryMapper.MapDetail(request, isFavorite, eligibility);
     }
 
     public async Task<CaregiverCareRequestFilterOptionsResponse> GetFilterOptionsAsync()

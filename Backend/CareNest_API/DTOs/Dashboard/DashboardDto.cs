@@ -68,7 +68,6 @@ public class ManagerDashboardStatsDto
 {
     public ManagerCareOperationsStatsDto CareOperations { get; set; } = null!;
     public ManagerContractOverviewDto ContractOverview { get; set; } = null!;
-    public ManagerSeriousReportOverviewDto SeriousReportOverview { get; set; } = null!;
     public ManagerActivityOverviewDto ActivityOverview { get; set; } = null!;
 }
 
@@ -98,11 +97,6 @@ public class ManagerContractOverviewDto
     public int PendingSignatureContracts { get; set; }
     public int ActiveContracts { get; set; }
     public int CompletedContracts { get; set; }
-}
-
-public class ManagerSeriousReportOverviewDto
-{
-    public int PendingManagerDecisions { get; set; }
 }
 
 public class ManagerActivityOverviewDto

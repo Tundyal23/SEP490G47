@@ -19,6 +19,16 @@ namespace CareNest_API.Services.Interfaces;
         string? relatedEntityType = null,
         Guid? createdBy = null);
 
+    Task<Guid> SaveNotificationAsync(
+        Guid userId,
+        string title,
+        string content,
+        int type,
+        Guid? relatedEntityId = null,
+        string? relatedEntityType = null,
+        Guid? createdBy = null);
+    Task PublishPersistedNotificationAsync(Guid userId, Guid notificationId);
+
     Task createNotificationForUsers(
         IEnumerable<Guid> userIds,
         string title,

@@ -79,15 +79,12 @@ public class CareApplicationService : ICareApplicationService
         if (caregiver == null)
             return (FailApply("NOT_CAREGIVER", "Tài khoản không phải người chăm sóc."), null, null);
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var hasApprovedCertificate = await _repository.HasApprovedCertificateAsync(caregiver.Id, today);
-        var hasApprovedHealthCertificate = await _repository.HasApprovedHealthCertificateAsync(caregiver.Id, DateTime.UtcNow.Date);
-        if (caregiver.VerificationStatus != (int)VerificationStatus.Approved ||
-            !hasApprovedCertificate || !hasApprovedHealthCertificate)
+        var eligibility = await CaregiverApplicationEligibility.CheckAsync(caregiver, _repository);
+        if (!eligibility.CanApply)
         {
             return (FailApply(
                 "MISSING_REQUIRED_VERIFICATIONS",
-                "Bạn cần xác minh CCCD, giấy khám sức khỏe còn hiệu lực và ít nhất một chứng chỉ đã được duyệt trước khi ứng tuyển."), null, null);
+                eligibility.BlockReason!), null, null);
         }
 
         var careRequest = await _repository.GetCareRequestForApplyAsync(careRequestId);

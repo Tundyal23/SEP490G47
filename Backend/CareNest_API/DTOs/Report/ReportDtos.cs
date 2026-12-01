@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace CareNest_API.DTOs.Report;
 public class CreateReportRequest
@@ -130,39 +130,4 @@ public class ResolveReportRequest
 public class ToggleReportStatusRequest
 {
     public bool IsActive { get; set; } = true;
-}
-
-public class EscalateReportRequest
-{
-    [Range(1, 2, ErrorMessage = "Mức độ nghiêm trọng phải là 1 (High) hoặc 2 (Critical).")]
-    public int Severity { get; set; }
-
-    [Required(ErrorMessage = "Lý do chuyển Manager là bắt buộc.")]
-    [StringLength(1000, MinimumLength = 5, ErrorMessage = "Lý do chuyển Manager phải từ 5 đến 1000 ký tự.")]
-    public string EscalationReason { get; set; } = null!;
-
-    [StringLength(1000, ErrorMessage = "Đề xuất xử lý không được vượt quá 1000 ký tự.")]
-    public string? ModeratorRecommendation { get; set; }
-}
-
-public class ManagerReportDecisionRequest
-{
-    [Required(ErrorMessage = "Quyết định xử lý là bắt buộc.")]
-    [StringLength(50, ErrorMessage = "Quyết định xử lý không được vượt quá 50 ký tự.")]
-    public string Decision { get; set; } = null!;
-
-    [Required(ErrorMessage = "Ghi chú quyết định là bắt buộc.")]
-    [StringLength(1000, MinimumLength = 1, ErrorMessage = "Ghi chú quyết định phải từ 1 đến 1000 ký tự.")]
-    public string Note { get; set; } = null!;
-}
-
-public class ManagerReportDecisionResponse
-{
-    public Guid ReportId { get; set; }
-    public int Status { get; set; }
-    public string Decision { get; set; } = null!;
-    public string Note { get; set; } = null!;
-    public DateTime DecidedAt { get; set; }
-    public bool AccountLocked { get; set; }
-    public Guid? LockedUserId { get; set; }
 }

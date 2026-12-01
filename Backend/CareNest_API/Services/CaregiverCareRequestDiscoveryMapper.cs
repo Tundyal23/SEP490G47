@@ -6,10 +6,13 @@ namespace CareNest_API.Services;
 
 internal static class CaregiverCareRequestDiscoveryMapper
 {
-    public static CaregiverCareRequestDiscoveryItemResponse MapItem(CareRequest request, bool isFavorite)
+    public static CaregiverCareRequestDiscoveryItemResponse MapItem(
+        CareRequest request, bool isFavorite, CaregiverApplicationEligibility? eligibility = null)
     {
         var application = request.CareApplications.FirstOrDefault();
         var applicationStatus = application?.Status;
+        var canSubmitNewApplication = !applicationStatus.HasValue ||
+            applicationStatus.Value == (int)CareApplicationStatus.Withdrawn;
         return new CaregiverCareRequestDiscoveryItemResponse
         {
             Id = request.Id,
@@ -59,14 +62,16 @@ internal static class CaregiverCareRequestDiscoveryMapper
             ApplicationId = application?.Id,
             ApplicationStatus = applicationStatus,
             ApplicationStatusLabel = applicationStatus.HasValue ? GetApplicationStatusLabel(applicationStatus.Value) : null,
-            CanApply = !applicationStatus.HasValue || applicationStatus.Value == (int)CareApplicationStatus.Withdrawn,
+            CanApply = canSubmitNewApplication && eligibility?.CanApply == true,
+            ApplyBlockReason = canSubmitNewApplication ? eligibility?.BlockReason : null,
             IsFavorite = isFavorite
         };
     }
 
-    public static CaregiverCareRequestDiscoveryDetailResponse MapDetail(CareRequest request, bool isFavorite)
+    public static CaregiverCareRequestDiscoveryDetailResponse MapDetail(
+        CareRequest request, bool isFavorite, CaregiverApplicationEligibility? eligibility = null)
     {
-        var item = MapItem(request, isFavorite);
+        var item = MapItem(request, isFavorite, eligibility);
         return new CaregiverCareRequestDiscoveryDetailResponse
         {
             Id = item.Id,
@@ -96,6 +101,7 @@ internal static class CaregiverCareRequestDiscoveryMapper
             ApplicationStatus = item.ApplicationStatus,
             ApplicationStatusLabel = item.ApplicationStatusLabel,
             CanApply = item.CanApply,
+            ApplyBlockReason = item.ApplyBlockReason,
             IsFavorite = item.IsFavorite
         };
     }

@@ -16,19 +16,14 @@ import '../../finance/presentation/finance_transactions_page.dart';
 import 'manager_dashboard_page.dart';
 import 'manager_business_reports_page.dart';
 import 'manager_operations_page.dart';
-import 'manager_reports_page.dart';
 
 class ManagerShell extends StatefulWidget {
   const ManagerShell({
     super.key,
     required this.user,
-    this.initialPageIndex = 0,
-    this.initialReportId,
   });
 
   final AuthenticatedUser user;
-  final int initialPageIndex;
-  final String? initialReportId;
 
   @override
   State<ManagerShell> createState() => _ManagerShellState();
@@ -37,8 +32,7 @@ class ManagerShell extends StatefulWidget {
 class _ManagerShellState extends State<ManagerShell> {
   final _authService = AuthService();
   var _sidebarCollapsed = false;
-  late var _selectedIndex = widget.initialPageIndex;
-  late String? _initialReportId = widget.initialReportId;
+  var _selectedIndex = 0;
 
   static const _pages = <(String, IconData)>[
     ('Bảng điều hành', Icons.dashboard_rounded),
@@ -53,7 +47,6 @@ class _ManagerShellState extends State<ManagerShell> {
     ('Đơn ứng tuyển', Icons.assignment_outlined),
     ('Lịch chăm sóc', Icons.event_available_outlined),
     ('Hợp đồng', Icons.description_outlined),
-    ('Báo cáo vi phạm', Icons.flag_outlined),
   ];
 
   Future<void> _logout() async {
@@ -73,7 +66,6 @@ class _ManagerShellState extends State<ManagerShell> {
       void selectPage(int index) {
         setState(() {
           _selectedIndex = index;
-          _initialReportId = null;
         });
         if (!desktop) Navigator.of(context).pop();
       }
@@ -145,9 +137,7 @@ class _ManagerShellState extends State<ManagerShell> {
                         11 => const ManagerOperationsPage(
                           kind: ManagerOperationKind.contracts,
                         ),
-                        _ => ManagerReportsPage(
-                          initialReportId: _initialReportId,
-                        ),
+                        _ => const SizedBox.shrink(),
                       },
                     ),
                   ),

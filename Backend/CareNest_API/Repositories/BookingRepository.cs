@@ -90,6 +90,17 @@ public sealed class BookingRepository(CareNestDbContext db) : IBookingRepository
             booking.CaregiverProfileId == caregiverProfileId &&
             booking.Status != (int)BookingStatus.Declined);
 
+    public Task<BookingRecord?> GetActiveBookingForCareRequestAsync(Guid careRequestId) =>
+        BookingDetailQuery().FirstOrDefaultAsync(booking =>
+            booking.CareApplication.CareRequestId == careRequestId &&
+            booking.Status != (int)BookingStatus.Declined);
+
+    public Task<BookingRecord?> GetActiveBookingForPairAsync(Guid familyProfileId, Guid caregiverProfileId) =>
+        BookingDetailQuery().FirstOrDefaultAsync(booking =>
+            booking.FamilyProfileId == familyProfileId &&
+            booking.CaregiverProfileId == caregiverProfileId &&
+            booking.Status != (int)BookingStatus.Declined);
+
     public Task<ContractTemplate?> GetDefaultActiveContractTemplateAsync() =>
         db.ContractTemplates
             .Where(template => !template.IsDeleted && template.IsActive)
@@ -159,6 +170,8 @@ public sealed class BookingRepository(CareNestDbContext db) : IBookingRepository
         int take)
     {
         var query = ContractListQuery()
+            .Include(contract => contract.BookingRecord.Reviews.Where(review => !review.IsDeleted))
+            .AsSplitQuery()
             .Where(contract => contract.BookingRecord.FamilyProfile.UserId == familyUserId);
 
         if (contractStatus.HasValue)
@@ -290,6 +303,7 @@ public sealed class BookingRepository(CareNestDbContext db) : IBookingRepository
             .Include(contract => contract.BookingRecord)
                 .ThenInclude(booking => booking.CareApplication)
                     .ThenInclude(application => application.CareRequest)
+            .Include(contract => contract.BookingRecord.Reviews.Where(review => !review.IsDeleted))
             .AsSplitQuery();
 
     // The list screens only render a compact contract summary. Loading the

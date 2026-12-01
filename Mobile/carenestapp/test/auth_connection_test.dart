@@ -154,4 +154,61 @@ void main() {
       expect(await SessionStore.read(), isNull);
     },
   );
+
+  test(
+    'malformed refresh responses do not crash or erase the session',
+    () async {
+      for (final response in [
+        http.Response('', 200),
+        http.Response('<html>Bad Request</html>', 400),
+        http.Response('{"success":true,"data":null}', 200),
+      ]) {
+        SharedPreferences.setMockInitialValues({});
+        await SessionStore.save({
+          'accessToken': 'expired-access-token',
+          'refreshToken': 'still-available-refresh-token',
+          'expiresAt': DateTime.now()
+              .toUtc()
+              .subtract(const Duration(minutes: 1))
+              .toIso8601String(),
+          'user': {
+            'id': 'moderator-id',
+            'email': 'moderator@example.invalid',
+            'firstName': 'Minh',
+            'lastName': 'Moderator',
+            'roles': ['moderator'],
+          },
+        });
+        final client = ApiClient(client: MockClient((_) async => response));
+
+        expect(await AuthService(apiClient: client).restoreUser(), isNull);
+        expect(
+          (await SessionStore.read())?['accessToken'],
+          'expired-access-token',
+        );
+      }
+    },
+  );
+
+  test('network failure during refresh returns a controlled error', () async {
+    await SessionStore.save({
+      'accessToken': 'expired-access-token',
+      'refreshToken': 'still-available-refresh-token',
+    });
+    final client = ApiClient(
+      client: MockClient((_) async => throw http.ClientException('offline')),
+    );
+
+    await expectLater(
+      client.refreshSession(),
+      throwsA(
+        isA<ApiException>().having(
+          (error) => error.message,
+          'message',
+          contains('Không thể kết nối'),
+        ),
+      ),
+    );
+    expect((await SessionStore.read())?['accessToken'], 'expired-access-token');
+  });
 }
